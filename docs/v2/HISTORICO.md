@@ -163,3 +163,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (27/11/2026, sobre "pegar mais de um copo"):** "esqueca isso que eu disse, eu so quer que a pessoa entenda que ele precisa lavar o copo e que ele nao pode descartar e jogar fora o copo, e sim lavar o copo."
 → Copo devolvido mostra o selo "Devolvido · lave na pia"; a pia ganha moldura dourada pulsando e "Lave o copo aqui" (`estilos/experiencia_v1/pia_lave_o_copo.jpg`). Tentar pegar outro copo com o sujo na bancada avisa "Esse copo ainda está sujo. Leve-o até a pia para lavar antes de pegar outro."; copo jogado para fora volta à bancada com "O copo não se joga fora [...] lave-o na pia". O resultado de cada ação agora também aparece dentro do VR.
+
+**Felipe (28/11/2026):** "Eu quero que você pegue a apresentação que a gente fez e você coloque no GitHub e faça commit, tá bom? https://docs.google.com/presentation/d/1F9hq1nqg_cNvW8c4sHo6x4wCZDbjS9DJe_zpIIFbIxY/edit?usp=sharing aqio a apresentacao"
+→ Apresentação exportada do Google Slides (PDF e PPTX) para `docs/v2/apresentacao/` como `_v1`, com o link do original em [apresentacao/README.md](apresentacao/README.md).
