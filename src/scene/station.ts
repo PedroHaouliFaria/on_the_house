@@ -194,12 +194,14 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const glassModels = new Map<string, THREE.Object3D>();
   const sampleModels = new Map<string, THREE.Object3D>();
   const rack = [
-    box(root, [-0.46, 1.29, -1.08], [0.89, 0.1, 0.21], '#67533e'),
-    ...[-0.86, -0.06].map((x) => box(root, [x, 1.16, -1.11], [0.05, 0.17, 0.13], '#67533e')),
+    // Suporte dos copos 18 cm mais perto do bartender (Felipe, 04/12/2026: "os copos estão
+    // muito longes (o player nao consegue pegar)"); antes ficava em z -1,08, do lado do cliente.
+    box(root, [-0.46, 1.29, -0.9], [0.89, 0.1, 0.21], '#67533e'),
+    ...[-0.86, -0.06].map((x) => box(root, [x, 1.16, -0.93], [0.05, 0.17, 0.13], '#67533e')),
   ];
   for (const [index, type] of Object.keys(GLASSES).entries()) {
     glassModels.set(type, glassModel(glass, type));
-    const sample = target('choose-' + type, GLASSES[type as keyof typeof GLASSES], [-0.77 + index * 0.21, 1.423, -1.08]);
+    const sample = target('choose-' + type, GLASSES[type as keyof typeof GLASSES], [-0.77 + index * 0.21, 1.423, -0.9]);
     sampleModels.set(type, glassModel(sample, type));
     engraved(sample, [0, -0.105, 0.108], 0.15, 0.036, [0, 0, 0], GLASSES[type as keyof typeof GLASSES]);
   }
@@ -427,26 +429,30 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     toast.mesh.lookAt(toastLook); // de frente para a cabeça
   }
   // O bartender fica atrás do balcão (Felipe, 27/11/2026: "nao deixe a pessoa ficar andando
-  // pelo jogo"). Pode se abaixar e se inclinar até LEAN do lugar; passou disso, o bar
-  // acompanha a cabeça (como se ele estivesse preso ao chão) e um aviso explica.
-  const LEAN = 0.3;
+  // pelo jogo"), mas tem o espaço de trabalho inteiro atrás dele para andar, se abaixar e se
+  // aproximar do que quer (04/12/2026: "a área do player está muito limitada, qualquer
+  // movimento o ambiente se move com ele"). Só quando a cabeça sai dessa área o bar acompanha.
+  const AREA = { xMin: -1.05, xMax: 1.05, zMin: -0.5, zMax: 0.35 };
   let leanWarned = 0;
   function holdPlace() {
     if (!gl.xr.isPresenting) return;
     const head = new THREE.Vector3();
     gl.xr.getCamera().getWorldPosition(head);
     const local = root.worldToLocal(head.clone());
-    const d = Math.hypot(local.x, local.z);
-    if (d <= LEAN) return;
-    const k = 1 - LEAN / d;
-    root.position.x += local.x * k;
-    root.position.z += local.z * k;
+    const x = Math.min(AREA.xMax, Math.max(AREA.xMin, local.x));
+    const z = Math.min(AREA.zMax, Math.max(AREA.zMin, local.z));
+    const dx = local.x - x;
+    const dz = local.z - z;
+    if (Math.abs(dx) < 1e-4 && Math.abs(dz) < 1e-4) return;
+    root.position.x += dx;
+    root.position.z += dz;
     root.updateMatrixWorld(true);
     if (performance.now() - leanWarned > 6000) {
       leanWarned = performance.now();
-      feedback('Você fica atrás do balcão. Dá para se abaixar e esticar o braço, mas não andar.');
+      feedback('Daqui você não passa: o seu lugar é atrás do balcão.');
     }
   }
+
   function act(action: Action): Result {
     events.activity();
     if (callbacks.onAction) return callbacks.onAction(action);

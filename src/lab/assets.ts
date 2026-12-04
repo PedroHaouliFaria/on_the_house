@@ -17,6 +17,10 @@ const FURNITURE = ['sala', 'estante', 'banqueta', 'mesa', 'cadeira', 'cabine', '
 const loader = new GLTFLoader();
 const base = import.meta.env.BASE_URL + 'models/';
 
+function luminance(c: THREE.Color) {
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+}
+
 function physical(source: THREE.MeshStandardMaterial, extra: THREE.MeshPhysicalMaterialParameters) {
   return new THREE.MeshPhysicalMaterial({
     name: source.name,
@@ -94,7 +98,8 @@ function fixMaterials(root: THREE.Object3D) {
         return physical(m, {
           color: m.color.clone().multiplyScalar(0.8),
           transparent: true,
-          opacity: 0.93,
+          // destilado claro (vodka, gin, cachaça, água) é transparente; licor escuro, quase opaco
+          opacity: luminance(m.color) > 0.55 ? 0.3 : 0.93,
           roughness: 0.12,
           envMapIntensity: 1.2,
         });
@@ -146,7 +151,7 @@ export function modelPath(name: string) {
   if (file.includes('/')) return file;
   if (file.startsWith('mascara_')) return 'pessoas/' + file;
   if (file.startsWith('pessoa_')) return 'experimentos/' + file;
-  if (file === 'copos.glb' || file === 'garrafas.glb') return 'props/' + file;
+  if (file === 'copos.glb' || file.startsWith('garrafas')) return 'props/' + file;
   return 'cenario/' + file;
 }
 
@@ -167,10 +172,15 @@ function byPrefix(root: THREE.Object3D, prefix: string) {
 
 export async function loadBarAssets(): Promise<BarAssets> {
   const [luminaria, balcao, copos, garrafas, ...furniture] = await Promise.all(
-    ['luminaria', 'balcao', 'copos', 'garrafas', ...FURNITURE].map((n) => load(n + '.glb')),
+    // garrafas_v2: cada bebida com o seu formato (art/blender/build_garrafas_v2.py, 04/12/2026)
+    ['luminaria', 'balcao', 'copos', 'garrafas_v2', ...FURNITURE].map((n) => load(n + '.glb')),
   );
   const models = Object.fromEntries(FURNITURE.map((n, i) => [n, furniture[i]]));
-  return { luminaria, balcao, copos: byPrefix(copos, 'copo_'), garrafas: byPrefix(garrafas, 'garrafa_'), models };
+  // As garrafas v2 vêm com o rótulo em -X; giradas, o rótulo olha para -Z (o lado de quem
+  // está atrás do balcão, de frente para a estante).
+  const bottles = byPrefix(garrafas, 'garrafa_');
+  for (const b of Object.values(bottles)) b.rotation.y = -Math.PI / 2;
+  return { luminaria, balcao, copos: byPrefix(copos, 'copo_'), garrafas: bottles, models };
 }
 
 /** Pessoas em teste de estilo (art/blender/build_pessoas.py). */

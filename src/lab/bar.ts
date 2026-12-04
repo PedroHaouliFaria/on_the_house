@@ -444,7 +444,7 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
       if (!model) continue;
       const clone = model.clone();
       // garrafas da bancada com o rótulo virado para o bartender
-      if (g.kind.startsWith('garrafa:')) clone.rotation.y = Math.PI;
+      if (g.kind.startsWith('garrafa:')) clone.rotation.y += Math.PI;
       swap(g.group, clone);
     }
     const ids = Object.keys(assets.garrafas);
