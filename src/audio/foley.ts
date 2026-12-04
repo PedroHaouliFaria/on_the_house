@@ -3,6 +3,7 @@
 // e tocado como fonte posicional no objeto que fez o barulho: o gelo batendo na coqueteleira
 // sai da coqueteleira, a colher no vidro sai do copo, os passos saem do cliente.
 import * as THREE from 'three';
+import { roomImpulse } from './piano';
 
 type Build = (ctx: OfflineAudioContext, out: AudioNode, rnd: () => number) => void;
 export type FoleyName =
@@ -396,12 +397,26 @@ export function createFoley(listener: THREE.AudioListener, root: THREE.Object3D)
     }),
   ).catch((e) => console.warn('[foley]', e));
   let enabled = true;
+  // Eco da sala (Felipe, 04/12/2026: "pode fazer, mas depois eu testo e digo se queremos
+  // manter"): uma parte de cada som passa pela mesma sala de madeira do piano, para os sons do
+  // balcão soarem dentro do bar e não colados no ouvido. ?semeco desliga, para comparar.
+  const room = new URLSearchParams(location.search).has('semeco') ? null : ctx.createGain();
+  if (room) {
+    room.gain.value = 0.32;
+    const reverb = ctx.createConvolver();
+    reverb.buffer = roomImpulse(ctx, 1.6);
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'lowpass';
+    warm.frequency.value = 4200;
+    room.connect(reverb).connect(warm).connect(listener.getInput());
+  }
   const pool: THREE.PositionalAudio[] = [];
   let next = 0;
   for (let i = 0; i < 10; i++) {
     const a = new THREE.PositionalAudio(listener);
     a.setRefDistance(0.6);
     a.setRolloffFactor(1.2);
+    if (room) a.gain.connect(room);
     root.add(a);
     pool.push(a);
   }
@@ -411,6 +426,7 @@ export function createFoley(listener: THREE.AudioListener, root: THREE.Object3D)
   // laço do líquido
   const pourAudio = new THREE.PositionalAudio(listener);
   pourAudio.setRefDistance(0.6);
+  if (room) pourAudio.gain.connect(room);
   root.add(pourAudio);
   let pourOn = false;
   let pourTimer = 0;

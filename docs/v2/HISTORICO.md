@@ -185,3 +185,9 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 → Rosto do cliente reage aos erros (`src/scene/face-mood.ts`, decalque projetado na porcelana): 1º erro sobrancelhas franzidas + trinca; 2º mais trincas, olheiras, boca para baixo; 3º olhos viram buracos pretos que escorrem, a porcelana parte, o cliente se inclina para o bartender e as luzes falham. Imagens: `estilos/rosto_irritado/erros_1_2_3_v1.jpg`. Comanda devolvida com anotações em tinta vermelha ("copo errado → Highball", "faltou Cola", "sobrou Rum", "não foi batido").
 → Copo por dentro (`src/scene/glass-contents.ts`): nível sobe por dose, cor da mistura, camadas quando não mexido, gelo, rodelas de limão, folhas de hortelã, açúcar no fundo até dissolver, pedacinhos amassados quando macerado, espuma quando batido, bichos dentro do drink. Imagens: `estilos/copo_por_dentro/cuba_caipirinha_v1.jpg` (Cuba Libre; Caipirinha antes e depois de macerar).
 → Sons (`src/audio/foley.ts`): coqueteleira soa sempre pelo movimento, pelo conteúdo e pela força (gelo / líquido / vazia); copo com gelo tilinta; pegar e pousar pelo material; batidas da física; gaveta, página, medalhões e garrafa voltando. Resumo da rodada em [experiencia_v2.md](experiencia_v2.md).
+
+**Felipe (04/12/2026, sobre o eco da sala):** "pode fazer, mas depois eu testo e digo se queremos manter"
+→ Sons do balcão passam pela mesma sala do piano (`src/audio/foley.ts`); `?semeco` desliga para comparar.
+
+**Felipe (04/12/2026):** "e abaixe o som da conversa, achei que esta muito altas as conversas, abaixe um pouco"
+→ Volume das conversas das mesas de 0,55 para 0,3 (`src/audio/room.ts`).
