@@ -200,3 +200,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (04/12/2026):** "agora queroq eu voce me ajude a afazer slides pra apresentacao: coloque imagem(ns) nos slides 1 a 5 / slide 1: assets dos personagens / slide 2: bebidas antes e depois / slide 3: mecanica dos liquidos dos copos / slide 4: mapa (fotos) / slide 5: mapa de som / slide 6: principais sons de interação / slide 7: mecânicas de som"
 → Deck de 7 slides no Claude (link em `apresentacao/README.md`), no visual da apresentação (fundo escuro, serifa creme, dourado). Imagens novas em `apresentacao/slides_novos_v1/`.
+
+**Felipe (04/12/2026, no deck):** "tire a aprte do aduio de tudo com coeigo e colque fotos atualziadss de como estao sos drinks, eles homogeneos"
+→ Slide 7: o cartão "Tudo feito por código" virou "Cada material, um som"; tirada a menção nas notas e "notas sintetizadas" no mapa de som (`mapa_som_v2`). Slide 3 com fotos novas dos drinks homogêneos (`enchimento_v2.jpg`, `caipirinha_v2.jpg`).
