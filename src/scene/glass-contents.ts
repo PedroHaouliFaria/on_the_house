@@ -9,7 +9,7 @@
 //   - batido: espuma no topo;
 //   - barata, aranha e gosma aparecem dentro do drink.
 import * as THREE from 'three';
-import { glassShape } from './glass-shapes.js';
+import { BASE, glassShape } from './glass-shapes.js';
 
 interface GlassState {
   type: string | null;
@@ -38,7 +38,10 @@ const LIQUIDS: Record<string, [string, number]> = {
   vodka: ['#f0f4f5', 0.25],
   ginger_beer: ['#d6ae62', 0.75],
 };
-const DOSE = 0.17; // fração da altura do copo por dose
+// Enchimento pela receita do pedido (Felipe, 04/12/2026): se o drink leva 1 dose, 1 dose enche
+// o copo; se leva 2, cada uma enche metade; uma dose além da receita transborda.
+const FULL = 0.9; // copo cheio = 90% da altura interna
+const BRIM = 0.97; // transbordando: líquido na boca do copo
 
 function rng(seed: number) {
   let s = seed;
@@ -101,8 +104,8 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
     return m;
   }
 
-  function update(g: GlassState) {
-    const key = JSON.stringify(g);
+  function update(g: GlassState, expected = 2) {
+    const key = JSON.stringify(g) + expected;
     if (key === last) return;
     last = key;
     clear();
@@ -114,7 +117,9 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
     // líquidos, na ordem em que entraram
     const liquids = Object.entries(g.ingredients).filter(([id]) => LIQUIDS[id]);
     const doses = liquids.reduce((n, [, c]) => n + c, 0);
-    const top = s.bottom + span * Math.min(0.88, doses * DOSE + (g.ingredients.ice ? 0.06 : 0));
+    const full = Math.max(1, expected);
+    const overflow = doses > full;
+    const top = s.bottom + span * (overflow ? BRIM : FULL * Math.min(1, doses / full));
     let y = s.bottom + 0.002;
     if (doses > 0) {
       if (mixed) {
@@ -134,6 +139,26 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
       }
     }
     const surface = doses > 0 ? top : s.bottom + 0.01;
+    // transbordou: escorre pelo lado de fora e faz uma poça na bancada
+    if (overflow) {
+      const mix = new THREE.Color(0, 0, 0);
+      for (const [id, n] of liquids) mix.add(new THREE.Color(LIQUIDS[id][0]).multiplyScalar(n / doses));
+      const wet = new THREE.MeshStandardMaterial({ color: mix.multiplyScalar(0.6), roughness: 0.08, transparent: true, opacity: 0.7, depthWrite: false });
+      const puddle = new THREE.Mesh(new THREE.CircleGeometry(s.radius * 1.9, 32), wet);
+      puddle.userData.ownGeo = puddle.userData.ownMat = true;
+      puddle.rotation.x = -Math.PI / 2;
+      puddle.position.y = BASE + 0.0025; // na bancada, 2,5 mm acima (sem disputar a superfície)
+      group.add(puddle);
+      const outer = radiusAt(g.type, top) / (g.type === 'coupe' ? 0.95 : 0.9) + 0.0025;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const len = span * (0.35 + r() * 0.4);
+        const drip = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0018, len, 6), wet);
+        drip.userData.ownGeo = true;
+        drip.position.set(Math.cos(a) * outer, top - len / 2, Math.sin(a) * outer);
+        group.add(drip);
+      }
+    }
     // açúcar no fundo até dissolver
     if (g.ingredients.sugar && !(g.stirred || g.muddled || g.shaken)) {
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(radiusAt(g.type, s.bottom) * 0.95, radiusAt(g.type, s.bottom) * 0.95, 0.006, 24), mats.sugar);

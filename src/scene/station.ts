@@ -739,7 +739,13 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     const across = state.glass.type === 'coupe' ? 0.55 + 0.45 * 0.7 : 0.92;
     fill.scale.set(cup.radius * across, 1, cup.radius * across);
     fill.visible = false;
-    drinkView.update(state.glass);
+    // quantas doses de bebida o pedido atual leva (o copo enche por essa conta)
+    const recipe = ORDERS[state.orderIndex]?.ingredients ?? {};
+    const expected = Object.entries(recipe).reduce(
+      (n, [id, c]) => n + (INGREDIENTS[id as keyof typeof INGREDIENTS]?.kind === 'liquid' ? (c as number) : 0),
+      0,
+    );
+    drinkView.update(state.glass, expected || 2);
     const units = (Object.values(state.shaker.ingredients) as number[]).reduce((sum, count) => sum + count, 0);
     const height = units / (units + 2);
     level.visible = units > 0;
