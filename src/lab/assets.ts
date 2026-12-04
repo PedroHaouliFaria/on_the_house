@@ -15,6 +15,7 @@ export interface BarAssets {
 const FURNITURE = ['sala', 'estante', 'banqueta', 'mesa', 'cadeira', 'cabine', 'piano', 'porta', 'janela', 'relogio'];
 
 const loader = new GLTFLoader();
+const BOTTLES_FILE = new URLSearchParams(location.search).get('garrafas') === 'v1' ? 'garrafas' : 'garrafas_v2';
 const base = import.meta.env.BASE_URL + 'models/';
 
 function luminance(c: THREE.Color) {
@@ -173,13 +174,14 @@ function byPrefix(root: THREE.Object3D, prefix: string) {
 export async function loadBarAssets(): Promise<BarAssets> {
   const [luminaria, balcao, copos, garrafas, ...furniture] = await Promise.all(
     // garrafas_v2: cada bebida com o seu formato (art/blender/build_garrafas_v2.py, 04/12/2026)
-    ['luminaria', 'balcao', 'copos', 'garrafas_v2', ...FURNITURE].map((n) => load(n + '.glb')),
+    // ?garrafas=v1 carrega as antigas (para comparar desempenho e visual)
+    ['luminaria', 'balcao', 'copos', BOTTLES_FILE, ...FURNITURE].map((n) => load(n + '.glb')),
   );
   const models = Object.fromEntries(FURNITURE.map((n, i) => [n, furniture[i]]));
   // As garrafas v2 vêm com o rótulo em -X; giradas, o rótulo olha para -Z (o lado de quem
   // está atrás do balcão, de frente para a estante).
   const bottles = byPrefix(garrafas, 'garrafa_');
-  for (const b of Object.values(bottles)) b.rotation.y = -Math.PI / 2;
+  if (BOTTLES_FILE === 'garrafas_v2') for (const b of Object.values(bottles)) b.rotation.y = -Math.PI / 2;
   return { luminaria, balcao, copos: byPrefix(copos, 'copo_'), garrafas: bottles, models };
 }
 

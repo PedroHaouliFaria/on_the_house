@@ -774,6 +774,84 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       return { meshes: Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 25), lights, materials };
     },
     /** Custo do último quadro (chamadas de desenho, triângulos, luzes ativas). Diagnóstico de desempenho. */
+    /**
+     * Diagnóstico de desempenho: o que cada parte da cena custa (desenhos, triângulos,
+     * transparência, materiais caros, texturas) e o custo de um quadro desenhado agora.
+     */
+    perfReport() {
+      const shelf = new Set<THREE.Object3D>(art.bar.shelfBottles);
+      const itemOf = new Map<THREE.Object3D, string>();
+      for (const [id, it] of items) itemOf.set(it.obj, it.bottle ? 'garrafas do jogo' : 'objetos do balcão');
+      const cats: Record<string, { malhas: number; triangulos: number; transparentes: number; fisicos: number; clearcoat: number }> = {};
+      const textures = new Map<THREE.Texture, number>();
+      const texInfo = new Map<THREE.Texture, string>();
+      const programs = new Set<string>();
+      function category(o: THREE.Object3D): string {
+        for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+          if (itemOf.has(p)) return itemOf.get(p)!;
+          if (shelf.has(p)) return 'garrafas da estante (decoração)';
+          if (p.name === 'luz_assada') return 'bar (luz assada)';
+          if (p.name === 'andando' || p === person) return 'clientes';
+          if (art.tablePeople.includes(p)) return 'pessoas das mesas';
+          if (p.name.startsWith('estatico:')) return 'bar (juntado, sem luz assada)';
+          if (p === art.bar.root) return 'bar (outros)';
+          if (p === root) return 'estação (outros)';
+        }
+        return 'cena';
+      }
+      scene.traverseVisible((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const geo = mesh.geometry as THREE.BufferGeometry;
+        const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+        const key = category(mesh);
+        const c = (cats[key] ??= { malhas: 0, triangulos: 0, transparentes: 0, fisicos: 0, clearcoat: 0 });
+        c.malhas++;
+        c.triangulos += Math.round(tris);
+        for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.MeshPhysicalMaterial[]) {
+          if (m.transparent) c.transparentes++;
+          if (m.isMeshPhysicalMaterial) c.fisicos++;
+          if (m.clearcoat) c.clearcoat++;
+          programs.add(m.type + (m.clearcoat ? '+cc' : '') + (m.transmission ? '+tr' : ''));
+          for (const v of Object.values(m)) {
+            const t = v as THREE.Texture;
+            if (t && t.isTexture && t.image) {
+              const img = t.image as { width?: number; height?: number };
+              textures.set(t, ((img.width ?? 0) * (img.height ?? 0) * 4 * 4) / 3);
+              texInfo.set(t, (m.name || m.type) + ' ' + img.width + 'x' + img.height);
+            }
+          }
+        }
+      });
+      // custo de um quadro: desenha a cena uma vez e lê o contador do renderizador
+      const cam = gl.xr.isPresenting ? gl.xr.getCamera() : ctx.camera();
+      gl.info.autoReset = false;
+      gl.info.reset();
+      const t0 = performance.now();
+      if (!gl.xr.isPresenting) gl.render(scene, cam);
+      const ms = performance.now() - t0;
+      const frame = { desenhos: gl.info.render.calls, triangulos: gl.info.render.triangles, msCPU: Math.round(ms * 10) / 10 };
+      gl.info.autoReset = true;
+      let mb = 0;
+      for (const v of textures.values()) mb += v;
+      return {
+        quadro: frame,
+        porParte: Object.entries(cats).sort((a, b) => b[1].malhas - a[1].malhas),
+        texturas: {
+          quantidade: textures.size,
+          mbNaGPU: Math.round(mb / 1e5) / 10,
+          maiores: [...textures.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([t, v]) => texInfo.get(t) + ' ' + Math.round(v / 1e5) / 10 + 'MB'),
+        },
+        memoria: gl.info.memory,
+        tiposDeMaterial: [...programs],
+        luzesTempoReal: (() => {
+          let n = 0;
+          scene.traverseVisible((o) => ((o as THREE.Light).isLight ? n++ : 0));
+          return n;
+        })(),
+        luzAssada: art.baked()?.ok ?? false,
+      };
+    },
     stats() {
       let lights = 0,
         meshes = 0;
