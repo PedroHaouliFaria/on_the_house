@@ -70,3 +70,18 @@ A diferença é +4 desenhos e +5 mil triângulos (1% do quadro). **Não foi a tr
 | 7 | **Pós-processamento** (só se o A/B do item 1 mostrar que pesa): bloom a partir de 1/4 da resolução, ou MSAA 2x | pode ser o maior ganho de GPU | **mexe na atmosfera**; mostro antes |
 
 Os itens 1, 2, 4 e 6 não mudam nada do que se vê e podem ir já. Os itens 3, 5 e 7 tocam no visual e passam pela sua aprovação por imagem.
+
+## O que foi feito (04/12/2026, segunda rodada)
+
+Felipe: "pode ser sim, todas estao assim alta? ta;vez fazer so com que as que aporximam do balcao em aparecerem mais qualidade, isso melhoraria? e pode mexer sim nas coisas que nao vao mudar o visual, se voce achar que relmanete nao vai"
+
+| Feito | Resultado | Muda o visual? |
+|---|---|---|
+| Texturas iguais viram uma só (comparação pelo conteúdo, ao carregar) | de **~510 MB para ~281 MB** na GPU | não |
+| Tudo para a GPU no "Preparando o bar…" (texturas + shaders, inclusive dos clientes que ainda vão entrar) | sem travadas ao virar a cabeça ou quando um cliente aparece pela primeira vez | não |
+| Medidor `?fps` dentro do VR (fps e o pior quadro do último segundo) e `?sempessoas` para o teste A/B | medir no Quest de verdade | não (só com a opção) |
+| **Pessoas leves para quem fica longe** (3 das mesas + pianista; `art/blender/build_mascaras_leves.py`), quem vem ao balcão continua completo | **de 483 mil para 245 mil triângulos** por olho | quase nada; comparação em `estilos/pessoas_leves/`. **Em teste com `?pessoasleves`**, vira padrão no Quest depois do "ok" do Felipe |
+
+Ficaram de fora:
+- **Juntar as peças dos objetos do balcão:** são 4 a 8 peças por objeto, quase todas de materiais diferentes. Juntar economizaria pouco sem mexer no visual.
+- **Desligar a luz da porta quando está fechada:** mudar o número de luzes faz o Three.js recompilar os shaders, o que daria uma travada toda vez que a porta abre.

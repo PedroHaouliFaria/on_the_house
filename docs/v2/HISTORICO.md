@@ -173,3 +173,12 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (04/12/2026, testando no Quest):** "estou testando o jogo e parece que ele ta mais travado, nao sei se foi por causa do modelo das garrafas. mas o fps ta caindo muito. quero que voce otimize. primeoir voce faz uma analise funda de como esta hoje em dia o que cada cosa ta pesando e depois sua sugestao de o que fazemos"
 → Análise em [desempenho_v1.md](desempenho_v1.md): as garrafas novas custam quase o mesmo que as antigas (+4 desenhos, +5 mil triângulos). O peso está nas pessoas (68% dos triângulos), nos objetos do balcão e no bar juntado (84% dos desenhos) e nas texturas (510 MB, a mesma madeira carregada 8 vezes). Diagnóstico novo: `station.perfReport()`; `?garrafas=v1` para comparar.
+
+**Felipe (04/12/2026):** "pode ser sim, todas estao assim alta? ta;vez fazer so com que as que aporximam do balcao em aparecerem mais qualidade, isso melhoraria? e pode mexer sim nas coisas que nao vao mudar o visual, se voce achar que relmanete nao vai"
+→ Texturas repetidas juntadas (510 → 281 MB), tudo enviado à GPU no carregamento (fim das travadas), medidor `?fps` no VR, `?sempessoas`. Pessoas leves para as mesas e o pianista (~14 mil triângulos em vez de ~70 mil; quadro de 483 mil → 245 mil triângulos), comparação em `estilos/pessoas_leves/leve_x_completa_v1.png`; em teste com `?pessoasleves` até o Felipe aprovar.
+
+**Felipe (04/12/2026):** "ta orimo as leves, pode deixar como padrao"
+→ Pessoas leves (mesas e pianista) são o padrão; `?pessoascompletas` volta as completas.
+
+**Felipe (04/12/2026, respondendo às ideias):** sons da coqueteleira pelo conteúdo e força: "perfeito, faca isso"; contato por material e impacto: "perfeio"; sons que faltam: "boa beleza"; eco da sala: "me explique melhor isso"; copo mostrando gelo, frutas, açúcar e bichos: "perfeito"; marcas do preparo: "perfeito"; fala com personalidade + máscara rachando: "vamos fazer esses dois. e acada erro ele fica mais irritiado a cara. adoeri isso de ser do jeito dele e com personalidade, vamos assim"; comanda anotada: "sim, pode ter um pouco da um tambem se achar que fica bom"; fps no Quest: "depois a gente faz".
+→ Reclamações com personalidade (`src/domain/complaints.js`): cada um dos 9 clientes diz o erro de verdade (copo certo, o que faltou/sobrou, o preparo) no seu jeito, em 3 níveis de irritação; a comanda recebe as anotações. Testes DOM-03/05/13/14 atualizados para a regra nova (antes o cliente não podia revelar o erro) e DOM-15 novo.

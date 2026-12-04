@@ -204,7 +204,10 @@ export async function applyBakedLight(barRoot: THREE.Object3D, url: string): Pro
     mesh.receiveShadow = false;
     count++;
   });
-  for (const mesh of meshes) mesh.visible = false;
+  for (const mesh of meshes) {
+    mesh.visible = false;
+    mesh.userData.replaced = true; // trocada pela versão assada: nunca vai para a GPU
+  }
   barRoot.add(group);
   return {
     ok: true,

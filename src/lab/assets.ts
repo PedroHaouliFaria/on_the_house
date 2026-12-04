@@ -156,9 +156,53 @@ export function modelPath(name: string) {
   return 'cenario/' + file;
 }
 
+// Texturas iguais em modelos diferentes (a mesma madeira assada vinha em 8 arquivos) viram uma
+// só na GPU. A comparação é pelo conteúdo (miniatura 16×16 + tamanho + formato), então só junta
+// o que é de fato a mesma imagem. Antes: ~510 MB de textura; a madeira sozinha ocupava 180 MB.
+const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'] as const;
+const shared = new Map<string, THREE.Texture>();
+const probe = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+function textureKey(t: THREE.Texture) {
+  const img = t.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!img?.width || !probe) return null;
+  probe.width = probe.height = 16;
+  const g = probe.getContext('2d', { willReadFrequently: true })!;
+  try {
+    g.clearRect(0, 0, 16, 16);
+    g.drawImage(img, 0, 0, 16, 16);
+  } catch {
+    return null;
+  }
+  const d = g.getImageData(0, 0, 16, 16).data;
+  let h = 2166136261;
+  for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619);
+  return [img.width, img.height, t.colorSpace, t.wrapS, t.wrapT, t.flipY, t.channel, h >>> 0].join('|');
+}
+function shareTextures(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as unknown as Record<string, unknown>[]) {
+      for (const slot of SLOTS) {
+        const t = m[slot] as THREE.Texture | undefined;
+        if (!t?.isTexture) continue;
+        const key = textureKey(t);
+        if (!key) continue;
+        const first = shared.get(key);
+        if (!first) shared.set(key, t);
+        else if (first !== t) {
+          m[slot] = first;
+          t.dispose();
+        }
+      }
+    }
+  });
+  return root;
+}
+
 async function load(name: string) {
   const gltf = await loader.loadAsync(base + modelPath(name));
-  return fixMaterials(gltf.scene);
+  return shareTextures(fixMaterials(gltf.scene));
 }
 
 function byPrefix(root: THREE.Object3D, prefix: string) {

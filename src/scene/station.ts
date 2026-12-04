@@ -510,8 +510,61 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     controls.dressHands(get('mao_cliente'));
     render(session.state);
     root.visible = true;
+    warmUp();
     markReady();
   });
+  // Tudo para a GPU durante o "Preparando o bar…": texturas e shaders (inclusive dos clientes
+  // que ainda vão entrar). Sem isso o Quest enviava dezenas de MB e compilava shaders na hora
+  // em que a coisa aparecia na tela pela primeira vez: as travadas ao virar a cabeça.
+  function warmUp() {
+    const textures = new Set<THREE.Texture>();
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || mesh.userData.replaced) return;
+      for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as unknown as Record<string, unknown>[])
+        for (const v of Object.values(m)) if ((v as THREE.Texture)?.isTexture) textures.add(v as THREE.Texture);
+    });
+    for (const t of textures) gl.initTexture(t);
+    const people = [...cast.models, ...cast.standing].filter((m): m is THREE.Object3D => Boolean(m));
+    const before = people.map((m) => m.visible);
+    for (const m of people) m.visible = true;
+    gl.compile(scene, ctx.camera());
+    people.forEach((m, i) => (m.visible = before[i]));
+  }
+  // Testes no Quest (docs/v2/desempenho_v1.md): ?sempessoas esconde as pessoas paradas
+  // (mesas e pianista); ?fps mostra quadros por segundo dentro do VR.
+  const query = new URLSearchParams(location.search);
+  if (query.has('sempessoas'))
+    Promise.all([art.seatedLoaded, art.pianistLoaded]).then(() => {
+      for (const p of art.tablePeople) p.traverse((o) => ((o as THREE.Mesh).isMesh && (o.visible = false)));
+      art.bar.pianoAnchor.parent?.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && o.parent?.userData.dynamic) o.visible = false;
+      });
+    });
+  const fpsMeter = query.has('fps') ? floatingWord(root, 0.28, 0.05) : null;
+  let fpsFrames = 0,
+    fpsSince = performance.now(),
+    fpsWorst = 0;
+  function showFps(dt: number) {
+    if (!fpsMeter) return;
+    fpsFrames++;
+    fpsWorst = Math.max(fpsWorst, dt);
+    const now = performance.now();
+    if (now - fpsSince >= 1000) {
+      const fps = (fpsFrames * 1000) / (now - fpsSince);
+      fpsMeter.draw({ text: Math.round(fps) + ' fps · pior ' + Math.round(fpsWorst) + ' ms' });
+      fpsFrames = 0;
+      fpsWorst = 0;
+      fpsSince = now;
+    }
+    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : ctx.camera();
+    const head = cam.getWorldPosition(new THREE.Vector3());
+    const q = cam.getWorldQuaternion(new THREE.Quaternion());
+    const at = new THREE.Vector3(-0.22, 0.2, -0.75).applyQuaternion(q).add(head);
+    fpsMeter.mesh.position.copy(root.worldToLocal(at));
+    fpsMeter.mesh.quaternion.copy(q);
+    fpsMeter.mesh.renderOrder = 40;
+  }
   const controls = bindControls({
     scene,
     gl,
@@ -670,6 +723,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       customers?.update(dt / 1000);
       holdPlace();
       placeToast(dt / 1000);
+      showFps(dt);
       const g = session.state.glass;
       sinkHint(time, Boolean(g.type) && (Object.keys(g.ingredients).length > 0 || g.returned));
       // a fala do pedido só aparece quando o cliente chega ao balcão
