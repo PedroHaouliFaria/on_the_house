@@ -431,6 +431,14 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   let toastUntil = 0;
   const toastAt = new THREE.Vector3();
   const toastLook = new THREE.Vector3();
+  /** Som de contato de cada objeto, pelo material dele. */
+  function materialSound(id: string): FoleyName {
+    if (['shaker', 'lid', 'spoon', 'pliers', 'tweezers', 'knife', 'tray', 'ginger_beer'].includes(id)) return 'metal';
+    if (id === 'pestle' || id === 'drawer') return 'wood';
+    if (id.startsWith('bin-') || id === 'sugar' || id === 'tip-jar') return 'ceramic';
+    if (['lime', 'mint', 'cockroach', 'spider', 'slug_slime', 'soda_water'].includes(id)) return 'soft';
+    return 'clink'; // vidro: copo e garrafas
+  }
   const feedback = (message: string) => {
     callbacks.onFeedback?.(message);
     if (gl.xr.isPresenting && message) {
@@ -500,6 +508,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     feedback('Altura da bancada ajustada à posição atual.');
   }
   function activate(id: string) {
+    if (id === 'drawer') foley.play('drawer', items.get('drawer')?.obj ?? null, 0.8);
+    else if (id === 'previous-page' || id === 'next-page') foley.play('page', items.get(id)?.obj ?? null, 0.7);
+    else if (id === 'pause' || id === 'height') foley.play('button', items.get(id)?.obj ?? null, 0.7);
     if (id === 'drawer') {
       toggleDrawer(controls.moveDrawer);
       return true;
@@ -615,12 +626,29 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       contents.frame(holders, immersive ? gl.xr.getCamera() : ctx.camera(), immersive, gl.domElement);
     },
     onInteraction: events.activity,
-    onSound: (name, where) => foley.play(name, where, 0.7),
+    onSound: (kind, item, strength = 1) => {
+      const sound = materialSound(item.id);
+      const gain = kind === 'pick' ? 0.35 : kind === 'place' ? 0.6 : 0.25 + 0.85 * strength;
+      foley.play(sound, item.obj, gain);
+    },
+    onRattle: (item, strength) => {
+      const inside = item.id === 'shaker' ? session.state.shaker.ingredients : session.state.glass.ingredients;
+      const ice = Boolean(inside.ice);
+      const wet = Object.keys(inside).some((id) => INGREDIENTS[id as keyof typeof INGREDIENTS]?.kind === 'liquid');
+      if (item.id === 'glass') {
+        // copo: só o gelo tilinta (e um pouco de líquido mexendo)
+        if (ice) foley.play('ice', item.obj, 0.15 + 0.4 * strength);
+        else if (wet) foley.play('slosh', item.obj, 0.1 + 0.25 * strength);
+        return;
+      }
+      foley.play(ice ? 'shake' : wet ? 'slosh' : 'tin', item.obj, 0.3 + 0.8 * strength);
+    },
     onDirtyGlass: callSink,
     onPour: (where) => foley.pour(where),
     onGesture: (kind, value, step, where) => {
       contents.progress(kind === 'shake' ? 'shaker' : 'glass', value);
-      if (step) foley.play(kind, where, kind === 'shake' ? 1 : 0.8);
+      // a coqueteleira já soa pelo movimento (onRattle); aqui só mexer e macerar
+      if (step && kind !== 'shake') foley.play(kind, where, 0.8);
     },
   });
   function render(state: any) {
