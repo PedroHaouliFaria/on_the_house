@@ -197,3 +197,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (04/12/2026):** "nao deixe assim noa, claro que se colocar 2 liquidos diferente de cores difernetes, o conteudo final deve ser homogenio e nao 1 em cada metade"
 → O líquido do copo é sempre uma mistura homogênea (a cor é a média das doses); as camadas saíram.
+
+**Felipe (04/12/2026):** "agora queroq eu voce me ajude a afazer slides pra apresentacao: coloque imagem(ns) nos slides 1 a 5 / slide 1: assets dos personagens / slide 2: bebidas antes e depois / slide 3: mecanica dos liquidos dos copos / slide 4: mapa (fotos) / slide 5: mapa de som / slide 6: principais sons de interação / slide 7: mecânicas de som"
+→ Deck de 7 slides no Claude (link em `apresentacao/README.md`), no visual da apresentação (fundo escuro, serifa creme, dourado). Imagens novas em `apresentacao/slides_novos_v1/`.
