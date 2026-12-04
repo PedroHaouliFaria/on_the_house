@@ -19,6 +19,7 @@ import type { Action, Item, Result } from './types';
 import { vesselFeedback } from './vessel-feedback';
 import { customerFlow } from './customer-flow';
 import { faceMoods } from './face-mood';
+import { glassContents } from './glass-contents';
 
 const colors: Record<string, string> = {
   rum: '#b66e35', cola: '#74483e', lime: '#9caf57', ice: '#b2e3e4', cachaca: '#afc28d', sugar: '#f0dfc1',
@@ -231,8 +232,13 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     sampleModels.set(type, glassModel(sample, type));
     engraved(sample, [0, -0.105, 0.108], 0.15, 0.036, [0, 0, 0], GLASSES[type as keyof typeof GLASSES]);
   }
-  // Superfície do drinque: aparece quando há algo no copo, a 70% da altura.
+  // Superfície antiga do drinque (um disco marrom): fica escondida; quem desenha o drink agora
+  // é glassContents (cor da mistura, gelo, frutas, açúcar, espuma, bichos).
   const fill = cylinder(glass, [0, 0, 0], 1, 0.004, '#c6894d');
+  fill.visible = false;
+  let utensil: ((name: string) => THREE.Object3D | null) | null = null;
+  const BUG_MODEL: Record<string, string> = { cockroach: 'barata', spider: 'aranha', slug_slime: 'gosma' };
+  const drinkView = glassContents(glass, (id) => utensil?.(BUG_MODEL[id]) ?? null);
   customers = customerFlow({
     stage: root,
     person,
@@ -247,9 +253,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       const copy = new THREE.Group();
       const g = model.clone();
       g.visible = true;
-      const f = fill.clone();
-      f.visible = true;
-      copy.add(g, f);
+      copy.add(g, drinkView.copy());
       return copy;
     },
   });
@@ -522,6 +526,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   let markReady: () => void = () => {};
   const whenReady = new Promise<void>((resolve) => (markReady = resolve));
   Promise.all([loadUtensils(), art.ready, cast.loading, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
+    utensil = get;
     dressed = true;
     dressUtensils(get, {
       items,
@@ -705,7 +710,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     // Raio na altura da superfície (a taça Coupe se abre para cima).
     const across = state.glass.type === 'coupe' ? 0.55 + 0.45 * 0.7 : 0.92;
     fill.scale.set(cup.radius * across, 1, cup.radius * across);
-    fill.visible = Object.keys(state.glass.ingredients).length > 0;
+    fill.visible = false;
+    drinkView.update(state.glass);
     const units = (Object.values(state.shaker.ingredients) as number[]).reduce((sum, count) => sum + count, 0);
     const height = units / (units + 2);
     level.visible = units > 0;
