@@ -194,3 +194,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (04/12/2026):** "ficou ruim o modo que o copo ficou com o conteudo dentro, ta feio. o conteudo fica so com 1/3 do cpoo mais ou mneos, nao parece que ele ta todo preenchido. faca com que por exepmlo se um drink so tem 1 dose de liquido, ao colocar essa 1 dose de liquido o copo aparece cheio. se tem duas doses, 1 dose deixa metade e 2 doses deixa cheio. e se colocar uma terceirea (uma a mais) transborda."
 → O copo enche pela receita do pedido (doses colocadas ÷ doses da receita, cheio = 90% da altura); uma dose a mais transborda: líquido na boca do copo, escorrendo por fora e poça na bancada. Imagem: `estilos/copo_por_dentro/enchimento_1_2_3_doses_v1.jpg` (Cuba Libre com 1, 2 e 3 doses).
+
+**Felipe (04/12/2026):** "nao deixe assim noa, claro que se colocar 2 liquidos diferente de cores difernetes, o conteudo final deve ser homogenio e nao 1 em cada metade"
+→ O líquido do copo é sempre uma mistura homogênea (a cor é a média das doses); as camadas saíram.

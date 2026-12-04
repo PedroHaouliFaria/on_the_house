@@ -1,8 +1,7 @@
 // O que está dentro do copo, à vista (Felipe, 04/12/2026: "mostrar em cada copo os ingredientes
 // dentro, a cor do liquido, a fruta as coisas que entram" / "o preparo deixa marca").
 // Sem física de líquido: o desenho é refeito a cada mudança no estado do copo.
-//   - líquido: o nível sobe a cada dose; a cor é a mistura das bebidas. Sem mexer/bater, as
-//     bebidas ficam em camadas (na ordem em que entraram); mexido ou batido, a cor fica uniforme;
+//   - líquido: o nível sobe a cada dose; a cor é a mistura homogênea das bebidas;
 //   - gelo: cubos translúcidos boiando (ou no fundo, se o copo ainda está seco);
 //   - limão em rodelas e hortelã em folhas; macerados, viram pedacinhos amassados no fundo;
 //   - açúcar: camada branca no fundo até dissolver (mexer, macerar ou bater);
@@ -113,7 +112,6 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
     const s = glassShape(g.type);
     const span = s.rim - s.bottom;
     const r = rng(7 + Object.keys(g.ingredients).length * 13);
-    const mixed = g.stirred || g.shaken || g.transferred;
     // líquidos, na ordem em que entraram
     const liquids = Object.entries(g.ingredients).filter(([id]) => LIQUIDS[id]);
     const doses = liquids.reduce((n, [, c]) => n + c, 0);
@@ -121,22 +119,16 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
     const overflow = doses > full;
     const top = s.bottom + span * (overflow ? BRIM : FULL * Math.min(1, doses / full));
     let y = s.bottom + 0.002;
+    // A bebida é sempre uma mistura homogênea: a cor é a média das doses (Felipe, 04/12/2026:
+    // "se colocar 2 liquidos [...] de cores diferentes, o conteudo final deve ser homogeneo").
     if (doses > 0) {
-      if (mixed) {
-        const color = new THREE.Color(0, 0, 0);
-        let opacity = 0;
-        for (const [id, n] of liquids) {
-          color.add(new THREE.Color(LIQUIDS[id][0]).multiplyScalar(n / doses));
-          opacity += (LIQUIDS[id][1] * n) / doses;
-        }
-        liquidLayer(g.type, y, top, color, opacity);
-      } else {
-        for (const [id, n] of liquids) {
-          const h = ((top - s.bottom) * n) / doses;
-          liquidLayer(g.type, y, y + h, new THREE.Color(LIQUIDS[id][0]), LIQUIDS[id][1]);
-          y += h;
-        }
+      const color = new THREE.Color(0, 0, 0);
+      let opacity = 0;
+      for (const [id, n] of liquids) {
+        color.add(new THREE.Color(LIQUIDS[id][0]).multiplyScalar(n / doses));
+        opacity += (LIQUIDS[id][1] * n) / doses;
       }
+      liquidLayer(g.type, y, top, color, opacity);
     }
     const surface = doses > 0 ? top : s.bottom + 0.01;
     // transbordou: escorre pelo lado de fora e faz uma poça na bancada
