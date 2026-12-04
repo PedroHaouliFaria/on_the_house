@@ -268,6 +268,8 @@ export interface TicketContent {
   glass: string;
   /** "Devolvido" depois de uma reclamação */
   stamp?: string;
+  /** o que veio errado, anotado à mão em tinta vermelha pelo cliente */
+  notes?: string[];
   /** turno fora de serviço: título grande e linha de apoio */
   idle?: { title: string; line: string };
 }
@@ -335,6 +337,21 @@ export function ticket(parent: THREE.Object3D, at: V3, w: number, h: number, rot
       ctx.fillStyle = UI.inkSoft;
       ctx.font = `italic 500 ${ch * 0.058}px ${UI.serif}`;
       ctx.fillText('servir em ' + c.glass, pad, ch * (below + 0.02));
+      // anotações do cliente: tinta vermelha, à mão, um pouco tortas
+      if (c.notes?.length) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(150,30,28,0.92)';
+        const size = Math.min(ch * 0.06, (ch * 0.26) / c.notes.length);
+        ctx.font = `italic 700 ${size}px ${UI.serif}`;
+        c.notes.slice(0, 4).forEach((note, i) => {
+          ctx.save();
+          ctx.translate(pad * 0.9, ch * (below + 0.1) + i * size * 1.15);
+          ctx.rotate(-0.04 + (i % 2) * 0.03);
+          ctx.fillText('✕ ' + note, 0, 0, cw - 2 * pad);
+          ctx.restore();
+        });
+        ctx.restore();
+      }
       // linha pontilhada e rodapé
       ctx.setLineDash([4, 6]);
       ctx.beginPath();
@@ -347,7 +364,9 @@ export function ticket(parent: THREE.Object3D, at: V3, w: number, h: number, rot
       ctx.fillText('consulte o livro de receitas', cw / 2, ch * 0.89);
       if (c.stamp) {
         ctx.save();
-        ctx.translate(cw * 0.62, ch * 0.62);
+        // com anotações, o carimbo sobe para o canto e não cobre o que foi escrito
+        if (c.notes?.length) ctx.translate(cw * 0.7, ch * 0.23);
+        else ctx.translate(cw * 0.62, ch * 0.62);
         ctx.rotate(-0.22);
         ctx.strokeStyle = 'rgba(140,42,42,0.85)';
         ctx.fillStyle = 'rgba(140,42,42,0.85)';

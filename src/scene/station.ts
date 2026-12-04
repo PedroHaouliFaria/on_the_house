@@ -18,6 +18,7 @@ import { toolDrawer } from './tool-drawer';
 import type { Action, Item, Result } from './types';
 import { vesselFeedback } from './vessel-feedback';
 import { customerFlow } from './customer-flow';
+import { faceMoods } from './face-mood';
 
 const colors: Record<string, string> = {
   rum: '#b66e35', cola: '#74483e', lime: '#9caf57', ice: '#b2e3e4', cachaca: '#afc28d', sugar: '#f0dfc1',
@@ -88,6 +89,31 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   let lastMode: string | null = null;
   const showTips = tipJar(root, (parent, at, w, h) => keepPanel(paperLabel(parent, at, w, h, [0, 0, 0], { title: 'Gorjetas' })), ORDERS.length * 10);
   const person = target('customer', 'Cliente', [0, 0, -1.53]);
+  const faces = faceMoods();
+  let moodLevel = 0,
+    moodOrder = -1;
+  // Terceiro erro: algo estranho. O cliente se inclina devagar na direção do bartender, as
+  // luzes falham por alguns segundos e o salão se cala; depois tudo volta, menos o rosto.
+  function somethingWrong(model: THREE.Object3D | null) {
+    if (!model) return;
+    const act = session.order?.act ?? 1;
+    const start = performance.now();
+    const lean = () => {
+      const k = Math.min(1, (performance.now() - start) / 2500);
+      model.rotation.x = -0.14 * Math.sin(k * Math.PI);
+      if (k < 1) requestAnimationFrame(lean);
+      else model.rotation.x = 0;
+    };
+    requestAnimationFrame(lean);
+    let flips = 0;
+    const flicker = () => {
+      illuminate(flips % 2 ? act : 4);
+      murmurs.setLevel(0);
+      if (++flips < 9) setTimeout(flicker, 90 + Math.random() * 260);
+      else illuminate(act);
+    };
+    flicker();
+  }
   // A mão estendida fica sobre o balcão, mais perto do bartender (alcance em VR).
   const hand = target('receiving-hand', 'Entregar na mão', [0.21, 1.25, 0.72], false, person);
   const drawBlocks = customer(person, hand);
@@ -601,6 +627,16 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       controls.releaseAll();
       if (newSession) controls.restoreThrown();
     }
+    // Rosto do cliente: mais irritado a cada erro no mesmo pedido (face-mood.ts).
+    const mood = (state.phase === 'playing' ? Math.min(3, state.orderMistakes) : 0) as 0 | 1 | 2 | 3;
+    if (newSession || (changed && state.phase !== 'playing')) for (const m of cast.models) faces.clear(m);
+    if (state.phase === 'playing' && (mood !== moodLevel || state.orderIndex !== moodOrder)) {
+      const model = cast.models[state.orderIndex] ?? null;
+      faces.set(model, mood);
+      if (mood === 3 && moodLevel === 2 && state.orderIndex === moodOrder) somethingWrong(model);
+    }
+    moodLevel = mood;
+    moodOrder = state.orderIndex;
     if (changed && state.phase === 'finished') pianist.finale();
     if (changed && state.phase === 'playing') pianist.resume();
     if (pausedChange) pianist.setPaused(state.paused);
@@ -629,6 +665,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         drink: order.name,
         glass: GLASSES[order.glass as keyof typeof GLASSES],
         stamp: state.complaint ? 'Devolvido' : undefined,
+        notes: state.complaint ? state.notes : undefined,
       });
     } else {
       slip.draw({
@@ -828,6 +865,12 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       return { meshes: Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 25), lights, materials };
     },
     /** Custo do último quadro (chamadas de desenho, triângulos, luzes ativas). Diagnóstico de desempenho. */
+    /** Diagnóstico: aproxima a câmera do computador (campo de visão em graus) para conferir detalhes. */
+    zoom(fov = 80) {
+      const cam = ctx.camera() as THREE.PerspectiveCamera;
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    },
     /**
      * Diagnóstico de desempenho: o que cada parte da cena custa (desenhos, triângulos,
      * transparência, materiais caros, texturas) e o custo de um quadro desenhado agora.
