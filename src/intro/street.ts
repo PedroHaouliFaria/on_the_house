@@ -40,7 +40,7 @@ const CROWD = [
 /** quem para e encara o jogador (vem pela calçada dele, em direção a ele) */
 const STARER = 'mascara_executivo';
 
-const Z_SPAN = [-26, 12] as const; // a multidão some na neblina nas duas pontas
+const Z_SPAN = [-26, 24] as const; // a multidão some na neblina nas duas pontas
 
 function basic(color: THREE.ColorRepresentation, k: number) {
   return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false, fog: true });
@@ -420,7 +420,7 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
     target.dispose();
   };
 
-  const STARE_AT = 12.5; // segundos do ciclo em que o que encara passa pelo jogador
+  const STARE_AT = 10.0; // segundos do ciclo em que o que encara passa pelo jogador
   const CYCLE = 34;
   function update(t: number, dt: number) {
     void dt;
@@ -431,7 +431,7 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
     if (doorLeaf) doorLeaf.rotation.y = -door.openness * 1.4; // abre para dentro (dobradiça do lado do jogador)
 
     // táxi: passa de trás para a frente na faixa da direita a cada ciclo
-    const tc = (t + 8) % CYCLE;
+    const tc = (t + 19.6) % CYCLE; // passa pelo jogador em t ≈ 16,8 (na piscada)
     const tz = 22 - tc * 9;
     taxi.visible = tz > -40 && tz < 22;
     taxi.position.set(STREET.taxiLane, 0, tz);

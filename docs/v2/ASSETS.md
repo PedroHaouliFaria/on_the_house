@@ -18,7 +18,7 @@ Convenção de eixos: jogo em Y para cima, jogador olhando para -Z. Cada modelo 
 | `cabine.glb` | Cabine de veludo capitonê com mesa e arandela | `build_salao.py` |
 | `piano.glb` | Piano de cauda (52 teclas, tampa aberta) e banco | `build_salao.py` |
 | `porta.glb` | Nós `porta_moldura` e `porta_folha` (origem na dobradiça) | `build_salao.py` |
-| `rua.glb` | Rua da introdução (cena 1): prédios de tijolo, calçada e asfalto molhados, marquise e fachada do bar com a porta (`porta_bar`, origem na dobradiça), postes, cartazes (`cartaz_novo`, `cartaz_velho_N`), neon em português, escadas de incêndio, relógio parado em 21h58, `taxi`, `guarda_chuva` e marcadores (`jogador`, `luz_*`, `vapor_*`). Referencial próprio: jogador em (0.7, 1.62, 0) olhando -Z | `build_rua.py` |
+| `rua.glb` | Rua da introdução (cena 1): prédios de tijolo, calçada e asfalto molhados, marquise e fachada do bar com a porta (`porta_bar`, origem na dobradiça), postes, cartazes (`cartaz_novo`, `cartaz_velho_N`), neon em português, escadas de incêndio, relógio parado em 21h58, `taxi`, `guarda_chuva` e marcadores (`jogador`, `luz_*`, `vapor_*`). Referencial próprio: jogador em (0.7, 1.62, 0) olhando -Z. Desde a v2 da introdução (08/12/2026) a rua continua 26 m para trás e some na neblina (a v1 está no commit f82a505) | `build_rua.py` |
 | `janela.glb` | Janela com vidro noturno, peitoril e cortinas | `build_salao.py` |
 | `relogio.glb` | Relógio de parede com mostrador romano (ponteiros ficam no código) | `build_salao.py` |
 
@@ -62,3 +62,9 @@ Estilos de pessoa testados e recusados, guardados pelo acervo: `pessoa_realista`
 ## `public/audio/intro/` (falas da introdução)
 
 Falas **provisórias** da cutscene de abertura, com as vozes pt-BR do Mac (`say`) + ffmpeg (Opus): `dono_vaga`, `dono_otimo`, `dono_assina1..4`, `dono_bemvindo`, `dono_posto`, `dono_exigentes`, `dono_espera`, `dono_aproveite` (sussurro) e `executivo_pedido`. Gerar de novo: `art/audio/gerar_falas_intro_mac.sh`. Os textos estão no próprio script; a troca pelas vozes do Windows só regera os arquivos com os mesmos nomes. Os outros sons da introdução são feitos por código em `src/intro/intro-audio.ts`.
+
+## `public/textures/`
+
+| Arquivo | O que é | Como foi feito |
+|---|---|---|
+| `rua_pela_porta_v1.jpg` | A rua vista pela porta do salão (poste do cartaz, neon FARMÁCIA), 640×1434 | Foto da cena `rua.glb` tirada da calçada em frente (sem a multidão) e clareada com ffmpeg; usada em `src/lab/bar.ts` |

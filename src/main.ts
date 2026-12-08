@@ -6,6 +6,7 @@ import { App, xrStore } from './app/App';
 import { createAudio } from "./audio.js";
 import { BOOK_RECIPES, createGame, GLASSES, INGREDIENTS, ORDERS } from './domain/game.js';
 import { initPhysics } from './interaction/throw-physics';
+import { playIntro, prepareIntro, skipIntro } from './intro/intro-controller';
 import type { Station } from './scene/station';
 import type { Action } from './scene/types';
 import '@fontsource/cinzel/600.css';
@@ -219,7 +220,22 @@ for (const [id, info] of Object.entries(INGREDIENTS) as [string, { name: string;
 for (const [id, label] of Object.entries(GLASSES)) select('glass-type').add(option(id, label));
 byId('turn-control').onclick = () =>
   act({ type: game.state.paused ? 'togglePause' : game.state.phase === 'finished' ? 'restart' : 'start' });
-byId('start').onclick = () => act({ type: 'start' });
+byId('start').onclick = async () => {
+  audio.unlock();
+  // Introdução (src/intro/game-intro.ts): a cutscene roda no próprio bar e o turno começa
+  // quando ela chega ao fim, com o primeiro cliente entrando pela porta.
+  byId('start').textContent = 'Um instante…';
+  const playing = await playIntro({
+    onStartTurn: () => act({ type: 'start' }),
+    onDone: () => document.body.classList.remove('intro'),
+  });
+  byId('start').textContent = 'Abrir o bar';
+  if (playing) document.body.classList.add('intro');
+  else act({ type: 'start' });
+};
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') skipIntro();
+});
 byId('pause').onclick = () => act({ type: 'togglePause' });
 byId('height').onclick = () => station?.recenter();
 select('recipe').replaceChildren(...BOOK_RECIPES.map((r, i) => option(i, r.name)));
@@ -303,6 +319,7 @@ function boot(mounted: Station) {
     for (const id of ['start', 'turn-control', 'enter-vr']) byId<HTMLButtonElement>(id).disabled = false;
     byId('start').textContent = 'Abrir o bar';
     document.body.classList.remove('loading');
+    void prepareIntro();
     announce('Balcão pronto. Abra o bar para receber a primeira comanda.');
   });
 }

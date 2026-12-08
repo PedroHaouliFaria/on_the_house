@@ -44,7 +44,9 @@ CURB = -1.0         # meio-fio do lado do jogador
 ROAD_L = -8.0       # meio-fio do outro lado
 WALL_L = -11.0      # fachadas do outro lado
 SIDE_Y = 0.15       # altura da calçada
-Z_NEAR, Z_FAR = 9.0, -32.0
+# Z_NEAR era 9: atrás do jogador a cidade "acabava do nada" (Felipe, 08/12/2026). Agora segue
+# 26 m e some aos poucos na neblina.
+Z_NEAR, Z_FAR = 26.0, -32.0
 CROSS = (-20.0, -27.0)  # rua transversal (esquina)
 
 # ------------------------------------------------------------------ materiais procedurais assados
@@ -238,7 +240,7 @@ gbox('asfalto_transversal_esq', (-15.0, -0.05, (CROSS[0] + CROSS[1]) / 2), (14.0
 for i in range(9):
     x = CURB - 0.5 - i * 0.75
     gbox(f'faixa_pedestre_{i}', (x, 0.002, CROSS[0] + 1.6), (0.42, 0.004, 2.6), paint_white)
-for i in range(12):
+for i in range(18):
     gbox(f'faixa_meio_{i}', ((CURB + ROAD_L) / 2, 0.002, Z_NEAR - 1.5 - i * 3.2), (0.12, 0.004, 1.6), paint_white)
 
 # poças (irregulares, 2 mm acima do chão)
@@ -330,19 +332,24 @@ def building(side, z0, z1, height, mat, seed, ground='loja'):
 
 
 # lado do bar (x = 2): o bar fica entre z = 1.6 e z = -4.6
-building(-1, Z_NEAR, 1.6, 15.0, brick_brown, 3, ground='loja')
+building(-1, Z_NEAR, 17.0, 14.0, brick_red, 41, ground='vitrine')
+building(-1, 17.0, 9.0, 16.0, brick_dark, 43, ground='loja')
+building(-1, 9.0, 1.6, 15.0, brick_brown, 3, ground='loja')
 building(-1, 1.6, -4.6, 13.0, brick_dark, 5, ground='nenhum')  # prédio do bar (térreo feito abaixo)
 building(-1, -4.6, -11.5, 16.5, brick_red, 7, ground='vitrine')
 building(-1, -11.5, CROSS[0], 12.0, brick_brown, 11, ground='loja')
 building(-1, CROSS[1], Z_FAR, 18.0, brick_red, 13, ground='vitrine')
 # outro lado (x = -11)
-building(1, Z_NEAR, 2.0, 14.0, brick_red, 17, ground='vitrine')
+building(1, Z_NEAR, 16.0, 15.5, brick_dark, 47, ground='loja')
+building(1, 16.0, 8.0, 13.0, brick_brown, 53, ground='vitrine')
+building(1, 8.0, 2.0, 14.0, brick_red, 17, ground='vitrine')
 building(1, 2.0, -8.5, 17.0, brick_brown, 19, ground='vitrine')  # farmácia
 building(1, -8.5, -14.0, 12.5, brick_dark, 23, ground='loja')
 building(1, -14.0, CROSS[0], 15.0, brick_red, 29, ground='vitrine')  # hotel
 building(1, CROSS[1], Z_FAR, 16.0, brick_brown, 31, ground='loja')
 # fundo: prédios atrás da transversal, fechando a vista
 gbox('predio_fundo', (-4.5, 9.0, Z_FAR - 3.0), (20.0, 18.0, 6.0), brick_dark, tile=TILE)
+gbox('predio_fundo_atras', (-4.5, 9.0, Z_NEAR + 3.0), (20.0, 18.0, 6.0), brick_dark, tile=TILE)
 
 # ------------------------------------------------------------------ o térreo do bar
 BZ0, BZ1 = 1.6, -4.6       # trecho da fachada do bar
@@ -473,6 +480,7 @@ lamp_post('poste_2', -0.82, -13.0, face=-1)
 lamp_post('poste_3', ROAD_L - 0.18, -6.0, face=1)
 lamp_post('poste_4', -0.82, 6.5, face=-1)
 lamp_post('poste_5', ROAD_L - 0.18, -24.0, face=1)
+lamp_post('poste_6', ROAD_L - 0.18, 15.0, face=1)  # atrás do jogador, sumindo na neblina
 
 # cartazes no poste do cartaz: a face voltada para o jogador
 PLAYER = (0.7, 1.62, 0.0)
