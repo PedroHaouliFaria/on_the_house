@@ -115,7 +115,6 @@ export function bindControls(o: ControlsOptions) {
   const change = new THREE.Quaternion();
   const sugarDose = items.get('spoon')!.obj.getObjectByName('sugar-dose');
   let spoonLoaded = false;
-  let glassWithFirstStroke: object | null = null;
   function loadSpoon(loaded: boolean) {
     spoonLoaded = loaded;
     if (sugarDose) sugarDose.visible = loaded;
@@ -556,16 +555,12 @@ export function bindControls(o: ControlsOptions) {
     const aligned = Math.hypot(tip.x, tip.z) < radius;
     const inside = aligned && tip.y >= bottom && tip.y <= rim;
     if (!spoon) {
-      const ready = glass.ingredients.lime && glass.ingredients.sugar && !glass.muddled;
+      const ready = glass.ingredients.lime && glass.ingredients.sugar;
       // A ponta pode atravessar ligeiramente o fundo virtual no fim da batida.
       const overGlass = aligned && tip.y >= bottom - 0.025 && tip.y < rim + 0.16;
       if (!muddleStep(hand.motion, tip.y, rim, ready && overGlass)) return;
-      // Lavar, trocar ou servir cria outro objeto de preparo. Uma pausa entre
-      // batidas (ou trocar de mão) mantém a primeira apenas neste copo.
-      const second = glassWithFirstStroke === glass;
-      if (second && !act({ type: 'muddle' }).ok) return;
-      glassWithFirstStroke = second ? null : glass;
-      o.onGesture?.('muddle', second ? 1 : 0.5, true, items.get('glass')!.obj);
+      if (!glass.muddled && !act({ type: 'muddle' }).ok) return;
+      o.onGesture?.('muddle', 1, true, items.get('glass')!.obj);
       return;
     }
     if (spoonLoaded) {

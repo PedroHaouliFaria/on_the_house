@@ -206,3 +206,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **08/12/2026:** "estamos com problemas para macerar no vr. faz o som, mas não conta como macerado"
 → Cada batida válida soa uma vez. A primeira fica associada ao preparo e a segunda conclui a maceração, mesmo depois de afastar a mão.
+
+**08/12/2026:** "faça para que possamos bater somente uma vez e caso ele bata mais, o cliente continua aceitando. somente uma vez já deve funcionar"
+→ Limão e açúcar ficam macerados na primeira batida. Batidas extras tocam o som e preservam o preparo.
