@@ -7,6 +7,11 @@
 | [estilos_v1.md](estilos_v1.md) | Proposta dos 3 estilos de ambiente; escolhido: **Âmbar Noturno** |
 | [personagens-e-curva.md](personagens-e-curva.md) | Curva de estranheza e fichas originais dos 15 clientes |
 | [personagens_mascara_v1.md](personagens_mascara_v1.md) | Os 15 clientes no estilo **Máscara** (aprovado): roupa, máscara, comportamento |
+| [introducao_v2.md](introducao_v2.md) | Roteiro da cena de abertura: rua parada, contrato assinado, por que ele não recusa (v1 em [introducao_v1.md](introducao_v1.md)) |
+| [introducao_rua_v1.md](introducao_rua_v1.md) | Cena 1 da introdução no laboratório (`/rua.html`): rua, cartaz, porta, quem encara |
+| [introducao_cutscene_v1.md](introducao_cutscene_v1.md) | A introdução inteira como cutscene com som (`/introducao.html`): tempo a tempo, arquivos e o que é provisório |
+| [introducao_cutscene_v2.md](introducao_cutscene_v2.md) | A introdução dentro do jogo (Abrir o bar): mais curta, bar já pronto, cidade pela porta, o turno começa sem corte |
+| [introducao_vr_v1.md](introducao_vr_v1.md) | A introdução feita para o VR (o jogo é só VR): mundo que muda de lugar nas piscadas, leveza medida igual à do jogo, `npm run test:xr-intro` |
 | [ASSETS.md](ASSETS.md) | Catálogo de todos os modelos `.glb` e o script que gera cada um |
 | [estilos/](estilos/) | Capturas de tela de cada rodada (nada é apagado; versões `_v1`, `_v2`…) e prints de referência do Felipe |
 | [../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md](../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md) | Especificação original do jogo (roteiro, mecânicas, epílogo). A stack de lá (A-Frame) foi substituída |

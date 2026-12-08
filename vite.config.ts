@@ -16,6 +16,6 @@ export default defineConfig(({ mode }) => ({
   resolve: { dedupe: ['three'] },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { main: 'index.html', estilos: 'estilos.html' } },
+    rollupOptions: { input: { main: 'index.html', estilos: 'estilos.html', rua: 'rua.html', introducao: 'introducao.html' } },
   },
 }));

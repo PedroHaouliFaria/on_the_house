@@ -5,7 +5,8 @@ mais qualidade". Cada pessoa tinha ~65 mil triângulos; quem está a 3-8 m do ba
 disso. Esta versão reduz a malha (Decimate) até ~ALVO triângulos, mantendo materiais, cores e
 UVs (olhos pintados). Quem vem ao balcão continua com o modelo completo.
 
-Uso: blender -b -P art/blender/build_mascaras_leves.py -- <pasta public/models/pessoas> <saída> [alvo] [--folha]
+Uso: blender -b -P art/blender/build_mascaras_leves.py -- <pasta public/models/pessoas> <saída> [alvo] [--folha] [--pessoas=a,b]
+(rua da introdução: --pessoas=cavalheiro,festeira,turista_em_pe,universitario_em_pe,desavisada,aposentado_em_pe,detetive)
 Saída: mascara_<id>_leve.glb (e mascaras_leves_folha.png com --folha: completo × leve lado a lado).
 """
 import math
@@ -19,6 +20,10 @@ SRC, OUT = args[0], args[1]
 ALVO = int(args[2]) if len(args) > 2 and args[2].isdigit() else 12000
 SHEET = '--folha' in args
 PEOPLE = ['turista', 'aposentado', 'universitario', 'pianista']
+# --pessoas a,b,c: outra lista (a multidão da rua da introdução, 08/12/2026)
+for a in args:
+    if a.startswith('--pessoas='):
+        PEOPLE = a.split('=', 1)[1].split(',')
 os.makedirs(OUT, exist_ok=True)
 
 

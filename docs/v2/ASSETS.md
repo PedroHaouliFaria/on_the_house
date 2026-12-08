@@ -18,6 +18,7 @@ Convenção de eixos: jogo em Y para cima, jogador olhando para -Z. Cada modelo 
 | `cabine.glb` | Cabine de veludo capitonê com mesa e arandela | `build_salao.py` |
 | `piano.glb` | Piano de cauda (52 teclas, tampa aberta) e banco | `build_salao.py` |
 | `porta.glb` | Nós `porta_moldura` e `porta_folha` (origem na dobradiça) | `build_salao.py` |
+| `rua.glb` | Rua da introdução (cena 1): prédios de tijolo, calçada e asfalto molhados, marquise e fachada do bar com a porta (`porta_bar`, origem na dobradiça), postes, cartazes (`cartaz_novo`, `cartaz_velho_N`), neon em português, escadas de incêndio, relógio parado em 21h58, `taxi`, `guarda_chuva` e marcadores (`jogador`, `luz_*`, `vapor_*`). Referencial próprio: jogador em (0.7, 1.62, 0) olhando -Z. Desde a v2 da introdução (08/12/2026) a rua continua 26 m para trás e some na neblina (a v1 está no commit f82a505) | `build_rua.py` |
 | `janela.glb` | Janela com vidro noturno, peitoril e cortinas | `build_salao.py` |
 | `relogio.glb` | Relógio de parede com mostrador romano (ponteiros ficam no código) | `build_salao.py` |
 
@@ -54,6 +55,20 @@ Pés no chão, de frente para -Z. `sentado` = quadril a 0,46 m, para as cadeiras
 
 Ficha de cada personagem: [personagens_mascara_v1.md](personagens_mascara_v1.md). Para gerar uma pessoa: `art/gerar_modelos.sh mascaras <id>`.
 
+**Versões leves** (`*_leve.glb`, ~15 mil triângulos em vez de ~65–85 mil, mesmos materiais; `art/blender/build_mascaras_leves.py`):
+- quem fica longe do balcão no jogo (04/12/2026): `turista`, `aposentado`, `universitario`, `pianista`;
+- a multidão da rua da introdução no Quest (08/12/2026): `cavalheiro`, `festeira`, `turista_em_pe`, `universitario_em_pe`, `desavisada`, `aposentado_em_pe`, `detetive` (`--pessoas=...`; gerado no Blender do Mac porque o Windows estava fora do ar).
+
 ## `public/models/experimentos/` (não usar no jogo)
 
 Estilos de pessoa testados e recusados, guardados pelo acervo: `pessoa_realista`, `pessoa_cera`, `pessoa_marionete` (v1) e `pessoa_sombra`, `pessoa_deco`, `pessoa_mascara` (v2). Este último aparece no laboratório como "estranho de olhos-buraco" para contraste.
+
+## `public/audio/intro/` (falas da introdução)
+
+Falas **provisórias** da cutscene de abertura, com as vozes pt-BR do Mac (`say`) + ffmpeg (Opus): `dono_vaga`, `dono_otimo`, `dono_assina1..4`, `dono_bemvindo`, `dono_posto`, `dono_exigentes`, `dono_espera`, `dono_aproveite` (sussurro) e `executivo_pedido`. Gerar de novo: `art/audio/gerar_falas_intro_mac.sh`. Os textos estão no próprio script; a troca pelas vozes do Windows só regera os arquivos com os mesmos nomes. Os outros sons da introdução são feitos por código em `src/intro/intro-audio.ts`.
+
+## `public/textures/`
+
+| Arquivo | O que é | Como foi feito |
+|---|---|---|
+| `rua_pela_porta_v1.jpg` | A rua vista pela porta do salão (poste do cartaz, neon FARMÁCIA), 640×1434 | Foto da cena `rua.glb` tirada da calçada em frente (sem a multidão) e clareada com ffmpeg; usada em `src/lab/bar.ts` |

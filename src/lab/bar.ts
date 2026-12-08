@@ -10,7 +10,7 @@ type V3 = [number, number, number];
 export interface BarScene {
   root: THREE.Group;
   update(t: number, dt: number): void;
-  door: { openness: number; hold: number };
+  door: { openness: number; hold: number; auto: boolean };
   pianoAnchor: THREE.Object3D;
   murmurAnchors: THREE.Object3D[];
   doorAnchor: THREE.Object3D;
@@ -38,6 +38,8 @@ export interface BarScene {
 export interface BarOptions {
   game?: boolean;
   shelfShift?: number;
+  /** `false`: a porta só abre quando pedem (`door.hold`), sem o ciclo sozinha com o vulto lá fora (introdução). */
+  autoDoor?: boolean;
 }
 
 export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
@@ -342,9 +344,37 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
   box(doorG, [1.2, 0.12, 0.14], [0, 2.3, 0.05], 'woodDark');
   slots.models.push({ holder: doorG, key: 'porta', node: 'porta_moldura', placeholders: since(doorG, door0) });
   const nightMat = (mat('night') as THREE.MeshBasicMaterial).clone();
-  const nightBase = nightMat.color.clone();
-  const nightOpen = new THREE.Color(style.light.door[0]).multiplyScalar(0.55);
   mesh(doorG, new THREE.PlaneGeometry(1.0, 2.24), nightMat, [0, 1.12, 0.03]);
+  // A cidade lá fora (Felipe, 08/12/2026: "ao a porta abrir ... sera que consegumos mostrar um
+  // pouco da cidade? ... que noa pese durante o jogo"): uma foto da rua da introdução tirada da
+  // porta do bar (public/textures/rua_pela_porta_v1.jpg) + chuva caindo na frente. Duas malhas planas.
+  const outside = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'textures/rua_pela_porta_v1.jpg');
+  outside.colorSpace = THREE.SRGBColorSpace;
+  nightMat.map = outside;
+  nightMat.fog = false;
+  nightMat.toneMapped = false;
+  nightMat.needsUpdate = true;
+  const rainCanvas = document.createElement('canvas');
+  rainCanvas.width = 128;
+  rainCanvas.height = 512;
+  const rg = rainCanvas.getContext('2d')!;
+  rg.strokeStyle = 'rgba(190,205,235,0.55)';
+  rg.lineWidth = 1;
+  for (let i = 0; i < 70; i++) {
+    const x = Math.random() * 128;
+    const y = Math.random() * 512;
+    const len = 14 + Math.random() * 22;
+    rg.beginPath();
+    rg.moveTo(x, y);
+    rg.lineTo(x - 1.5, y + len);
+    rg.stroke();
+  }
+  const rainTex = new THREE.CanvasTexture(rainCanvas);
+  rainTex.wrapS = rainTex.wrapT = THREE.RepeatWrapping;
+  rainTex.repeat.set(2, 1.6);
+  const rainMat = new THREE.MeshBasicMaterial({ map: rainTex, transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
+  const doorRain = mesh(doorG, new THREE.PlaneGeometry(1.0, 2.24), rainMat, [0, 1.12, 0.036]);
+  doorRain.userData.dynamic = true;
   // silhueta lá fora
   const outsider = figure(style, { seated: false, outfit: 4, hat: true, silhouette: true });
   add(doorG, outsider.root, [0.05, 0, 0.16], Math.PI);
@@ -366,19 +396,22 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
   box(doorG, [0.5, 0.18, 0.06], [0, 2.6, 0.05], 'woodDark');
   mesh(doorG, new THREE.PlaneGeometry(0.42, 0.11), 'exitSign', [0, 2.6, 0.085]);
   // `hold`: segundos de porta aberta pedidos pelo jogo (cliente entrando ou saindo).
-  const door = { openness: 0, hold: 0 };
+  const door = { openness: 0, hold: 0, auto: options.autoDoor !== false };
   animators.push((t, dt) => {
     // ciclo de 22 s: abre devagar, alguém parado lá fora, fecha
     const c = t % 22;
     door.hold = Math.max(0, door.hold - dt);
     const visitor = door.hold > 0;
-    const target = visitor || (c > 9 && c < 15) ? 1 : 0;
+    const target = visitor || (door.auto && c > 9 && c < 15) ? 1 : 0;
     door.openness += (target - door.openness) * 0.02;
     hinge.rotation.y = -door.openness * 1.35;
     doorLight.intensity = door.openness * style.light.door[1];
     // a silhueta lá fora só aparece quando a porta abre sozinha (não quando é um cliente)
     outsider.root.visible = !visitor && door.openness > 0.25;
-    nightMat.color.copy(nightBase).lerp(nightOpen, door.openness);
+    // fechada: escuro; aberta: a rua aparece, com a chuva descendo
+    nightMat.color.setScalar(0.06 + 0.94 * door.openness);
+    rainMat.opacity = door.openness * 0.8;
+    rainTex.offset.y = (t * 1.9) % 1;
   });
   const doorAnchor = group(doorG, [0, 1.2, 0]);
 
