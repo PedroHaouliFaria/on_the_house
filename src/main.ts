@@ -229,6 +229,7 @@ byId('start').onclick = async () => {
     return;
   }
   audio.unlock();
+  unlockIntroAudio(); // o som da cutscene usa outro contexto, liberado neste clique
   // Introdução (src/intro/game-intro.ts): a cutscene roda no próprio bar e o turno começa
   // quando ela chega ao fim, com o primeiro cliente entrando pela porta.
   byId('start').textContent = 'Um instante…';

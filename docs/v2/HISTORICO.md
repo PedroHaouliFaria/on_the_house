@@ -242,3 +242,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **08/12/2026:** "faça para que possamos bater somente uma vez e caso ele bata mais, o cliente continua aceitando. somente uma vez já deve funcionar"
 → Limão e açúcar ficam macerados na primeira batida. Batidas extras tocam o som e preservam o preparo.
+
+**08/12/2026:** "porque que ta sem som?" / "faça isso"
+→ No computador, o botão Abrir o bar não liberava o áudio da cutscene. O clique agora chama `unlockIntroAudio()` (`src/main.ts`).
