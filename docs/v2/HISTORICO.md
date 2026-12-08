@@ -236,3 +236,9 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (08/12/2026):** "sim logico que tem que ser feito em vr, e leve. com  a mesma leveza que fizemos para o jogo, nao pode bugar no VR. entneda que SO vai ser pra vr"
 → Introdução no VR ([introducao_vr_v1.md](introducao_vr_v1.md)): no Quest, Abrir o bar entra no óculos e a introdução começa lá; a cabeça é livre e em cada piscada o mundo muda de lugar em volta dela (como o Altura), virado para onde o jogador olha; na rua ele fica a 1,4 m do cartaz; na entrada, uns passos para dentro, de frente para o dono; legenda flutuante; as mãos aparecem mas não pegam nada. Leveza medida no Quest simulado: rua com pessoas leves (7 modelos `_leve` novos), 5 luzes e Lambert; tudo compilado de olhos fechados antes da cena (nenhum engasgo; antes havia um de 297 ms); cópias juntadas dos objetos do jogo nos planos do lado do cliente. Todos os trechos desenham no máximo o que o jogo desenha (entrada 590 × jogo até 562; antes 788). Ensaio novo: `npm run test:xr-intro`. Falta testar no Quest de verdade. Imagens em `estilos/introducao_vr_v1/`.
+
+**08/12/2026:** "estamos com problemas para macerar no vr. faz o som, mas não conta como macerado"
+→ Cada batida válida soa uma vez. A primeira fica associada ao preparo e a segunda conclui a maceração, mesmo depois de afastar a mão.
+
+**08/12/2026:** "faça para que possamos bater somente uma vez e caso ele bata mais, o cliente continua aceitando. somente uma vez já deve funcionar"
+→ Limão e açúcar ficam macerados na primeira batida. Batidas extras tocam o som e preservam o preparo.

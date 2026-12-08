@@ -3,8 +3,8 @@ export function newMotion() {
   return {
     stirAngle: null,
     stirTravel: 0,
-    pestleRaised: false,
-    strokes: 0,
+    pestlePeak: -Infinity,
+    pestleLow: Infinity,
     target: null,
     poured: false,
     dwell: 0,
@@ -83,15 +83,23 @@ export function stirStep(motion, tip, inside) {
   return Math.abs(motion.stirTravel) >= 1.9 * Math.PI;
 }
 
+// Return one event per downward stroke. A small lift inside the glass is enough
+// to start another stroke, even in a tall glass with the tip well below its rim.
 export function muddleStep(motion, height, rim, aligned) {
+  const travel = 0.03;
   if (!aligned) {
-    motion.pestleRaised = false;
-    motion.strokes = 0;
-  } else if (height >= rim - 0.01) {
-    motion.pestleRaised = true;
-  } else if (height <= rim - 0.055 && motion.pestleRaised) {
-    motion.pestleRaised = false;
-    motion.strokes++;
+    motion.pestlePeak = -Infinity;
+    motion.pestleLow = Infinity;
+    return false;
   }
-  return motion.strokes >= 2;
+  if (Number.isFinite(motion.pestleLow)) {
+    motion.pestleLow = Math.min(motion.pestleLow, height);
+    if (height - motion.pestleLow < travel) return false;
+    motion.pestleLow = Infinity;
+  }
+  motion.pestlePeak = Math.max(motion.pestlePeak, height);
+  if (height > rim - 0.055 || motion.pestlePeak - height < travel) return false;
+  motion.pestleLow = height;
+  motion.pestlePeak = -Infinity;
+  return true;
 }

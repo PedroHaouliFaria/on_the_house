@@ -552,14 +552,15 @@ export function bindControls(o: ControlsOptions) {
     const { rim, bottom, radius: inner } = glassShape(glass.type);
     const radius = inner + GESTURE_SLACK;
     const tip = tipIn('glass');
-    const aligned = Math.hypot(tip.x, tip.z) < radius && tip.y >= bottom;
-    const inside = aligned && tip.y <= rim;
+    const aligned = Math.hypot(tip.x, tip.z) < radius;
+    const inside = aligned && tip.y >= bottom && tip.y <= rim;
     if (!spoon) {
-      const ready = glass.ingredients.lime && glass.ingredients.sugar && !glass.muddled;
-      const strokes = hand.motion.strokes;
-      const done = muddleStep(hand.motion, tip.y, rim, ready && aligned && tip.y < rim + 0.16);
-      if (hand.motion.strokes !== strokes || done) o.onGesture?.('muddle', done ? 1 : hand.motion.strokes / 2, true, items.get('glass')!.obj);
-      if (done) act({ type: 'muddle' });
+      const ready = glass.ingredients.lime && glass.ingredients.sugar;
+      // A ponta pode atravessar ligeiramente o fundo virtual no fim da batida.
+      const overGlass = aligned && tip.y >= bottom - 0.025 && tip.y < rim + 0.16;
+      if (!muddleStep(hand.motion, tip.y, rim, ready && overGlass)) return;
+      if (!glass.muddled && !act({ type: 'muddle' }).ok) return;
+      o.onGesture?.('muddle', 1, true, items.get('glass')!.obj);
       return;
     }
     if (spoonLoaded) {

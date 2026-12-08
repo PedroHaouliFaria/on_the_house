@@ -191,7 +191,7 @@ byId('help').onclick = () =>
     '<h2>Como servir</h2><dl>' +
       '<dt>O pedido</dt><dd>A comanda espetada no balcão diz o drinque e o copo. O livro à direita tem a receita; toque nas páginas para folhear.</dd>' +
       '<dt>No computador</dt><dd>Arraste para olhar. Clique num copo da prateleira para pô-lo na bancada. Clique numa garrafa (atrás de você) e depois no copo ou na coqueteleira para uma dose; clique na plaqueta da garrafa para guardá-la. Gelo, limão e hortelã saem da cuba e dos potes. Açúcar: colher, pote, copo. Macerador e colher: clique no copo. Coqueteleira: tampa sobre ela, pegue-a e aperte E para agitar, tire a tampa e clique no copo. Sirva clicando no copo e na mão do cliente. Q arremessa.</dd>' +
-      '<dt>No Quest 3</dt><dd>Grip pega e solta; o gatilho usa. Incline a garrafa sobre o copo para dosar. Solte porções sobre o copo. Mexa com uma volta da colher; macere com duas batidas. Agite a coqueteleira fechada e incline-a aberta sobre o copo. Solte o copo na mão do cliente. O medalhão Altura ajusta a bancada à sua postura.</dd>' +
+      '<dt>No Quest 3</dt><dd>Grip pega e solta; o gatilho usa. Incline a garrafa sobre o copo para dosar. Solte porções sobre o copo. Mexa com uma volta da colher; macere com uma batida. Agite a coqueteleira fechada e incline-a aberta sobre o copo. Solte o copo na mão do cliente. O medalhão Altura ajusta a bancada à sua postura.</dd>' +
       '<dt>Sem pressa</dt><dd>Não há relógio contra você. O Caderno também permite preparar tudo por botões.</dd></dl>',
   );
 byId('credits').onclick = () =>

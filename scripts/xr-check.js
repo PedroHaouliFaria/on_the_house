@@ -188,16 +188,17 @@ try {
     assert.equal((await state()).glass.stirred, true, 'mexido com a colher');
     await putBack('spoon');
   }
-  async function muddle() {
+  async function muddle(strokes) {
     await grab('pestle');
     const to = await handle('pestle', -0.1);
     const g = await glassAt();
     const top = await rim();
-    for (let i = 0; i < 3 && !(await state()).glass.muddled; i++) {
+    assert.equal((await state()).glass.muddled, false);
+    for (let i = 1; i <= strokes; i++) {
       await to([g.x, g.y + top + 0.03, g.z], slow(200));
       await to([g.x, g.y + top - 0.07, g.z], slow(200));
+      assert.equal((await state()).glass.muddled, true, 'macerado após a batida ' + i);
     }
-    assert.equal((await state()).glass.muddled, true, 'macerado');
     await putBack('pestle');
   }
   async function closeLid() {
@@ -297,7 +298,7 @@ try {
   await chooseGlass('rocks');
   await portion('lime');
   await sugar();
-  await muddle();
+  await muddle(1);
   await pour('cachaca');
   await portion('ice');
   await serveGlass('Caipirinha');
@@ -330,7 +331,7 @@ try {
   await chooseGlass('highball');
   await portion('lime');
   await sugar();
-  await muddle();
+  await muddle(3);
   await pour('rum');
   await portion('mint');
   await pour('soda_water');
