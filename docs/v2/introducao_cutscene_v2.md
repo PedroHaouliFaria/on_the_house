@@ -49,7 +49,7 @@ Pedido do Felipe (08/12/2026), depois de assistir a v1 ([introducao_cutscene_v1.
 
 ## O que ainda falta
 
-- **VR:** no Quest a introdução ainda é pulada (o jogo abre direto). Falta a versão com a cabeça livre.
+- **VR:** feito em [introducao_vr_v1.md](introducao_vr_v1.md) (no mesmo dia).
 - **Vozes:** ainda as provisórias do Mac; as boas (Kokoro) saem no Windows, que estava fora do ar.
 - **Blender:** a rua nova foi gerada no Mac pelo mesmo motivo.
 - Quem está sentado na mesa do meio tapa parte da porta; a cidade aparece acima das cabeças.

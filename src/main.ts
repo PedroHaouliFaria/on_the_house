@@ -6,7 +6,8 @@ import { App, xrStore } from './app/App';
 import { createAudio } from "./audio.js";
 import { BOOK_RECIPES, createGame, GLASSES, INGREDIENTS, ORDERS } from './domain/game.js';
 import { initPhysics } from './interaction/throw-physics';
-import { playIntro, prepareIntro, skipIntro } from './intro/intro-controller';
+import { QUEST } from './app/device';
+import { INTRO_ENABLED, playIntro, prepareIntro, skipIntro, unlockIntroAudio } from './intro/intro-controller';
 import type { Station } from './scene/station';
 import type { Action } from './scene/types';
 import '@fontsource/cinzel/600.css';
@@ -221,6 +222,12 @@ for (const [id, label] of Object.entries(GLASSES)) select('glass-type').add(opti
 byId('turn-control').onclick = () =>
   act({ type: game.state.paused ? 'togglePause' : game.state.phase === 'finished' ? 'restart' : 'start' });
 byId('start').onclick = async () => {
+  // No Quest o jogo é só VR (Felipe, 08/12/2026): abrir o bar é entrar no óculos, e a
+  // introdução toca lá dentro.
+  if (QUEST) {
+    byId('enter-vr').click();
+    return;
+  }
   audio.unlock();
   // Introdução (src/intro/game-intro.ts): a cutscene roda no próprio bar e o turno começa
   // quando ela chega ao fim, com o primeiro cliente entrando pela porta.
@@ -288,12 +295,29 @@ xrStore.subscribe((state, previous) => {
     });
   }
   boundXRSession?.addEventListener('visibilitychange', onVisibility);
-  if (!state.session) pauseForInterruption();
+  if (!state.session) {
+    skipIntro(); // saiu do óculos no meio da introdução: o bar fica como no começo do turno
+    pauseForInterruption();
+  } else if (!previous.session) void introInVR();
 });
+
+/** A introdução no óculos: toca ao entrar no VR com o bar ainda fechado; o turno começa no fim dela. */
+async function introInVR() {
+  if (!INTRO_ENABLED || game.state.phase !== 'menu') return;
+  document.body.classList.add('intro');
+  const playing = await playIntro({
+    xr: true,
+    onStartTurn: () => act({ type: 'start' }),
+    onDone: () => document.body.classList.remove('intro'),
+  });
+  if (!playing) document.body.classList.remove('intro');
+}
 byId('enter-vr').onclick = async () => {
   audio.unlock();
   // O clique em "Entrar em VR" é o gesto que libera o som: o pianista já toca quando o bar aparece.
-  station?.startMusic();
+  // Com a introdução, a música começa dentro dela (quando o jogador entra no bar).
+  if (INTRO_ENABLED && game.state.phase === 'menu') unlockIntroAudio();
+  else station?.startMusic();
   try {
     if (!window.isSecureContext || !(await navigator.xr?.isSessionSupported('immersive-vr'))) {
       openInfo(

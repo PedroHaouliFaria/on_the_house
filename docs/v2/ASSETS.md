@@ -55,6 +55,10 @@ Pés no chão, de frente para -Z. `sentado` = quadril a 0,46 m, para as cadeiras
 
 Ficha de cada personagem: [personagens_mascara_v1.md](personagens_mascara_v1.md). Para gerar uma pessoa: `art/gerar_modelos.sh mascaras <id>`.
 
+**Versões leves** (`*_leve.glb`, ~15 mil triângulos em vez de ~65–85 mil, mesmos materiais; `art/blender/build_mascaras_leves.py`):
+- quem fica longe do balcão no jogo (04/12/2026): `turista`, `aposentado`, `universitario`, `pianista`;
+- a multidão da rua da introdução no Quest (08/12/2026): `cavalheiro`, `festeira`, `turista_em_pe`, `universitario_em_pe`, `desavisada`, `aposentado_em_pe`, `detetive` (`--pessoas=...`; gerado no Blender do Mac porque o Windows estava fora do ar).
+
 ## `public/models/experimentos/` (não usar no jogo)
 
 Estilos de pessoa testados e recusados, guardados pelo acervo: `pessoa_realista`, `pessoa_cera`, `pessoa_marionete` (v1) e `pessoa_sombra`, `pessoa_deco`, `pessoa_mascara` (v2). Este último aparece no laboratório como "estranho de olhos-buraco" para contraste.

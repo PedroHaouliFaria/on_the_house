@@ -7,8 +7,11 @@ import type { Station } from '../scene/station';
 import { createGameIntro, type GameIntro } from './game-intro';
 
 const q = new URLSearchParams(location.search);
-/** ?semintro pula a introdução; os ensaios (?leve, simulador do Quest) também pulam. */
-export const INTRO_ENABLED = !q.has('semintro') && !q.has('leve') && !q.has('xr-emulate');
+/**
+ * ?semintro pula a introdução; os ensaios (?leve, simulador do Quest) também pulam.
+ * ?xr-emulate&comintro: a introdução no Quest simulado (para testar a versão VR).
+ */
+export const INTRO_ENABLED = !q.has('semintro') && !q.has('leve') && (!q.has('xr-emulate') || q.has('comintro'));
 /** ?intro=<s>: começa a introdução nesse segundo (para revisar um trecho) */
 const FROM = Number(q.get('intro') ?? 0) || 0;
 
@@ -54,23 +57,47 @@ export function prepareIntro() {
   return preparing;
 }
 
-/** Toca a introdução. Devolve false se não houver (o jogo começa direto). */
-export async function playIntro(h: { onStartTurn: () => void; onDone: () => void }) {
-  if (!INTRO_ENABLED || !ctx || ctx.gl.xr.isPresenting) return false;
+/** O som da introdução usa o mesmo contexto de áudio do jogo: liberado no clique (Entrar em VR). */
+export function unlockIntroAudio() {
+  const c = THREE.AudioContext.getContext() as unknown as globalThis.AudioContext;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+}
+
+/** Espera o óculos começar a desenhar (a sessão existe um pouco antes). */
+async function presenting(gl: THREE.WebGLRenderer, ms = 6000) {
+  const t0 = performance.now();
+  // no Quest o requestAnimationFrame da janela para durante o VR: espera por tempo
+  while (!gl.xr.isPresenting && performance.now() - t0 < ms) await new Promise((r) => setTimeout(r, 50));
+  // alguns quadros para a pose da cabeça chegar
+  await new Promise((r) => setTimeout(r, 250));
+  return gl.xr.isPresenting;
+}
+
+let started = false;
+
+/**
+ * Toca a introdução. Devolve false se não houver (o jogo começa direto).
+ * `xr`: no óculos (a introdução de verdade, desde 08/12/2026); sem `xr`, no computador (revisão).
+ */
+export async function playIntro(h: { onStartTurn: () => void; onDone: () => void; xr?: boolean }) {
+  if (!INTRO_ENABLED || !ctx || started) return false;
+  if (h.xr && !(await presenting(ctx.gl))) return false;
+  if (!h.xr && ctx.gl.xr.isPresenting) return false;
   const i = await prepareIntro();
-  if (!i || i.done || i.playing) return false;
+  if (!i || i.done || i.playing || started) return false;
+  started = true;
   handlers = h;
-  (ctx.camera() as THREE.Object3D).userData.directed = true;
-  i.start(FROM);
+  if (!h.xr) (ctx.camera() as THREE.Object3D).userData.directed = true;
+  await i.start(FROM);
   return true;
 }
 
 export function skipIntro() {
-  if (intro?.playing) intro.skip();
+  if (intro && started && !intro.done) intro.skip();
 }
 
 export function introPlaying() {
-  return Boolean(intro?.playing);
+  return started && !intro?.done;
 }
 
 /** A cada quadro (src/app/App.tsx). */

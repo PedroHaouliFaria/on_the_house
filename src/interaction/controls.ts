@@ -733,13 +733,17 @@ export function bindControls(o: ControlsOptions) {
   }
   let xrSession: XRSession | null = null;
   let xrEvents: AbortController | undefined;
+  // Introdução no VR: as mãos aparecem e acompanham os controles, mas não pegam nada (só assistir).
+  let watching = false;
   function input(event: XRInputSourceEvent) {
+    if (watching) return;
     const hand = hands.find((h) => h.side === event.inputSource.handedness);
     if (!hand?.el.visible) return;
     const grip = event.type.startsWith('squeeze');
     setButton(hand, grip ? 'grip' : 'select', event.type.endsWith('start'));
   }
   function setButton(hand: Hand, button: 'grip' | 'select', pressed: boolean) {
+    if (watching) return;
     const key = button === 'grip' ? 'gripPressed' : 'selectPressed';
     if (Boolean(hand[key]) === pressed) return;
     hand[key] = pressed;
@@ -907,6 +911,10 @@ export function bindControls(o: ControlsOptions) {
     }
     desktop.el = o.camera();
     flow.visible = false;
+    if (watching) {
+      if (immersive) trackHands(dt, xrFrame);
+      return;
+    }
     if (!session.state.paused) o.tickEnvironment(dt);
     if (live()) {
       physics.step(dt);
@@ -933,6 +941,16 @@ export function bindControls(o: ControlsOptions) {
 
   return {
     frame,
+    /** Introdução: só assistir (as mãos acompanham os controles e não pegam nada). */
+    setWatching(on: boolean) {
+      if (on === watching) return;
+      watching = on;
+      for (const hand of hands) {
+        resetItem(hand);
+        hand.cursor.visible = false;
+      }
+      for (const cursor of cursors) cursor.visible = false;
+    },
     /** Estado das mãos para diagnóstico nos ensaios. */
     debugHands: () =>
       hands.map((h) => ({ side: h.side, visible: h.el.visible, held: h.held?.id ?? null, speed: h.velocity.length(), motion: { ...h.motion }, pos: h.el.position.toArray() })),

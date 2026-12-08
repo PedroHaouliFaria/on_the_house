@@ -793,6 +793,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         pausePiano: (paused: boolean) => pianist.setPaused(paused),
         setCutscene(on: boolean) {
           cutscene = on;
+          controls.setWatching(on);
           art.bar.door.auto = !on;
           toast.mesh.visible = false;
         },
@@ -820,7 +821,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       }
       art.update(time / 1000, dt / 1000);
       customers?.update(dt / 1000);
-      holdPlace();
+      // na introdução a cena leva o jogador de um lugar a outro (fora do balcão): não segurar
+      if (!cutscene) holdPlace();
       placeToast(dt / 1000);
       showFps(dt);
       const g = session.state.glass;

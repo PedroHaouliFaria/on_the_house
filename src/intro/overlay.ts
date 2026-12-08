@@ -10,12 +10,13 @@ export function createEyelids() {
     transparent: true,
     depthTest: false,
     depthWrite: false,
-    uniforms: { open: { value: 0 } },
+    uniforms: { open: { value: 0 }, spread: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
-      varying vec2 vUv; uniform float open;
+      varying vec2 vUv; uniform float open; uniform float spread;
       void main(){
-        vec2 p = vUv * 2.0 - 1.0;
+        // spread > 1: a parte que o olho vê ocupa o meio do plano (VR); fora dela é sempre escuro
+        vec2 p = (vUv * 2.0 - 1.0) * spread;
         // a pálpebra é curva: abre mais no meio que nos cantos
         float lid = open * 1.25 * (1.0 - 0.35 * p.x * p.x);
         float d = abs(p.y) - lid;
@@ -45,6 +46,10 @@ export function createEyelids() {
     },
     get open() {
       return open;
+    },
+    /** No VR o campo de visão (~100°) vê só o meio do plano: a pálpebra se espalha nele. */
+    setSpread(k: number) {
+      mat.uniforms.spread.value = k;
     },
     update(dt: number) {
       if (open !== target) {

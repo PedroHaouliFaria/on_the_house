@@ -4,6 +4,7 @@
 // Modelo: art/blender/build_rua.py → public/models/cenario/rua.glb
 import * as THREE from 'three';
 import { loadModels } from '../lab/assets';
+import { mergeStatic } from '../scene/merge-static';
 import { newPosterTexture, oldPosterTexture, plaqueTexture } from './posters';
 
 /** Mesmas medidas do build_rua.py */
@@ -90,6 +91,31 @@ function shopTexture(warm: boolean) {
   t.flipY = false;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
+}
+
+/** Quest: fora o chão molhado (que reflete), Lambert em vez de PBR (mesma cor, bem mais barato). */
+function lambertize(root: THREE.Object3D) {
+  const cache = new Map<THREE.Material, THREE.Material>();
+  const GROUND = ['calcada', 'asfalto', 'poca', 'pedra_meio_fio', 'faixa_branca', 'ferro_bueiro'];
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const swap = (m: THREE.Material) => {
+      const std = m as THREE.MeshStandardMaterial;
+      if (!std.isMeshStandardMaterial || GROUND.includes(std.name)) return m;
+      let out = cache.get(m);
+      if (!out) {
+        out = new THREE.MeshLambertMaterial({
+          name: std.name, color: std.color, map: std.map, emissive: std.emissive, emissiveMap: std.emissiveMap,
+          emissiveIntensity: std.emissiveIntensity, transparent: std.transparent, opacity: std.opacity,
+          alphaTest: std.alphaTest, side: std.side, vertexColors: std.vertexColors,
+        });
+        cache.set(m, out);
+      }
+      return out;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+  });
 }
 
 function fixStreetMaterials(root: THREE.Object3D) {
@@ -291,12 +317,20 @@ interface Walker {
   starer?: boolean;
 }
 
-export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<StreetScene> {
-  const [rua, starerModel, ...people] = await loadModels(['rua', STARER, ...CROWD.map((c) => c.model)]);
+/**
+ * `light` (Quest): a mesma rua com o custo do jogo no óculos: multidão nas versões leves
+ * (~15 mil triângulos cada, art/blender/build_mascaras_leves.py) com as peças juntadas,
+ * 5 luzes em vez de 13 (os neons e postes de longe brilham sozinhos) e Lambert fora do chão.
+ */
+export async function buildStreet(renderer?: THREE.WebGLRenderer, opts: { light?: boolean } = {}): Promise<StreetScene> {
+  const light = Boolean(opts.light);
+  const crowdFile = (m: string) => (light ? m + '_leve' : m);
+  const [rua, starerModel, ...people] = await loadModels(['rua', STARER, ...CROWD.map((c) => crowdFile(c.model))]);
   const root = new THREE.Group();
   root.name = 'rua';
   root.add(rua);
   fixStreetMaterials(rua);
+  if (light) lambertize(rua);
 
   // marcadores (vazios do Blender)
   const markers: Record<string, THREE.Vector3> = {};
@@ -341,10 +375,14 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
     lights.add(l);
     return l;
   };
-  for (const k of Object.keys(markers).filter((n) => n.startsWith('luz_poste'))) point(markers[k], '#ffae62', 24, 16);
+  // Quest: só os dois postes que iluminam o que o jogador vê de perto (o do cartaz e o da frente)
+  const posts = Object.keys(markers).filter((n) => n.startsWith('luz_poste') && (!light || n === 'luz_poste_cartaz' || n === 'luz_poste_3'));
+  for (const k of posts) point(markers[k], '#ffae62', 24, 16);
   point(markers.luz_neon_farmacia, '#ff2a3a', 7, 9);
-  point(markers.luz_neon_lavanderia, '#3dff7a', 3.5, 6);
-  point(markers.luz_neon_hotel, '#ff9a3a', 5, 9);
+  if (!light) {
+    point(markers.luz_neon_lavanderia, '#3dff7a', 3.5, 6);
+    point(markers.luz_neon_hotel, '#ff9a3a', 5, 9);
+  }
   const bulb = point(markers.luz_marquise, '#ffb060', 2.2, 5);
   // a luz âmbar que vaza pela porta entreaberta e atravessa a calçada
   const doorLight = new THREE.SpotLight('#ff9440', 70, 9, 0.6, 0.7, 2);
@@ -353,8 +391,8 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
     doorLight.target.position.copy(markers.luz_porta).add(new THREE.Vector3(-3, -1.5, 0.6));
     lights.add(doorLight, doorLight.target);
   }
-  lights.add(new THREE.HemisphereLight('#22304f', '#07080c', 0.35));
-  lights.add(new THREE.AmbientLight('#2a3550', 0.08));
+  lights.add(new THREE.HemisphereLight('#22304f', '#07080c', light ? 0.5 : 0.35));
+  lights.add(new THREE.AmbientLight('#2a3550', light ? 0.14 : 0.08));
   root.add(lights);
 
   // porta do bar (entreaberta)
@@ -371,11 +409,13 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
   const taxi = rua.getObjectByName('taxi')!;
   taxi.removeFromParent();
   root.add(taxi);
-  const taxiLights = new THREE.SpotLight('#fff1d6', 18, 22, 0.5, 0.5, 2);
-  taxiLights.position.set(0, 0.7, -2.6);
-  taxiLights.target.position.set(0, 0, -12);
-  taxi.add(taxiLights, taxiLights.target);
-  taxi.visible = false;
+  if (!light) {
+    // no Quest o táxi passa só com os faróis acesos (uma luz a menos em toda a rua)
+    const taxiLights = new THREE.SpotLight('#fff1d6', 18, 22, 0.5, 0.5, 2);
+    taxiLights.position.set(0, 0.7, -2.6);
+    taxiLights.target.position.set(0, 0, -12);
+    taxi.add(taxiLights, taxiLights.target);
+  }
 
   // multidão
   const umbrellaModel = rua.getObjectByName('guarda_chuva')!;
@@ -384,6 +424,8 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
   const addWalker = (body: THREE.Object3D, lane: number, dir: number, speed: number, offset: number, umbrellaColor: string, starer = false) => {
     const rig = new THREE.Group();
     rig.add(body);
+    // pessoa rígida (só anda e balança): as peças de mesmo material viram uma malha
+    if (light) mergeStatic(body);
     if (umbrellaColor) {
       const u = umbrellaModel.clone(true);
       u.traverse((o) => {
@@ -433,8 +475,10 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer): Promise<Stree
     // táxi: passa de trás para a frente na faixa da direita a cada ciclo
     const tc = (t + 19.6) % CYCLE; // passa pelo jogador em t ≈ 16,8 (na piscada)
     const tz = 22 - tc * 9;
-    taxi.visible = tz > -40 && tz < 22;
-    taxi.position.set(STREET.taxiLane, 0, tz);
+    // fora da passagem ele espera lá longe, na neblina, mas sempre visível: a luz dos faróis
+    // entrando e saindo da cena faria o Three.js recompilar os materiais (um engasgo)
+    taxi.visible = true;
+    taxi.position.set(STREET.taxiLane, 0, tz > -40 && tz < 22 ? tz : -70);
 
     const span = Z_SPAN[1] - Z_SPAN[0];
     for (const w of walkers) {

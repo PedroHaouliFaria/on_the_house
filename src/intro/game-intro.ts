@@ -5,13 +5,21 @@
 //   ao jogador sem corte.
 // - Mais curta que a v1 (src/intro/cutscene.ts, ~1 min 55 s): ~1 min 18 s, piscadas rápidas.
 // Tudo o que se vê é função do tempo `t`; os sons são eventos no tempo.
+//
+// No VR (pedido do Felipe, 08/12/2026: "logico que tem que ser feito em vr, e leve [...] SO vai
+// ser pra vr") a cabeça é do jogador: nada de câmera dirigida nem zoom. Em cada piscada o mundo
+// é que muda de lugar em volta da cabeça (como o "Altura" do jogo), virado para onde ele olha.
+// A rua usa a versão leve (street.ts) e os materiais são compilados antes, com os olhos fechados,
+// para nenhuma troca de cena engasgar no óculos.
 import * as THREE from 'three';
+import { QUEST } from '../app/device';
 import type { BarScene } from '../lab/bar';
 import { loadModels } from '../lab/assets';
 import { createContract, createPen } from './contract';
 import { createIntroAudio, type IntroSound, type LineId } from './intro-audio';
 import { createEyelids, createSubtitles } from './overlay';
 import { buildStreet } from './street';
+import { mergeStatic } from '../scene/merge-static';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const smooth = (a: number, b: number, t: number) => THREE.MathUtils.smoothstep(t, a, b);
@@ -44,6 +52,15 @@ const PLACES = {
   contract: V(0, HEAD, -1.6),
   behind: V(0, HEAD, 0),
 };
+/** No VR não há zoom: na rua o jogador fica a 1,4 m do cartaz (no computador, a 3,4 m). */
+const XR_STREET = V(0.35, 1.62, -0.7);
+/**
+ * No VR o jogador entra uns passos (no corredor entre as mesas): o dono fica mais perto (sem zoom)
+ * e o salão vazio fica às costas, fora do desenho (da porta, o salão inteiro passava o custo do jogo).
+ */
+const XR_DOOR = V(-0.85, HEAD, -4.1);
+/** No VR o lugar começa logo depois da piscada: a cena acaba quando o turno começa. */
+const XR_RELEASE = T.startTurn + 0.6;
 /** Pálpebras: [começa a fechar, fechado, começa a abrir, aberto] */
 const BLINKS: [number, number, number, number][] = [
   [-1, -1, 0.5, 2.6],
@@ -72,13 +89,16 @@ export async function createGameIntro(opts: {
   const listener = new THREE.AudioListener();
   camera.add(listener);
   const audio = createIntroAudio(listener);
-  const [street, [owner]] = await Promise.all([buildStreet(renderer), loadModels(['mascara_proprietario'])]);
+  const [street, [owner]] = await Promise.all([buildStreet(renderer, { light: QUEST }), loadModels(['mascara_proprietario'])]);
   const streetPlace = street.player.clone();
   street.root.visible = false;
   scene.add(street.root);
 
   // o Proprietário, a luz no rosto dele e a cabeça (de onde sai a voz)
   owner.name = 'proprietario_intro';
+  // pessoa rígida (vira e se debruça inteira): as peças de mesmo material viram uma malha só
+  const ownerParts = { before: 0, after: 0 };
+  Object.assign(ownerParts, mergeStatic(owner));
   owner.visible = false;
   root.add(owner);
   const ownerHead = new THREE.Object3D();
@@ -112,18 +132,39 @@ export async function createGameIntro(opts: {
 
   const lids = createEyelids();
   const subs = createSubtitles();
+  // no VR a legenda não fica presa ao rosto: flutua à frente e acompanha o olhar devagar
+  const subsHolder = new THREE.Group();
+  subsHolder.name = 'legenda_vr';
   // as camadas só entram na câmera quando a introdução começa (antes cobririam o menu)
   let addedCamera = false;
 
   // ---------- o olhar ----------
   const SIGN = V(-0.05, CY, -1.01);
   const ownerFace = V(0, 1.62, -1.75);
-  const SHOTS: { from: number; to: number; at: () => THREE.Vector3; world: boolean; keys: Key[] }[] = [
+  let xr = false;
+  /**
+   * Cada lugar: de onde se vê (`at`), o que se olha (`keys`, só no computador) e, para o VR,
+   * o mundo que se move (`holder`) e a direção principal (`face`) que fica na frente do jogador.
+   * `level`: sem girar (o posto do jogo fica como o jogo espera).
+   */
+  type Shot = {
+    from: number;
+    to: number;
+    at: () => THREE.Vector3;
+    world: boolean;
+    keys: Key[];
+    holder: () => THREE.Object3D;
+    face: THREE.Vector3;
+    level?: boolean;
+  };
+  const SHOTS: Shot[] = [
     {
       from: -Infinity,
       to: T.door,
-      at: () => streetPlace,
+      at: () => (xr ? XR_STREET : streetPlace),
       world: true,
+      holder: () => street.root,
+      face: V(-0.25, 0, -1), // rua abaixo, com o poste do cartaz à esquerda e a porta do bar à direita
       keys: [
         [0, V(0, 1.45, -14), 72],
         [1.9, V(0, 1.45, -14), 72],
@@ -142,8 +183,10 @@ export async function createGameIntro(opts: {
     {
       from: T.door,
       to: T.contract,
-      at: () => PLACES.door,
+      at: () => (xr ? XR_DOOR : PLACES.door),
       world: false,
+      holder: () => root,
+      face: V(1.05, 0, 3.95), // o dono, atrás do balcão (no computador ele é visto pelo olhar dirigido)
       keys: [
         [T.door, V(-1.6, 1.45, -6.5), 64],
         [18.6, V(0.18, 1.58, -0.2), 12],
@@ -156,6 +199,8 @@ export async function createGameIntro(opts: {
       to: T.behind,
       at: () => PLACES.contract,
       world: false,
+      holder: () => root,
+      face: V(0, 0, 1), // o dono debruçado e o contrato no balcão
       keys: [
         [T.contract, V(0, 1.75, -0.3), 60],
         [25.2, V(0, 1.75, -0.3), 60],
@@ -179,6 +224,9 @@ export async function createGameIntro(opts: {
       to: Infinity,
       at: () => PLACES.behind,
       world: false,
+      holder: () => root,
+      face: V(0, 0, -1),
+      level: true,
       keys: [
         [T.behind, ownerFace, 64],
         [51.2, ownerFace, 64],
@@ -213,8 +261,40 @@ export async function createGameIntro(opts: {
     m.lookAt(from, target, UP);
     return out.setFromRotationMatrix(m);
   }
+  // ---------- VR: o mundo se ajeita em volta da cabeça a cada piscada ----------
+  const head = new THREE.Vector3();
+  const headQ = new THREE.Quaternion();
+  const fwd = new THREE.Vector3();
+  function readHead() {
+    const xrCam = renderer.xr.getCamera();
+    xrCam.getWorldPosition(head);
+    xrCam.getWorldQuaternion(headQ);
+    fwd.set(0, 0, -1).applyQuaternion(headQ);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+    fwd.normalize();
+    return Math.atan2(-fwd.x, -fwd.z);
+  }
+  let shotNow: Shot | null = null;
+  function anchor(shot: Shot) {
+    const yaw = readHead();
+    const turn = shot.level ? 0 : yaw - Math.atan2(-shot.face.x, -shot.face.z);
+    const place = shot.at().clone();
+    const holder = shot.holder();
+    holder.rotation.set(0, turn, 0);
+    const p = place.clone().applyAxisAngle(UP, turn);
+    holder.position.set(head.x - p.x, head.y - place.y, head.z - p.z);
+    holder.updateMatrixWorld(true);
+  }
   function direct(t: number) {
     const shot = SHOTS.find((s) => t >= s.from && t < s.to)!;
+    if (xr) {
+      if (shot !== shotNow) {
+        shotNow = shot;
+        anchor(shot);
+      }
+      return shot;
+    }
     const keys = shot.keys;
     let i = keys.findIndex((k) => k[0] > t);
     if (i === -1) i = keys.length;
@@ -262,6 +342,37 @@ export async function createGameIntro(opts: {
   let inStreetNow: boolean | null = null;
   let cleared = false;
   const hidden: THREE.Object3D[] = [];
+  /** o que o jogo deixa no balcão em cima de onde o contrato desliza (comanda, espeto, campainha) */
+  const atP = new THREE.Vector3();
+  function coversContract(o: THREE.Object3D) {
+    if (o.name === 'suporte_copos') return true;
+    root.worldToLocal(o.getWorldPosition(atP));
+    return Math.abs(atP.x) < 0.42 && atP.z < -0.6 && atP.z > -1.45 && atP.y > 0.95 && atP.y < 1.8;
+  }
+  /**
+   * VR: cópias juntadas por material dos objetos do jogo (garrafas, potes, utensílios), só para
+   * os planos do lado do cliente, onde ninguém mexe neles. Da porta e do contrato se vê a
+   * estante inteira; com as cópias o desenho fica no custo do jogo. No posto voltam os originais.
+   */
+  let snap: { door: THREE.Group; contract: THREE.Group; items: THREE.Object3D[] } | null = null;
+  let snapShown: THREE.Group | null = null;
+  function buildSnap() {
+    const skip = (o: THREE.Object3D) =>
+      o === bar.root || o === owner || o === contract.group || o.name === 'customer' || o.name.startsWith('event-') || o.name.startsWith('itens_intro') || (o as THREE.Light).isLight;
+    const items = root.children.filter((o) => o.visible && !skip(o));
+    const make = (name: string, keep: (o: THREE.Object3D) => boolean) => {
+      const g = new THREE.Group();
+      g.name = name;
+      for (const o of items) if (keep(o)) g.add(o.clone(true));
+      mergeStatic(g);
+      g.visible = false;
+      root.add(g);
+      return g;
+    };
+    const door = make('itens_intro_porta', () => true);
+    const atContract = make('itens_intro_contrato', (o) => !coversContract(o));
+    return { door, contract: atContract, items };
+  }
   function pose(t: number, dt: number) {
     const inStreet = t < T.door;
     if (inStreet !== inStreetNow) {
@@ -291,7 +402,8 @@ export async function createGameIntro(opts: {
     owner.visible = t >= T.door && t < T.fill;
     if (t < T.contract) {
       owner.position.set(0.2, 0, -0.15);
-      const toPlayer = Math.atan2(-(PLACES.door.x - 0.2), -(PLACES.door.z + 0.15));
+      const from = xr ? XR_DOOR : PLACES.door;
+      const toPlayer = Math.atan2(-(from.x - 0.2), -(from.z + 0.15));
       owner.rotation.set(0, toPlayer + smooth(22.2, 22.9, t) * 0.9, 0);
     } else if (t < T.behind) {
       const lean = Math.max(smooth(30.6, 31.4, t) * 0.5, smooth(32.8, 33.6, t), smooth(34.8, 35.4, t)) * (1 - smooth(41.4, 43.0, t));
@@ -306,18 +418,20 @@ export async function createGameIntro(opts: {
     contract.group.visible = t >= 25.0 && t < T.behind;
     // o lugar do cliente do jogo (a banqueta) é de onde o jogador assina: fica vazio até o turno
     for (const c of root.children) if (c.name === 'customer') c.visible = t >= T.startTurn;
+    // VR, do lado do cliente: os objetos do jogo aparecem pelas cópias juntadas (menos desenhos)
+    const copy = xr && snap ? (t >= T.door && t < T.contract ? snap.door : t >= T.contract && t < T.behind ? snap.contract : null) : null;
+    if (snap && copy !== snapShown) {
+      snapShown = copy;
+      snap.door.visible = copy === snap.door;
+      snap.contract.visible = copy === snap.contract;
+      for (const o of snap.items) o.visible = !copy;
+    }
     // o que o jogo deixa no balcão em cima do contrato (comanda, espeto, campainha) sai da frente
     const clear = t >= T.contract && t < T.behind;
     if (clear !== cleared) {
       cleared = clear;
       if (clear) {
-        const p = new THREE.Vector3();
-        root.traverse((o) => {
-          if (o === root || o === contract.group || o === owner || !o.visible || o.parent !== root) return;
-          root.worldToLocal(o.getWorldPosition(p));
-          const onTop = Math.abs(p.x) < 0.42 && p.z < -0.6 && p.z > -1.45 && p.y > 0.95 && p.y < 1.8;
-          if (onTop || o.name === 'suporte_copos') hidden.push(o);
-        });
+        for (const o of root.children) if (o !== contract.group && o !== owner && o.visible && coversContract(o)) hidden.push(o);
 
         for (const o of hidden) o.visible = false;
       } else {
@@ -445,8 +559,21 @@ export async function createGameIntro(opts: {
     done = true;
     playing = false;
     lids.object.removeFromParent();
+    lids.setSpread(1);
+    if (snap) {
+      for (const o of snap.items) o.visible = true;
+      snap.door.removeFromParent();
+      snap.contract.removeFromParent();
+      snap = null;
+    }
     for (const o of hidden) o.visible = true;
     subs.object.removeFromParent();
+    subsHolder.removeFromParent();
+    if (xr) {
+      // o posto do jogo exatamente como o "Altura" deixaria (sem giro)
+      shotNow = null;
+      anchor(SHOTS[SHOTS.length - 1]);
+    }
     owner.removeFromParent();
     contract.group.removeFromParent();
     street.root.removeFromParent();
@@ -459,6 +586,94 @@ export async function createGameIntro(opts: {
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
     opts.onDone();
+  }
+
+  /**
+   * Compila de uma vez os materiais da rua e do bar com o Proprietário, o contrato e o salão
+   * cheio (cada combinação de luzes vira um programa novo no Three.js). Sem isso, cada piscada
+   * engasgaria compilando; no óculos, um engasgo é a imagem travada no rosto. Roda com os
+   * olhos fechados, antes de a cena começar. O alvo de render igual ao do pós-processamento
+   * faz os programas saírem idênticos aos que serão usados.
+   */
+  async function warm() {
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    const prev = renderer.getRenderTarget();
+    const seat = root.children.filter((c) => c.name === 'customer');
+    const jobs: Promise<unknown>[] = [];
+    try {
+      // a rua (com o reflexo do chão molhado já assado)
+      if (!street.root.parent) scene.add(street.root);
+      street.root.visible = true;
+      root.visible = false;
+      scene.fog = streetFog;
+      scene.background = streetBg;
+      street.update(0, 0);
+      if (!baked) {
+        street.bakeEnv?.(renderer, scene);
+        streetEnv = scene.environment;
+        baked = true;
+      }
+      scene.environment = streetEnv;
+      // quem ainda não entrou em cena (o que encara, o táxi, o vapor) também compila agora
+      const off: THREE.Object3D[] = [];
+      street.root.traverse((o) => {
+        if (!o.visible) off.push(o);
+      });
+      for (const o of off) o.visible = true;
+      renderer.setRenderTarget(rt);
+      jobs.push(renderer.compileAsync(scene, camera));
+      for (const o of off) o.visible = false;
+      // o bar com o dono, o contrato, a caneta e o salão cheio
+      street.root.visible = false;
+      root.visible = true;
+      scene.fog = saved.fog;
+      scene.background = saved.background;
+      scene.environment = saved.environment;
+      owner.visible = contract.group.visible = pen.visible = true;
+      for (const p of hooks.tablePeople) p.visible = true;
+      for (const c of seat) c.visible = true;
+      if (xr && !snap) snap = buildSnap();
+      if (snap) snap.door.visible = snap.contract.visible = true;
+      jobs.push(renderer.compileAsync(scene, camera));
+      if (snap) snap.door.visible = snap.contract.visible = false;
+      // o começo do turno: sem o dono (e a luz dele), com os clientes do jogo (o Executivo entra andando)
+      owner.visible = false;
+      const offC: THREE.Object3D[] = [];
+      for (const c of seat)
+        c.traverse((o) => {
+          if (!o.visible) offC.push(o);
+        });
+      for (const o of offC) o.visible = true;
+      jobs.push(renderer.compileAsync(scene, camera));
+      for (const o of offC) o.visible = false;
+    } finally {
+      renderer.setRenderTarget(prev);
+      inStreetNow = null; // pose() refaz tudo conforme o tempo
+      pose(t, 0);
+    }
+    await Promise.all(jobs).catch((e) => console.warn('Pré-compilação da introdução', e));
+    // um desenho do bar com o dono, fora da tela: a primeira vez de cada objeto (atributos,
+    // uniforms) também custa, e assim não cai na piscada da porta
+    if (t < T.door) {
+      const before = renderer.getRenderTarget();
+      street.root.visible = false;
+      root.visible = true;
+      scene.fog = saved.fog;
+      scene.environment = saved.environment;
+      owner.visible = contract.group.visible = pen.visible = true;
+      if (snap) snap.door.visible = snap.contract.visible = true;
+      try {
+        renderer.setRenderTarget(rt);
+        renderer.render(scene, camera);
+      } finally {
+        if (snap) snap.door.visible = snap.contract.visible = false;
+        snapShown = null;
+        renderer.setRenderTarget(before);
+        inStreetNow = null;
+        pose(t, 0);
+      }
+    }
+    rt.dispose();
   }
 
   return {
@@ -475,6 +690,11 @@ export async function createGameIntro(opts: {
     /** diagnóstico (testes) */
     camera,
     root,
+    renderer,
+    ownerParts,
+    get xr() {
+      return xr;
+    },
     /** diagnóstico: o que está no ponto (x, y) da tela (-1..1) */
     pick(x: number, y: number) {
       const r = new THREE.Raycaster();
@@ -486,16 +706,28 @@ export async function createGameIntro(opts: {
         return h.distance.toFixed(2) + ' ' + chain.slice(0, 6).join(' < ');
       });
     },
-    /** começa (ou pula para `from` segundos) */
-    start(from = 0) {
+    /** começa (ou pula para `from` segundos); no VR, depois de compilar tudo de olhos fechados */
+    async start(from = 0) {
       t = from;
-      playing = true;
-      camera.add(lids.object, subs.object);
+      xr = renderer.xr.isPresenting;
+      shotNow = null;
+      camera.add(lids.object);
+      if (xr) {
+        // a pálpebra cobre o campo de visão inteiro do óculos; a legenda flutua no mundo
+        lids.setSpread(2.8);
+        subsHolder.add(subs.object);
+        scene.add(subsHolder);
+      } else camera.add(subs.object);
       if (!camera.parent) {
         scene.add(camera);
         addedCamera = true;
       }
       hooks.setCutscene(true);
+      lids.set(0);
+      lids.update(0);
+      await warm();
+      if (done) return; // pulada enquanto compilava
+      playing = true;
       EVENTS.find((e) => e[0] === 0)![1]();
       if (from >= T.door) EVENTS.find((e) => e[0] === T.door)![1]();
       if (from >= T.behind) EVENTS.find((e) => e[0] === T.behind)![1]();
@@ -524,8 +756,15 @@ export async function createGameIntro(opts: {
       direct(t);
       lids.set(lidOpen(t));
       lids.update(step);
-      subs.update(step, camera.fov);
-      if (t >= T.release) finish();
+      if (xr) {
+        const yaw = readHead();
+        subsHolder.position.copy(head);
+        let d = yaw - subsHolder.rotation.y;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        subsHolder.rotation.y += d * Math.min(1, step * 2.2);
+        subs.update(step, 44);
+      } else subs.update(step, camera.fov);
+      if (t >= (xr ? XR_RELEASE : T.release)) finish();
     },
     /** pula a introdução (Esc): vai direto para o começo do turno */
     skip() {
@@ -543,9 +782,11 @@ export async function createGameIntro(opts: {
         hooks.setCutscene(false);
         opts.onStartTurn();
       }
-      const p = root.localToWorld(PLACES.behind.clone());
-      camera.position.copy(p);
-      camera.quaternion.setFromRotationMatrix(m.lookAt(p, root.localToWorld(V(0, 1.45, -3)), UP));
+      if (!xr) {
+        const p = root.localToWorld(PLACES.behind.clone());
+        camera.position.copy(p);
+        camera.quaternion.setFromRotationMatrix(m.lookAt(p, root.localToWorld(V(0, 1.45, -3)), UP));
+      }
       finish();
     },
   };
