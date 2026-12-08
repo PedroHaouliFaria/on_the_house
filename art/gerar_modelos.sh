@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gera todos os modelos no Windows (simaonote, Blender 5.3 + RTX) e traz para public/models/.
-# Uso: art/gerar_modelos.sh [balcao|salao|mascaras|utensilios|todos] [ids de pessoas...]
+# Uso: art/gerar_modelos.sh [balcao|salao|mascaras|utensilios|rua|todos] [ids de pessoas...]
 #   art/gerar_modelos.sh utensilios --folha   # objetos de jogo + folha de conferência
 #   art/gerar_modelos.sh mascaras executivo turista   # só essas pessoas
 set -euo pipefail
@@ -21,12 +21,13 @@ case "$ALVO" in
   salao)    rodar build_salao.py ;;
   mascaras) rodar build_mascaras.py "$@" ;;
   utensilios) rodar build_utensilios.py "$@" ;;
+  rua)      rodar build_rua.py ;;
   todos)    rodar build_balcao.py; rodar build_salao.py; rodar build_mascaras.py; rodar build_utensilios.py ;;
   *) echo "alvo desconhecido: $ALVO"; exit 1 ;;
 esac
 
 mkdir -p public/models/{cenario,props,pessoas}
-for f in sala estante balcao mesa cadeira cabine banqueta piano porta janela relogio luminaria; do
+for f in sala estante balcao mesa cadeira cabine banqueta piano porta janela relogio luminaria rua; do
   scp -q "simaonote:C:/barman/out/$f.glb" public/models/cenario/ 2>/dev/null || true
 done
 for f in copos garrafas utensilios; do scp -q "simaonote:C:/barman/out/$f.glb" public/models/props/ 2>/dev/null || true; done

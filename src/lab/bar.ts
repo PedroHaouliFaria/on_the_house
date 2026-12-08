@@ -38,6 +38,8 @@ export interface BarScene {
 export interface BarOptions {
   game?: boolean;
   shelfShift?: number;
+  /** `false`: a porta só abre quando pedem (`door.hold`), sem o ciclo sozinha com o vulto lá fora (introdução). */
+  autoDoor?: boolean;
 }
 
 export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
@@ -372,7 +374,7 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
     const c = t % 22;
     door.hold = Math.max(0, door.hold - dt);
     const visitor = door.hold > 0;
-    const target = visitor || (c > 9 && c < 15) ? 1 : 0;
+    const target = visitor || (options.autoDoor !== false && c > 9 && c < 15) ? 1 : 0;
     door.openness += (target - door.openness) * 0.02;
     hinge.rotation.y = -door.openness * 1.35;
     doorLight.intensity = door.openness * style.light.door[1];

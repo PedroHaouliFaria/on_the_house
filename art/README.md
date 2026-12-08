@@ -10,6 +10,7 @@ Todos os assets do jogo são gerados por scripts Python no Blender: modelos, tex
 | `blender/build_pessoas_v2.py` | estilos Sombra, Máscara e Déco (o Executivo) |
 | `blender/build_mascaras.py` | estilo Máscara escolhido: pessoas normais com olhos pintados (`mascara_executivo`, `mascara_turista` sentada, `mascara_aposentado` sentado); expressão, cabelo, roupa e pose por parâmetros |
 | `blender/build_utensilios.py` | `utensilios.glb`: objetos de jogo (coqueteleira e tampa, colher bailarina, macerador, potes e conteúdos, porções, cuba de gelo, pia, bandeja, suporte de copos, atril e livro, gaveta, alicate, pinça, faca, barata, aranha, lesma, gosma, mão do cliente). `--folha` renderiza a folha de conferência (Eevee) |
+| `blender/build_rua.py` | `rua.glb`: a rua da introdução (cena 1), vista de um ponto só debaixo da marquise do bar |
 | `blender/figura.py` | utilitários de figura (skin modifier, prismas, torno) |
 | `blender/lib.py` | torno (perfis girados), caixas chanfradas, tubos, UV em escala de metro, bake na GPU, exportação glTF |
 | `blender/materials.py` | nogueira envernizada em tábuas, couro, tapete de borracha (nós procedurais assados em textura) |

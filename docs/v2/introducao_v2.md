@@ -34,7 +34,7 @@ A câmera nunca desliza. Cada cena é um lugar fixo, como no jogo. Entre um luga
 - Um táxi amarelo passa e espirra água da poça.
 - **Uma folha bate duas vezes contra o poste ao seu lado** (primeiro o som, depois você olha). Uma ponta se soltou com o vento. Sob a luz do poste dá para ler:
   > **PRECISA-SE DE BARMAN**
-  > **Para hoje. R$ 5.000 por uma noite.**
+  > **Para hoje. R$ 10.000 por uma noite.**
   > Não precisa de experiência.
   > *É na porta ao lado →* (à mão)
 - **Por baixo dele, o mesmo cartaz várias vezes**, mais velhos, desbotados, cada um com uma data diferente. O bar contrata alguém toda noite.
@@ -42,7 +42,7 @@ A câmera nunca desliza. Cada cena é um lugar fixo, como no jogo. Entre um luga
 - No relógio de rua da esquina: **21h58**.
 - A porta abre mais um pouco sozinha. **Sineta → piscada.**
 
-> Valor do cartaz: R$ 5.000 é a proposta; pode trocar. O importante é parecer bom demais para ser verdade.
+> Valor do cartaz: **R$ 10.000** (Felipe, 08/12/2026: "deixe 10mil reais"; a proposta era R$ 5.000).
 
 ### 2. Dentro, junto à porta · 20–28 s
 - Você está parado logo depois da porta. Atrás de você, **a chuva e a rua continuam, abafadas** pelo vidro e pela madeira.
