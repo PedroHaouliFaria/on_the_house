@@ -193,11 +193,13 @@ try {
     const to = await handle('pestle', -0.1);
     const g = await glassAt();
     const top = await rim();
-    for (let i = 0; i < 3 && !(await state()).glass.muddled; i++) {
-      await to([g.x, g.y + top + 0.03, g.z], slow(200));
-      await to([g.x, g.y + top - 0.07, g.z], slow(200));
-    }
-    assert.equal((await state()).glass.muddled, true, 'macerado');
+    await to([g.x, g.y + top + 0.03, g.z], slow(200));
+    await to([g.x, g.y + top - 0.07, g.z], slow(200));
+    assert.equal((await state()).glass.muddled, false, 'uma batida ainda não completa');
+    await to([g.x + 0.13, g.y + top + 0.20, g.z], slow(200));
+    await to([g.x, g.y + top + 0.03, g.z], slow(200));
+    await to([g.x, g.y + top - 0.07, g.z], slow(200));
+    assert.equal((await state()).glass.muddled, true, 'segunda batida após afastar a mão');
     await putBack('pestle');
   }
   async function closeLid() {

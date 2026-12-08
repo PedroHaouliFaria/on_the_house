@@ -42,17 +42,17 @@ test('mexer exige uma volta contínua dentro do copo em qualquer sentido', () =>
   }
 });
 
-test('macerar exige duas batidas no mesmo copo e não repete ao manter a mão parada', () => {
+test('cada descida do macerador gera um único impacto, mesmo atravessando vários quadros', () => {
   const motion = newMotion();
-  const step = (height, aligned = true) => muddleStep(motion, height, 0.03, aligned);
-  assert.equal(step(0.04), false);
-  assert.equal(step(-0.04), false);
-  for (let i = 0; i < 50; i++) assert.equal(step(-0.04), false);
-  step(0.04, false);
-  assert.equal(step(0.04), false);
-  assert.equal(step(-0.04), false);
-  assert.equal(step(0.04), false);
+  const step = (height, aligned = true) => muddleStep(motion, height, 0.09, aligned);
+  assert.equal(step(0.10), false);
+  assert.equal(step(0.02), true);
+  assert.equal(step(-0.04), false, 'continuação da primeira descida');
+  for (let i = 0; i < 50; i++) assert.equal(step(-0.04 + (i % 2) * 0.002), false);
+  assert.equal(step(0.005), false, 'levantou ainda dentro do copo alto');
   assert.equal(step(-0.04), true);
+  assert.equal(step(0.10, false), false, 'sair do copo não é impacto');
+  assert.equal(step(-0.04), false, 'reentrar de lado também não');
 });
 
 test('carregar a coqueteleira em linha reta não conclui agitação', () => {

@@ -203,3 +203,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (04/12/2026, no deck):** "tire a aprte do aduio de tudo com coeigo e colque fotos atualziadss de como estao sos drinks, eles homogeneos"
 → Slide 7: o cartão "Tudo feito por código" virou "Cada material, um som"; tirada a menção nas notas e "notas sintetizadas" no mapa de som (`mapa_som_v2`). Slide 3 com fotos novas dos drinks homogêneos (`enchimento_v2.jpg`, `caipirinha_v2.jpg`).
+
+**08/12/2026:** "estamos com problemas para macerar no vr. faz o som, mas não conta como macerado"
+→ Cada batida válida soa uma vez. A primeira fica associada ao preparo e a segunda conclui a maceração, mesmo depois de afastar a mão.
