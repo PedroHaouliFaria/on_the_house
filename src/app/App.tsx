@@ -8,6 +8,7 @@ import { QUEST } from './device';
 import { createXRPost } from './xr-post';
 import * as THREE from 'three';
 import { mountStation, type Station, type StationCallbacks } from '../scene/station';
+import { introFrame, registerIntroContext } from '../intro/intro-controller';
 
 // Usamos a sessão WebXR do @react-three/xr, mas desenhamos mãos e lemos os
 // controles por conta própria (porta das interações do protótipo).
@@ -30,11 +31,14 @@ function DesktopLook() {
     const canvas = gl.domElement;
     let dragging = false;
     const down = (e: PointerEvent) => {
-      if (e.button === 0) dragging = true;
+      if (e.button !== 0 || camera.userData.directed) return;
+      dragging = true;
+      // continua de onde a câmera está (a introdução pode ter mexido nela)
+      euler.setFromQuaternion(camera.quaternion, 'YXZ');
     };
     const up = () => (dragging = false);
     const move = (e: PointerEvent) => {
-      if (!dragging || gl.xr.isPresenting) return;
+      if (!dragging || gl.xr.isPresenting || camera.userData.directed) return;
       euler.y -= e.movementX * 0.002 * 1.5;
       euler.x -= e.movementY * 0.002 * 1.5;
       euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
@@ -62,6 +66,7 @@ function StationMount({ game, callbacks, onReady }: Props) {
       callbacks,
     );
     station.current = s;
+    registerIntroContext({ scene, camera: () => get().camera, gl, station: s });
     onReady(s);
     return () => {
       s.destroy();
@@ -70,6 +75,7 @@ function StationMount({ game, callbacks, onReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, gl]);
   useFrame((state, delta, frame) => {
+    introFrame(delta);
     station.current?.frame(state.clock.elapsedTime * 1000, delta * 1000, frame as XRFrame | undefined);
   });
   return null;

@@ -88,6 +88,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   // ?leve: perfil do Quest também no computador (testes automáticos e máquinas fracas).
   const lightMode = typeof location !== 'undefined' && new URLSearchParams(location.search).has('leve');
   let lastMode: string | null = null;
+  /** introdução (src/intro/game-intro.ts) rodando: some a interface do mundo */
+  let cutscene = false;
   const showTips = tipJar(root, (parent, at, w, h) => keepPanel(paperLabel(parent, at, w, h, [0, 0, 0], { title: 'Gorjetas' })), ORDERS.length * 10);
   const person = target('customer', 'Cliente', [0, 0, -1.53]);
   const faces = faceMoods();
@@ -776,6 +778,27 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       illuminate(session.order?.act ?? 1);
     },
     music: () => pianist.stats(),
+    /** O que a introdução usa do bar do jogo (src/intro/game-intro.ts). */
+    introHooks() {
+      return {
+        root,
+        bar: art.bar,
+        tablePeople: art.tablePeople,
+        startPiano() {
+          if (listener.context.state === 'suspended') listener.context.resume().catch(() => {});
+          pianist.start();
+          illuminate(session.order?.act ?? 1);
+        },
+        startRoom: () => murmurs.start(),
+        pausePiano: (paused: boolean) => pianist.setPaused(paused),
+        setCutscene(on: boolean) {
+          cutscene = on;
+          controls.setWatching(on);
+          art.bar.door.auto = !on;
+          toast.mesh.visible = false;
+        },
+      };
+    },
     /** Diagnóstico: luzes do bar e se estão ligadas. */
     lightReport: () => {
       const out: string[] = [];
@@ -798,14 +821,15 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       }
       art.update(time / 1000, dt / 1000);
       customers?.update(dt / 1000);
-      holdPlace();
+      // na introdução a cena leva o jogador de um lugar a outro (fora do balcão): não segurar
+      if (!cutscene) holdPlace();
       placeToast(dt / 1000);
       showFps(dt);
       const g = session.state.glass;
       sinkHint(time, Boolean(g.type) && (Object.keys(g.ingredients).length > 0 || g.returned));
       // a fala do pedido só aparece quando o cliente chega ao balcão
       const st = session.state;
-      speech.mesh.visible = st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex));
+      speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
       controls.frame(time, dt, xrFrame);
     },
     confirmPreparation: contents.confirmPreparation,
