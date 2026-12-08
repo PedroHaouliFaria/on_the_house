@@ -425,7 +425,7 @@ export async function buildStreet(renderer?: THREE.WebGLRenderer, opts: { light?
     const rig = new THREE.Group();
     rig.add(body);
     // pessoa rígida (só anda e balança): as peças de mesmo material viram uma malha
-    if (light) mergeStatic(body);
+    mergeStatic(body);
     if (umbrellaColor) {
       const u = umbrellaModel.clone(true);
       u.traverse((o) => {

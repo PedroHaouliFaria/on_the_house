@@ -820,6 +820,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         art.setQuality(mode, gl);
       }
       art.update(time / 1000, dt / 1000);
+      art.stepShadows();
       customers?.update(dt / 1000);
       // na introdução a cena leva o jogador de um lugar a outro (fora do balcão): não segurar
       if (!cutscene) holdPlace();

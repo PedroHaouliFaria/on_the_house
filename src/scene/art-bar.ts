@@ -137,11 +137,17 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
   // menor (512 px): mesma luz e mesmas sombras, com borda um pouco mais macia.
   // O perfil 'leve' (?leve) existe só para os ensaios no simulador sem GPU.
   let quality: 'alta' | 'vr' | 'leve' = 'alta';
+  // Sombras em rodízio: redesenhar os 4 mapas em todo quadro era a maior parte dos desenhos
+  // (cada luz pontual desenha a cena 6 vezes). Cada quadro atualiza um mapa só; as luzes e as
+  // sombras são as mesmas, e a sombra do que se mexe acompanha a cada 4 quadros.
+  const shadowLights: THREE.Light[] = [];
+  let shadowTurn = 0;
   function applyQuality(gl: THREE.WebGLRenderer) {
     // Com luz assada as sombras e o vidro com refração saem (o Felipe aprovou: o que importa
     // é a atmosfera, não a qualidade dos objetos).
     const light = quality === 'leve' || (BAKED && baked?.ok === true);
     gl.shadowMap.enabled = !light;
+    shadowLights.length = 0;
     bar.root.traverse((o) => {
       const l = o as THREE.Light;
       if (l.isLight) {
@@ -150,6 +156,9 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
         l.visible = !l.userData.bakedOff;
         const shadow = (l as THREE.PointLight).shadow;
         if (shadow && l.castShadow) {
+          shadowLights.push(l);
+          shadow.autoUpdate = false;
+          shadow.needsUpdate = true; // o primeiro quadro desenha todos
           const size = 1024; // mesma sombra no computador e no Quest
           if (shadow.mapSize.x !== size) {
             shadow.mapSize.set(size, size);
@@ -178,6 +187,12 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
   return {
     bar,
     ready,
+    /** Um mapa de sombra por quadro (chamado antes de desenhar). */
+    stepShadows() {
+      if (!shadowLights.length) return;
+      shadowTurn = (shadowTurn + 1) % shadowLights.length;
+      (shadowLights[shadowTurn] as THREE.PointLight).shadow.needsUpdate = true;
+    },
     /** Troca o perfil de desempenho (o jogo chama ao entrar e sair do VR). */
     setQuality(mode: 'alta' | 'vr' | 'leve', gl: THREE.WebGLRenderer) {
       quality = mode;
