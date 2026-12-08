@@ -135,7 +135,7 @@ for mat in bar.data.materials:
 
 scene.render.engine = 'CYCLES'
 prefs = bpy.context.preferences.addons['cycles'].preferences
-for kind in ('OPTIX', 'CUDA'):
+for kind in ('OPTIX', 'CUDA', 'METAL'):  # METAL: bake no Mac quando o Windows não responde
     try:
         prefs.compute_device_type = kind
         prefs.get_devices()

@@ -3,11 +3,13 @@
 // e tocado como fonte posicional no objeto que fez o barulho: o gelo batendo na coqueteleira
 // sai da coqueteleira, a colher no vidro sai do copo, os passos saem do cliente.
 import * as THREE from 'three';
+import { roomImpulse } from './piano';
 
 type Build = (ctx: OfflineAudioContext, out: AudioNode, rnd: () => number) => void;
 export type FoleyName =
   | 'shake' | 'stir' | 'muddle' | 'pour' | 'ice' | 'drop' | 'clink' | 'lid' | 'water'
-  | 'deliver' | 'error' | 'bell' | 'step' | 'skitter' | 'squish' | 'pick';
+  | 'deliver' | 'error' | 'bell' | 'step' | 'skitter' | 'squish' | 'pick'
+  | 'slosh' | 'tin' | 'metal' | 'wood' | 'ceramic' | 'paper' | 'soft' | 'drawer' | 'page' | 'button';
 
 // ------------------------------------------------------------ blocos de síntese
 function noise(ctx: OfflineAudioContext, seconds: number) {
@@ -258,6 +260,110 @@ const RECIPES: Record<FoleyName, { seconds: number; variants: number; build: Bui
       burst(ctx, out, 0, { f: 1800, q: 1, gain: 0.05, decay: 0.01 });
     },
   },
+  // ---- 04/12/2026: coqueteleira pelo conteúdo, contato por material e os que faltavam ----
+  // só líquido dentro da coqueteleira: chacoalho úmido (ruído grave que varre o filtro)
+  slosh: {
+    seconds: 0.35, variants: 4,
+    build(ctx, out, r) {
+      const src = noise(ctx, 0.35);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 3;
+      f.frequency.setValueAtTime(280 + r() * 80, 0);
+      f.frequency.exponentialRampToValueAtTime(700 + r() * 300, 0.08);
+      f.frequency.exponentialRampToValueAtTime(320, 0.3);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, 0);
+      g.gain.linearRampToValueAtTime(0.5, 0.02);
+      g.gain.setTargetAtTime(0, 0.06, 0.07);
+      src.connect(f).connect(g).connect(out);
+      src.start(0);
+      thump(ctx, out, 0, 150, 90, 0.04, 0.2);
+    },
+  },
+  // coqueteleira vazia: metal oco
+  tin: {
+    seconds: 0.35, variants: 3,
+    build(ctx, out, r) {
+      ring(ctx, out, 0, 620 + r() * 120, [[1, 1, 0.06], [2.3, 0.5, 0.04], [3.9, 0.3, 0.025]], 0.12);
+      thump(ctx, out, 0, 200, 130, 0.03, 0.2);
+    },
+  },
+  // utensílio de metal pego ou pousado (colher, alicate, tampa, bandeja, lata)
+  metal: {
+    seconds: 0.4, variants: 4,
+    build(ctx, out, r) {
+      ring(ctx, out, 0, 1900 + r() * 1500, [[1, 1, 0.09], [2.76, 0.5, 0.05], [5.4, 0.25, 0.03]], 0.09);
+      burst(ctx, out, 0, { f: 3000, q: 1, gain: 0.12, decay: 0.006 });
+      thump(ctx, out, 0, 240, 160, 0.025, 0.15);
+    },
+  },
+  // madeira (pilão, gaveta, livro na bancada)
+  wood: {
+    seconds: 0.3, variants: 3,
+    build(ctx, out, r) {
+      thump(ctx, out, 0, 190 + r() * 60, 120, 0.035, 0.45);
+      burst(ctx, out, 0, { f: 850 + r() * 300, q: 1.4, gain: 0.25, decay: 0.012 });
+    },
+  },
+  // cerâmica (potes de limão, hortelã, açúcar, gorjetas)
+  ceramic: {
+    seconds: 0.4, variants: 3,
+    build(ctx, out, r) {
+      ring(ctx, out, 0, 1300 + r() * 500, [[1, 1, 0.07], [2.1, 0.5, 0.05], [3.4, 0.25, 0.03]], 0.1);
+      thump(ctx, out, 0, 230, 150, 0.03, 0.3);
+    },
+  },
+  // papel (comanda, livro)
+  paper: {
+    seconds: 0.25, variants: 3,
+    build(ctx, out, r) {
+      for (let i = 0; i < 5; i++) burst(ctx, out, i * 0.025 + r() * 0.01, { f: 2500 + r() * 2500, q: 0.8, gain: 0.05, decay: 0.012 });
+    },
+  },
+  // coisa macia (fruta, folha, garrafinha de plástico)
+  soft: {
+    seconds: 0.25, variants: 3,
+    build(ctx, out, r) {
+      thump(ctx, out, 0, 160 + r() * 50, 100, 0.03, 0.3);
+      burst(ctx, out, 0, { f: 500, q: 0.7, type: 'lowpass', gain: 0.2, decay: 0.02 });
+    },
+  },
+  // gaveta de madeira deslizando e batendo no fim
+  drawer: {
+    seconds: 0.7, variants: 2,
+    build(ctx, out, r) {
+      burst(ctx, out, 0, { f: 600 + r() * 200, q: 0.6, type: 'lowpass', gain: 0.22, attack: 0.05, decay: 0.12 });
+      for (let i = 0; i < 6; i++) burst(ctx, out, 0.04 + i * 0.05, { f: 1200, q: 2, gain: 0.04, decay: 0.008 });
+      thump(ctx, out, 0.42, 170, 110, 0.04, 0.45);
+    },
+  },
+  // folha do livro virando
+  page: {
+    seconds: 0.45, variants: 2,
+    build(ctx, out) {
+      const src = noise(ctx, 0.45);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 0.9;
+      f.frequency.setValueAtTime(1800, 0);
+      f.frequency.exponentialRampToValueAtTime(5200, 0.3);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, 0);
+      g.gain.linearRampToValueAtTime(0.12, 0.12);
+      g.gain.setTargetAtTime(0, 0.25, 0.05);
+      src.connect(f).connect(g).connect(out);
+      src.start(0);
+    },
+  },
+  // medalhão de latão apertado
+  button: {
+    seconds: 0.3, variants: 1,
+    build(ctx, out) {
+      thump(ctx, out, 0, 320, 220, 0.015, 0.3);
+      ring(ctx, out, 0.002, 2700, [[1, 1, 0.05], [2.4, 0.4, 0.03]], 0.08);
+    },
+  },
 };
 
 async function render(sampleRate: number, name: FoleyName, seed: number): Promise<AudioBuffer> {
@@ -291,12 +397,26 @@ export function createFoley(listener: THREE.AudioListener, root: THREE.Object3D)
     }),
   ).catch((e) => console.warn('[foley]', e));
   let enabled = true;
+  // Eco da sala (Felipe, 04/12/2026: "pode fazer, mas depois eu testo e digo se queremos
+  // manter"): uma parte de cada som passa pela mesma sala de madeira do piano, para os sons do
+  // balcão soarem dentro do bar e não colados no ouvido. ?semeco desliga, para comparar.
+  const room = new URLSearchParams(location.search).has('semeco') ? null : ctx.createGain();
+  if (room) {
+    room.gain.value = 0.32;
+    const reverb = ctx.createConvolver();
+    reverb.buffer = roomImpulse(ctx, 1.6);
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'lowpass';
+    warm.frequency.value = 4200;
+    room.connect(reverb).connect(warm).connect(listener.getInput());
+  }
   const pool: THREE.PositionalAudio[] = [];
   let next = 0;
   for (let i = 0; i < 10; i++) {
     const a = new THREE.PositionalAudio(listener);
     a.setRefDistance(0.6);
     a.setRolloffFactor(1.2);
+    if (room) a.gain.connect(room);
     root.add(a);
     pool.push(a);
   }
@@ -306,6 +426,7 @@ export function createFoley(listener: THREE.AudioListener, root: THREE.Object3D)
   // laço do líquido
   const pourAudio = new THREE.PositionalAudio(listener);
   pourAudio.setRefDistance(0.6);
+  if (room) pourAudio.gain.connect(room);
   root.add(pourAudio);
   let pourOn = false;
   let pourTimer = 0;

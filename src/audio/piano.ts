@@ -145,7 +145,7 @@ async function renderNote(sampleRate: number, midi: number): Promise<AudioBuffer
 }
 
 /** Resposta ao impulso de uma sala de madeira média (~2 s), estéreo, com reflexões iniciais. */
-function roomImpulse(ctx: BaseAudioContext, seconds = 2.2) {
+export function roomImpulse(ctx: BaseAudioContext, seconds = 2.2) {
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(2, Math.ceil(rate * seconds), rate);
   for (let c = 0; c < 2; c++) {

@@ -166,3 +166,40 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (28/11/2026):** "Eu quero que você pegue a apresentação que a gente fez e você coloque no GitHub e faça commit, tá bom? https://docs.google.com/presentation/d/1F9hq1nqg_cNvW8c4sHo6x4wCZDbjS9DJe_zpIIFbIxY/edit?usp=sharing aqio a apresentacao"
 → Apresentação exportada do Google Slides (PDF e PPTX) para `docs/v2/apresentacao/` como `_v1`, com o link do original em [apresentacao/README.md](apresentacao/README.md).
+
+**Felipe (04/12/2026, com o zip `assets garrafas.zip` de referências da equipe):** "agora vamos mexer mais no jogo. primeior que quermeos melhorar os modelso de todas as garrafsa. atualmente tao todas genericas e ruins. alem disso tem que corrigir issoL os copos estão muito longes (o player nao consegue pegar) e a área do player está muito limitada, qualquer movimento o ambiente se move com ele, ao invés dele se aproximar do que ele quer [...] e aqui exemplso de garrafas que a gente trouxe pra voce usar como nispiracao rpa fazer as nossas"
+→ Garrafas v2 (`art/blender/build_garrafas_v2.py` → `public/models/props/garrafas_v2.glb`): cada bebida com o seu formato, inspirado nas referências (guardadas em `referencias/garrafas/`), marcas fictícias e rótulos por código; + Angostura e licor de café como decoração. Folha: `estilos/garrafas_v2/folha_v1.png`; no jogo: `estilos/garrafas_v2/estante_no_jogo_v1.jpg`. O `garrafas.glb` antigo continua no repositório.
+→ Suporte dos copos 18 cm mais perto (z -1,08 → -0,90). Área do bartender: em vez de 30 cm em volta do lugar, todo o espaço atrás do balcão (x de -1,05 a 1,05 m, z de -0,5 a 0,35 m); só fora dele o bar acompanha a cabeça.
+
+**Felipe (04/12/2026, testando no Quest):** "estou testando o jogo e parece que ele ta mais travado, nao sei se foi por causa do modelo das garrafas. mas o fps ta caindo muito. quero que voce otimize. primeoir voce faz uma analise funda de como esta hoje em dia o que cada cosa ta pesando e depois sua sugestao de o que fazemos"
+→ Análise em [desempenho_v1.md](desempenho_v1.md): as garrafas novas custam quase o mesmo que as antigas (+4 desenhos, +5 mil triângulos). O peso está nas pessoas (68% dos triângulos), nos objetos do balcão e no bar juntado (84% dos desenhos) e nas texturas (510 MB, a mesma madeira carregada 8 vezes). Diagnóstico novo: `station.perfReport()`; `?garrafas=v1` para comparar.
+
+**Felipe (04/12/2026):** "pode ser sim, todas estao assim alta? ta;vez fazer so com que as que aporximam do balcao em aparecerem mais qualidade, isso melhoraria? e pode mexer sim nas coisas que nao vao mudar o visual, se voce achar que relmanete nao vai"
+→ Texturas repetidas juntadas (510 → 281 MB), tudo enviado à GPU no carregamento (fim das travadas), medidor `?fps` no VR, `?sempessoas`. Pessoas leves para as mesas e o pianista (~14 mil triângulos em vez de ~70 mil; quadro de 483 mil → 245 mil triângulos), comparação em `estilos/pessoas_leves/leve_x_completa_v1.png`; em teste com `?pessoasleves` até o Felipe aprovar.
+
+**Felipe (04/12/2026):** "ta orimo as leves, pode deixar como padrao"
+→ Pessoas leves (mesas e pianista) são o padrão; `?pessoascompletas` volta as completas.
+
+**Felipe (04/12/2026, respondendo às ideias):** sons da coqueteleira pelo conteúdo e força: "perfeito, faca isso"; contato por material e impacto: "perfeio"; sons que faltam: "boa beleza"; eco da sala: "me explique melhor isso"; copo mostrando gelo, frutas, açúcar e bichos: "perfeito"; marcas do preparo: "perfeito"; fala com personalidade + máscara rachando: "vamos fazer esses dois. e acada erro ele fica mais irritiado a cara. adoeri isso de ser do jeito dele e com personalidade, vamos assim"; comanda anotada: "sim, pode ter um pouco da um tambem se achar que fica bom"; fps no Quest: "depois a gente faz".
+→ Reclamações com personalidade (`src/domain/complaints.js`): cada um dos 9 clientes diz o erro de verdade (copo certo, o que faltou/sobrou, o preparo) no seu jeito, em 3 níveis de irritação; a comanda recebe as anotações. Testes DOM-03/05/13/14 atualizados para a regra nova (antes o cliente não podia revelar o erro) e DOM-15 novo.
+→ Rosto do cliente reage aos erros (`src/scene/face-mood.ts`, decalque projetado na porcelana): 1º erro sobrancelhas franzidas + trinca; 2º mais trincas, olheiras, boca para baixo; 3º olhos viram buracos pretos que escorrem, a porcelana parte, o cliente se inclina para o bartender e as luzes falham. Imagens: `estilos/rosto_irritado/erros_1_2_3_v1.jpg`. Comanda devolvida com anotações em tinta vermelha ("copo errado → Highball", "faltou Cola", "sobrou Rum", "não foi batido").
+→ Copo por dentro (`src/scene/glass-contents.ts`): nível sobe por dose, cor da mistura, camadas quando não mexido, gelo, rodelas de limão, folhas de hortelã, açúcar no fundo até dissolver, pedacinhos amassados quando macerado, espuma quando batido, bichos dentro do drink. Imagens: `estilos/copo_por_dentro/cuba_caipirinha_v1.jpg` (Cuba Libre; Caipirinha antes e depois de macerar).
+→ Sons (`src/audio/foley.ts`): coqueteleira soa sempre pelo movimento, pelo conteúdo e pela força (gelo / líquido / vazia); copo com gelo tilinta; pegar e pousar pelo material; batidas da física; gaveta, página, medalhões e garrafa voltando. Resumo da rodada em [experiencia_v2.md](experiencia_v2.md).
+
+**Felipe (04/12/2026, sobre o eco da sala):** "pode fazer, mas depois eu testo e digo se queremos manter"
+→ Sons do balcão passam pela mesma sala do piano (`src/audio/foley.ts`); `?semeco` desliga para comparar.
+
+**Felipe (04/12/2026):** "e abaixe o som da conversa, achei que esta muito altas as conversas, abaixe um pouco"
+→ Volume das conversas das mesas de 0,55 para 0,3 (`src/audio/room.ts`).
+
+**Felipe (04/12/2026):** "ficou ruim o modo que o copo ficou com o conteudo dentro, ta feio. o conteudo fica so com 1/3 do cpoo mais ou mneos, nao parece que ele ta todo preenchido. faca com que por exepmlo se um drink so tem 1 dose de liquido, ao colocar essa 1 dose de liquido o copo aparece cheio. se tem duas doses, 1 dose deixa metade e 2 doses deixa cheio. e se colocar uma terceirea (uma a mais) transborda."
+→ O copo enche pela receita do pedido (doses colocadas ÷ doses da receita, cheio = 90% da altura); uma dose a mais transborda: líquido na boca do copo, escorrendo por fora e poça na bancada. Imagem: `estilos/copo_por_dentro/enchimento_1_2_3_doses_v1.jpg` (Cuba Libre com 1, 2 e 3 doses).
+
+**Felipe (04/12/2026):** "nao deixe assim noa, claro que se colocar 2 liquidos diferente de cores difernetes, o conteudo final deve ser homogenio e nao 1 em cada metade"
+→ O líquido do copo é sempre uma mistura homogênea (a cor é a média das doses); as camadas saíram.
+
+**Felipe (04/12/2026):** "agora queroq eu voce me ajude a afazer slides pra apresentacao: coloque imagem(ns) nos slides 1 a 5 / slide 1: assets dos personagens / slide 2: bebidas antes e depois / slide 3: mecanica dos liquidos dos copos / slide 4: mapa (fotos) / slide 5: mapa de som / slide 6: principais sons de interação / slide 7: mecânicas de som"
+→ Deck de 7 slides no Claude (link em `apresentacao/README.md`), no visual da apresentação (fundo escuro, serifa creme, dourado). Imagens novas em `apresentacao/slides_novos_v1/`.
+
+**Felipe (04/12/2026, no deck):** "tire a aprte do aduio de tudo com coeigo e colque fotos atualziadss de como estao sos drinks, eles homogeneos"
+→ Slide 7: o cartão "Tudo feito por código" virou "Cada material, um som"; tirada a menção nas notas e "notas sintetizadas" no mapa de som (`mapa_som_v2`). Slide 3 com fotos novas dos drinks homogêneos (`enchimento_v2.jpg`, `caipirinha_v2.jpg`).

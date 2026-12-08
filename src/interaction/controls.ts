@@ -62,8 +62,10 @@ export interface ControlsOptions {
   /** Gesto em andamento: progresso 0..1 e `step` a cada batida/volta/pilada (som e anel). */
   /** O jogador tentou trocar/descartar o copo sujo: a pia chama atenção. */
   onDirtyGlass?: () => void;
-  /** Som de manuseio: pegar e pousar. */
-  onSound?: (name: 'pick' | 'clink', where: THREE.Object3D) => void;
+  /** Som de manuseio pelo material do objeto: pegar, pousar ou bater (força 0..1). */
+  onSound?: (kind: 'pick' | 'place' | 'impact', item: Item, strength?: number) => void;
+  /** Chacoalhou com força (troca de direção): a coqueteleira ou o copo soam pelo conteúdo. */
+  onRattle?: (item: Item, strength: number) => void;
   /** Líquido caindo (chamado a cada quadro enquanto despeja; null = parou). */
   onPour?: (where: THREE.Object3D | null) => void;
   onGesture?: (kind: 'shake' | 'stir' | 'muddle', progress: number, step: boolean, where: THREE.Object3D) => void;
@@ -109,6 +111,7 @@ export function bindControls(o: ControlsOptions) {
     (item) => holders().some((hand) => hand.held === item),
     items.get('drawer')?.obj,
   );
+  physics.onImpact = (item, dv) => o.onSound?.('impact', item, Math.min(1, dv / 4));
   const change = new THREE.Quaternion();
   const sugarDose = items.get('spoon')!.obj.getObjectByName('sugar-dose');
   let spoonLoaded = false;
@@ -310,7 +313,7 @@ export function bindControls(o: ControlsOptions) {
     follow(holder);
     item.obj.getWorldPosition(holder.previous);
     feedback(item.id === 'glass' ? 'Copo em mãos. Entregue ao cliente ou leve à pia.' : item.name + ' em mãos.');
-    o.onSound?.('pick', item.obj);
+    o.onSound?.('pick', item);
   }
   function follow(holder: Holder) {
     const anchor = holder.el;
@@ -376,6 +379,7 @@ export function bindControls(o: ControlsOptions) {
       if (holder.isMouse && target?.id === 'slot-' + id) {
         resetItem(holder);
         feedback(item.name + ' no seu lugar.');
+        o.onSound?.('place', item);
       } else if (holder.isMouse && container) {
         act({ type: 'add', ingredient: id, target: container });
       } else if (target?.id === 'pause' || target?.id === 'height') {
@@ -527,7 +531,7 @@ export function bindControls(o: ControlsOptions) {
     hand.sampled = false;
     flow.visible = false;
     feedback(item.name + ' na bancada.');
-    o.onSound?.('clink', item.obj);
+    o.onSound?.('place', item);
     return true;
   }
   function tipIn(id: string) {
@@ -578,9 +582,30 @@ export function bindControls(o: ControlsOptions) {
     else if (now > 0) o.onGesture?.('stir', now / (1.9 * Math.PI), false, items.get('glass')!.obj);
     if (stirred) act({ type: 'stir' });
   }
+  // Chacoalhar: cada troca brusca de direção da mão é uma batida do conteúdo
+  const rattleVel = new Map<Hand, THREE.Vector3>();
+  const rattlePos = new Map<Hand, THREE.Vector3>();
+  const rattleAt = new Map<Hand, number>();
+  function rattle(hand: Hand, item: Item, dt: number) {
+    if (!(dt > 0) || dt > 120) return;
+    const p = item.obj.getWorldPosition(new THREE.Vector3());
+    const last = rattlePos.get(hand);
+    rattlePos.set(hand, p);
+    if (!last) return;
+    const v = p.clone().sub(last).multiplyScalar(1000 / dt);
+    const prev = rattleVel.get(hand);
+    rattleVel.set(hand, v);
+    if (!prev) return;
+    const now = performance.now();
+    if (prev.dot(v) < 0 && prev.length() > 0.45 && now - (rattleAt.get(hand) ?? 0) > 70) {
+      rattleAt.set(hand, now);
+      o.onRattle?.(item, Math.min(1, prev.length() / 2.2));
+    }
+  }
   function updateHand(hand: Hand, dt: number) {
     const item = hand.held;
     if (!item) return;
+    if (item.id === 'shaker' || item.id === 'glass') rattle(hand, item, dt);
     if (item.id === 'spoon' || item.id === 'pestle') return updateUtensil(hand);
     const kind = kindOf(item.id);
     const isShaker = item.id === 'shaker';
@@ -871,7 +896,7 @@ export function bindControls(o: ControlsOptions) {
         feedback('O copo não se joga fora: ele voltou para a bancada. Para trocar, lave-o na pia.');
         o.onDirtyGlass?.();
       } else feedback((item.name || 'O objeto') + ' voltou para o lugar.');
-      o.onSound?.('clink', item.obj);
+      o.onSound?.('place', item);
     }
   }
   function frame(time: number, dt: number, xrFrame?: XRFrame) {

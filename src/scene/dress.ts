@@ -182,7 +182,7 @@ export function dressUtensils(get: Utensils, t: UtensilTargets) {
   const rack = get('suporte_copos');
   if (rack) {
     for (const part of t.rack) part.visible = false; // continuam como colisores da física
-    rack.position.set(-0.46, 1.29, -1.08);
+    rack.position.set(-0.46, 1.29, -0.9);
     t.root.add(rack);
   }
 }

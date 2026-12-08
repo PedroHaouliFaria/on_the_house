@@ -20,6 +20,9 @@ export const style = STYLES.ambar;
  * Luz assada (src/scene/baked-light.ts): no Quest sempre; no computador com ?assada.
  * ?tempo-real força a luz em tempo real em qualquer aparelho.
  */
+/** Pessoas leves no fundo (aprovado pelo Felipe em 04/12/2026: "ta otimo as leves, pode deixar como padrao"). ?pessoascompletas volta as completas. */
+export const LIGHT_PEOPLE = !new URLSearchParams(location.search).has('pessoascompletas');
+
 export const BAKED = (() => {
   const q = new URLSearchParams(location.search);
   if (q.has('tempo-real') || q.has('semjuntar')) return false;
@@ -98,7 +101,10 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
     mergeStatic(person);
     person.userData.dynamic = flag;
   };
-  const pianistLoaded = loadModels(['mascara_pianista']).then(([pianist]) => {
+  // Quem fica longe do balcão (mesas e pianista) pode usar a versão leve (~14 mil triângulos
+  // em vez de ~70 mil; art/blender/build_mascaras_leves.py). Quem vem ao balcão é sempre completo.
+  const far = (file: string) => (LIGHT_PEOPLE ? file + '_leve' : file);
+  const pianistLoaded = loadModels([far('mascara_pianista')]).then(([pianist]) => {
     const f = bar.pianistFigure;
     pianist.position.copy(f.position);
     pianist.rotation.copy(f.rotation);
@@ -110,7 +116,7 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
 
   // Pessoas sentadas às mesas: os clientes sentados esperam ali até a vez deles.
   const tablePeople: THREE.Object3D[] = [];
-  const seatedLoaded = loadModels(['mascara_turista', 'mascara_aposentado', 'mascara_universitario']).then((models) => {
+  const seatedLoaded = loadModels(['mascara_turista', 'mascara_aposentado', 'mascara_universitario'].map(far)).then((models) => {
     bar.tableFigures.forEach((f, i) => {
       const person = models[i];
       f.visible = false;

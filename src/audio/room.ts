@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 
 const TALKS = ['conversa_mesa1', 'conversa_mesa2', 'conversa_mesa3'];
+/** Volume das conversas (Felipe, 04/12/2026: "achei que esta muito altas as conversas, abaixe um pouco"; era 0,55). */
+const TALK_VOLUME = 0.3;
 
 export function createMurmurs(listener: THREE.AudioListener, anchors: THREE.Object3D[]) {
   const ctx = listener.context;
@@ -32,7 +34,7 @@ export function createMurmurs(listener: THREE.AudioListener, anchors: THREE.Obje
         if (!b || a.isPlaying) return;
         a.setBuffer(b);
         a.setLoop(true);
-        a.setVolume(0.55 * talkLevel);
+        a.setVolume(TALK_VOLUME * talkLevel);
         a.offset = Math.random() * b.duration;
         a.setPlaybackRate(0.97 + Math.random() * 0.06);
         a.play();
@@ -91,7 +93,7 @@ export function createMurmurs(listener: THREE.AudioListener, anchors: THREE.Obje
     /** 0..1; o salão vai ficando quieto conforme a noite piora */
     setLevel(level: number) {
       talkLevel = level;
-      for (const a of talks) a.setVolume(0.55 * level);
+      for (const a of talks) a.setVolume(TALK_VOLUME * level);
       buffers.then((list) => {
         for (const s of sources) s.setVolume(list.some(Boolean) ? 0 : level);
       });
