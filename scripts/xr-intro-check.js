@@ -57,7 +57,11 @@ try {
     let last = performance.now();
     const tick = () => {
       const now = performance.now();
-      log.push({ t: window.__intro.t, dt: now - last, calls: drawn.calls, programs: r.info.programs.length, done: window.__intro.done });
+      const intro = window.__intro;
+      log.push({
+        t: intro.t, dt: now - last, calls: drawn.calls, programs: r.info.programs.length, done: intro.done,
+        barPose: [...intro.root.position.toArray(), ...intro.root.quaternion.toArray()],
+      });
       last = now;
       if (!window.__stop) s.requestAnimationFrame(tick);
     };
@@ -68,16 +72,19 @@ try {
   const log = await page.evaluate(() => ((window.__stop = true), window.__log));
   const after = await page.evaluate(() => ({
     phase: window.__barman.game.state.phase,
-    time: window.__intro.t,
     rotation: window.__intro.root.rotation.y,
     hands: window.__barman.station.debugHands().length,
   }));
   assert.deepEqual(errors, [], 'erros na página: ' + errors.join(' | '));
   assert.equal(after.phase, 'playing', 'o turno deveria ter começado no fim da introdução');
-  assert.ok(after.time >= 79.4, 'a introdução deve mostrar a entrada do Executivo até o fim');
   assert.equal(after.rotation, 0, 'o bar deveria voltar sem giro (o posto do jogo)');
 
   const scene = log.filter((e) => !e.done).slice(4);
+  for (const [from, to] of [[18, 23], [25, 47], [49, 71]]) {
+    const shot = scene.filter((e) => e.t > from && e.t < to);
+    assert.ok(shot.length > 0, 'o ensaio deve passar por cada plano');
+    assert.equal(new Set(shot.map((e) => e.barPose.join(','))).size, 1, 'o bar deve ficar parado entre as piscadas');
+  }
   const programs = new Set(scene.map((e) => e.programs));
   assert.equal(programs.size, 1, 'materiais compilados durante a cena (engasgo): ' + [...programs].join(' → '));
   const spikes = scene.filter((e) => e.dt > 100);

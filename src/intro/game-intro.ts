@@ -59,6 +59,8 @@ const XR_STREET = V(0.35, 1.62, -0.7);
  * e o salão vazio fica às costas, fora do desenho (da porta, o salão inteiro passava o custo do jogo).
  */
 const XR_DOOR = V(-0.85, HEAD, -4.1);
+/** No VR o lugar começa logo depois da piscada: a cena acaba quando o turno começa. */
+const XR_RELEASE = T.startTurn + 0.6;
 /** Pálpebras: [começa a fechar, fechado, começa a abrir, aberto] */
 const BLINKS: [number, number, number, number][] = [
   [-1, -1, 0.5, 2.6],
@@ -141,8 +143,9 @@ export async function createGameIntro(opts: {
   const ownerFace = V(0, 1.62, -1.75);
   let xr = false;
   /**
-   * Cada lugar define o ponto de vista, o enquadramento animado e o cenário
-   * que se alinha ao jogador na versão VR.
+   * Cada lugar: de onde se vê (`at`), o que se olha (`keys`, só no computador) e, para o VR,
+   * o mundo que se move (`holder`) e a direção principal (`face`) que fica na frente do jogador.
+   * `level`: sem girar (o posto do jogo fica como o jogo espera).
    */
   type Shot = {
     from: number;
@@ -151,6 +154,8 @@ export async function createGameIntro(opts: {
     world: boolean;
     keys: Key[];
     holder: () => THREE.Object3D;
+    face: THREE.Vector3;
+    level?: boolean;
   };
   const SHOTS: Shot[] = [
     {
@@ -159,6 +164,7 @@ export async function createGameIntro(opts: {
       at: () => (xr ? XR_STREET : streetPlace),
       world: true,
       holder: () => street.root,
+      face: V(-0.25, 0, -1), // rua abaixo, com o poste do cartaz à esquerda e a porta do bar à direita
       keys: [
         [0, V(0, 1.45, -14), 72],
         [1.9, V(0, 1.45, -14), 72],
@@ -180,6 +186,7 @@ export async function createGameIntro(opts: {
       at: () => (xr ? XR_DOOR : PLACES.door),
       world: false,
       holder: () => root,
+      face: V(1.05, 0, 3.95), // o dono, atrás do balcão (no computador ele é visto pelo olhar dirigido)
       keys: [
         [T.door, V(-1.6, 1.45, -6.5), 64],
         [18.6, V(0.18, 1.58, -0.2), 12],
@@ -193,6 +200,7 @@ export async function createGameIntro(opts: {
       at: () => PLACES.contract,
       world: false,
       holder: () => root,
+      face: V(0, 0, 1), // o dono debruçado e o contrato no balcão
       keys: [
         [T.contract, V(0, 1.75, -0.3), 60],
         [25.2, V(0, 1.75, -0.3), 60],
@@ -217,6 +225,8 @@ export async function createGameIntro(opts: {
       at: () => PLACES.behind,
       world: false,
       holder: () => root,
+      face: V(0, 0, -1),
+      level: true,
       keys: [
         [T.behind, ownerFace, 64],
         [51.2, ownerFace, 64],
@@ -266,37 +276,31 @@ export async function createGameIntro(opts: {
     return Math.atan2(-fwd.x, -fwd.z);
   }
   let shotNow: Shot | null = null;
-  const shotOrigin = new THREE.Vector3();
-  const shotForward = new THREE.Quaternion();
-  const directedRotation = new THREE.Quaternion();
-  const upright = new THREE.Quaternion();
+  function anchor(shot: Shot) {
+    const yaw = readHead();
+    const turn = shot.level ? 0 : yaw - Math.atan2(-shot.face.x, -shot.face.z);
+    const place = shot.at().clone();
+    const holder = shot.holder();
+    holder.rotation.set(0, turn, 0);
+    const p = place.clone().applyAxisAngle(UP, turn);
+    holder.position.set(head.x - p.x, head.y - place.y, head.z - p.z);
+    holder.updateMatrixWorld(true);
+  }
   function direct(t: number) {
     const shot = SHOTS.find((s) => t >= s.from && t < s.to)!;
+    if (xr) {
+      if (shot !== shotNow) {
+        shotNow = shot;
+        anchor(shot);
+      }
+      return shot;
+    }
     const keys = shot.keys;
     let i = keys.findIndex((k) => k[0] > t);
     if (i === -1) i = keys.length;
     const a = keys[Math.max(0, i - 1)];
     const b = keys[Math.min(keys.length - 1, i)];
     const w = a === b ? 1 : smooth(0, 1, (t - a[0]) / (b[0] - a[0]));
-    if (xr) {
-      if (shot !== shotNow) {
-        shotNow = shot;
-        shotForward.setFromAxisAngle(UP, readHead());
-        shotOrigin.copy(head);
-      }
-      const place = shot.at();
-      // Enquadra pelos mesmos alvos do notebook. O headset mantém a própria pose
-      // e projeção estereoscópica; a direção atua sobre o cenário.
-      aim(place, resolve(a[1]), qa);
-      aim(place, resolve(b[1]), qb);
-      directedRotation.slerpQuaternions(qa, qb, w).invert().premultiply(shotForward);
-      directedRotation.slerp(upright, smooth(T.release - 1.4, T.release, t));
-      const holder = shot.holder();
-      holder.quaternion.copy(directedRotation);
-      holder.position.copy(shotOrigin).sub(pos.copy(place).applyQuaternion(directedRotation));
-      holder.updateMatrixWorld(true);
-      return shot;
-    }
     toWorld(shot.at(), shot.world, pos);
     pos.y += Math.sin(t * 1.35) * 0.006;
     pos.x += Math.sin(t * 0.43) * 0.004;
@@ -542,7 +546,7 @@ export async function createGameIntro(opts: {
     }],
     [T.startTurn, () => {
       hooks.pausePiano(false);
-      bar.door.auto = true; // o cliente entra antes de devolver os controles
+      hooks.setCutscene(false); // a porta e a fala do cliente voltam a ser do jogo
       opts.onStartTurn();
     }],
   ];
@@ -567,10 +571,8 @@ export async function createGameIntro(opts: {
     subsHolder.removeFromParent();
     if (xr) {
       // o posto do jogo exatamente como o "Altura" deixaria (sem giro)
-      readHead();
-      root.quaternion.identity();
-      root.position.copy(head).sub(PLACES.behind);
-      root.updateMatrixWorld(true);
+      shotNow = null;
+      anchor(SHOTS[SHOTS.length - 1]);
     }
     owner.removeFromParent();
     contract.group.removeFromParent();
@@ -583,7 +585,6 @@ export async function createGameIntro(opts: {
     if (addedCamera) camera.removeFromParent();
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
-    hooks.setCutscene(false);
     opts.onDone();
   }
 
@@ -651,12 +652,10 @@ export async function createGameIntro(opts: {
       pose(t, 0);
     }
     await Promise.all(jobs).catch((e) => console.warn('Pré-compilação da introdução', e));
-    // Prepara os enquadramentos da entrada com os olhos fechados: o primeiro
-    // desenho de cada objeto também envia geometria e texturas à GPU.
+    // um desenho do bar com o dono, fora da tela: a primeira vez de cada objeto (atributos,
+    // uniforms) também custa, e assim não cai na piscada da porta
     if (t < T.door) {
       const before = renderer.getRenderTarget();
-      const savedPosition = root.position.clone();
-      const savedRotation = root.quaternion.clone();
       street.root.visible = false;
       root.visible = true;
       scene.fog = saved.fog;
@@ -665,19 +664,10 @@ export async function createGameIntro(opts: {
       if (snap) snap.door.visible = snap.contract.visible = true;
       try {
         renderer.setRenderTarget(rt);
-        if (xr) {
-          for (const time of [T.door, 18.6]) {
-            direct(time);
-            renderer.render(scene, camera);
-          }
-        } else renderer.render(scene, camera);
+        renderer.render(scene, camera);
       } finally {
         if (snap) snap.door.visible = snap.contract.visible = false;
         snapShown = null;
-        shotNow = null;
-        root.position.copy(savedPosition);
-        root.quaternion.copy(savedRotation);
-        root.updateMatrixWorld(true);
         renderer.setRenderTarget(before);
         inStreetNow = null;
         pose(t, 0);
@@ -774,7 +764,7 @@ export async function createGameIntro(opts: {
         subsHolder.rotation.y += d * Math.min(1, step * 2.2);
         subs.update(step, 44);
       } else subs.update(step, camera.fov);
-      if (t >= T.release) finish();
+      if (t >= (xr ? XR_RELEASE : T.release)) finish();
     },
     /** pula a introdução (Esc): vai direto para o começo do turno */
     skip() {
@@ -789,6 +779,7 @@ export async function createGameIntro(opts: {
         hooks.startPiano();
         hooks.startRoom();
         hooks.pausePiano(false);
+        hooks.setCutscene(false);
         opts.onStartTurn();
       }
       if (!xr) {

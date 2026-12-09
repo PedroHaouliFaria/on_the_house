@@ -254,3 +254,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **09/12/2026:** "esta demorando muito na tela de preparando jogo. o que pode ser?" / "corrija isso"
 → No Quest, só o cliente da abertura precisa estar pronto antes de abrir o bar. O próximo é baixado em segundo plano e a chegada espera o modelo se for preciso.
+
+**09/12/2026:** "volte para a animação de como era antes no vr. agora esta dando tontura, pois a camera se move com o usurário parado"
+→ Restaurada a abertura original do Quest. O headset controla o olhar e a posição muda apenas nas transições de olhos fechados.
