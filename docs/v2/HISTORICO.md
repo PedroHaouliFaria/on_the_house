@@ -251,3 +251,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **09/12/2026:** "no vr, deve ser a animação igual ao no notebook, sem o usuário interagir"
 → No Quest, a abertura usa os mesmos alvos de câmera e a mesma duração da versão de notebook. O enquadramento é automático, a pose do headset continua rastreada e os controles são liberados depois da entrada do primeiro cliente.
+
+**09/12/2026:** "esta demorando muito na tela de preparando jogo. o que pode ser?" / "corrija isso"
+→ No Quest, só o cliente da abertura precisa estar pronto antes de abrir o bar. O próximo é baixado em segundo plano e a chegada espera o modelo se for preciso.

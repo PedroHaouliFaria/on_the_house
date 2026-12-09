@@ -41,6 +41,8 @@ export function customerFlow(o: FlowOptions) {
   const counter = (): Point => [o.person.position.x, o.person.position.z];
   const p = new THREE.Vector3();
   let present = -1; // quem está (ou está vindo) no balcão
+  let requested = -1;
+  let requestVersion = 0;
   let arrived = -1; // quem já chegou e está no balcão
   const away = new Set<THREE.Object3D>(); // quem está indo embora
   const settles: { body: THREE.Object3D; from: number; to: number; t: number; done?: () => void }[] = [];
@@ -88,7 +90,8 @@ export function customerFlow(o: FlowOptions) {
     for (const c of o.stage.children.filter((c) => c.name === 'andando')) c.removeFromParent();
     away.clear();
     settles.length = 0;
-    present = arrived = -1;
+    requested = present = arrived = -1;
+    requestVersion++;
   }
 
   /** Corpo que anda: a versão em pé de quem senta; o próprio modelo de quem fica em pé. */
@@ -192,10 +195,25 @@ export function customerFlow(o: FlowOptions) {
         hideAll();
         return;
       }
-      if (index === present) return;
+      if (index === requested) return;
+      requested = index;
+      const version = ++requestVersion;
       const previous = present;
       if (previous >= 0) leave(previous, served);
-      arrive(index, previous >= 0 ? 1.6 : 0.4);
+      const delay = previous >= 0 ? 1.6 : 0.4;
+      present = arrived = -1;
+      if (o.cast.models[index]) {
+        arrive(index, delay);
+      } else {
+        void o.cast.load(index).then(() => {
+          if (version !== requestVersion) return;
+          arrive(index, 0.4);
+          void o.cast.load(index + 1).catch(() => {});
+        }).catch((error) => {
+          if (version === requestVersion) requested = -1;
+          console.error('Falha ao carregar o cliente', error);
+        });
+      }
     },
     /** O cliente do pedido já está no balcão (a fala aparece). */
     isHere: (index: number) => arrived === index,

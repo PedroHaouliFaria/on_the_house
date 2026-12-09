@@ -53,37 +53,40 @@ export function dressBottle(item: Item, assets: BarAssets) {
 export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D | null) {
   const models: (THREE.Object3D | null)[] = CUSTOMER_MODELS.map(() => null);
   const standing: (THREE.Object3D | null)[] = CUSTOMER_MODELS.map(() => null);
-  let seat: THREE.Object3D | null = null;
-  const files = CUSTOMER_MODELS.map((c) => c.file);
-  const extra = CUSTOMER_MODELS.flatMap((c, i) => (c.standing ? [[i, c.standing] as const] : []));
-  const loading = Promise.all([loadModels(files), loadModels(extra.map(([, f]) => f))]).then(([loaded, up]) => {
-    loaded.forEach((model, i) => {
-      const { seated } = CUSTOMER_MODELS[i];
-      // Os modelos olham para -Z; o cliente olha para o bartender (+Z).
-      model.rotation.y = Math.PI;
-      // Sentados ficam numa banqueta do balcão (assento a 0,815 m; quadril do modelo a 0,46 m).
-      if (seated) model.position.set(0, 0.355, -0.12);
-      model.userData.baseY = model.position.y;
-      model.visible = false;
-      person.add(model);
-      models[i] = model;
-    });
-    up.forEach((model, k) => {
-      model.rotation.y = Math.PI;
-      model.userData.baseY = 0;
-      model.visible = false;
-      person.add(model);
-      standing[extra[k][0]] = model;
-    });
-    // banqueta fixa no balcão (bar tem banqueta; ela não aparece e some com o cliente)
-    seat = stool();
-    if (seat) {
-      seat.position.set(0, 0, -0.19);
-      person.add(seat);
-    }
-    return loaded;
-  });
-  return { models, standing, loading, seat: () => seat, hasModel: (index: number) => Boolean(models[index]) };
+  const pending = new Map<number, Promise<void>>();
+
+  function load(index: number) {
+    const def = CUSTOMER_MODELS[index];
+    if (!def || models[index]) return Promise.resolve();
+    const existing = pending.get(index);
+    if (existing) return existing;
+    const loading = loadModels(def.standing ? [def.file, def.standing] : [def.file])
+      .then(([model, upright]) => {
+        // Os modelos olham para -Z; no balcão o cliente olha para +Z.
+        if (def.seated) model.position.set(0, 0.355, -0.12);
+        for (const body of [model, upright]) {
+          if (!body) continue;
+          body.rotation.y = Math.PI;
+          body.userData.baseY = body.position.y;
+          body.visible = false;
+          person.add(body);
+        }
+        models[index] = model;
+        standing[index] = upright ?? null;
+      })
+      .finally(() => pending.delete(index));
+    pending.set(index, loading);
+    return loading;
+  }
+
+  function mountSeat() {
+    const seat = stool();
+    if (!seat) return;
+    seat.position.set(0, 0, -0.19);
+    person.add(seat);
+  }
+
+  return { models, standing, load, mountSeat };
 }
 export type CustomerCast = ReturnType<typeof customerCast>;
 
