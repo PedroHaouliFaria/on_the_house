@@ -499,6 +499,7 @@ export async function createGameIntro(opts: {
       hooks.startPiano();
     }],
     [18.8, () => say('dono_vaga', OWNER, 'Veio pela vaga?', ownerHead, 5)],
+    [21.2, () => subs.show('Você', 'Sim', 1.6)],
     [22.6, fx('thunder', null, 0.3, 0.85)],
     [24.1, () => say('dono_otimo', OWNER, 'Ótimo. A gente já começa. Só assina aqui.', ownerHead)],
     [25.3, fx('paper', null, 0.9)],

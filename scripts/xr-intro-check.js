@@ -36,6 +36,13 @@ try {
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      if (text === 'Sim' && window.__intro?.playing) window.__yesAt = window.__intro.t;
+      return fillText.call(this, text, ...args);
+    };
+  });
   await page.goto(url + '/?xr-emulate&comintro&semui&quest');
   await page.waitForFunction(() => !document.querySelector('#enter-vr').disabled && window.__intro, {}, { timeout: 180000 });
   await page.click('#enter-vr');
@@ -74,8 +81,10 @@ try {
     phase: window.__barman.game.state.phase,
     rotation: window.__intro.root.rotation.y,
     hands: window.__barman.station.debugHands().length,
+    yesAt: window.__yesAt,
   }));
   assert.deepEqual(errors, [], 'erros na página: ' + errors.join(' | '));
+  assert.ok(after.yesAt >= 21.2 && after.yesAt < 22, 'a resposta Sim deve aparecer automaticamente');
   assert.equal(after.phase, 'playing', 'o turno deveria ter começado no fim da introdução');
   assert.equal(after.rotation, 0, 'o bar deveria voltar sem giro (o posto do jogo)');
 

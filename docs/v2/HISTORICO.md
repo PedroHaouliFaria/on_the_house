@@ -257,3 +257,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **09/12/2026:** "volte para a animação de como era antes no vr. agora esta dando tontura, pois a camera se move com o usurário parado"
 → Restaurada a abertura original do Quest. O headset controla o olhar e a posição muda apenas nas transições de olhos fechados.
+
+**09/12/2026:** "na parte que o dono do bar pergunta se ele veio pela vaga, adicione uma caixa de texto falando Sim"
+→ A resposta do jogador aparece automaticamente como texto depois da pergunta do Proprietário.
