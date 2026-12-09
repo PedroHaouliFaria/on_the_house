@@ -68,11 +68,13 @@ try {
   const log = await page.evaluate(() => ((window.__stop = true), window.__log));
   const after = await page.evaluate(() => ({
     phase: window.__barman.game.state.phase,
+    time: window.__intro.t,
     rotation: window.__intro.root.rotation.y,
     hands: window.__barman.station.debugHands().length,
   }));
   assert.deepEqual(errors, [], 'erros na página: ' + errors.join(' | '));
   assert.equal(after.phase, 'playing', 'o turno deveria ter começado no fim da introdução');
+  assert.ok(after.time >= 79.4, 'a introdução deve mostrar a entrada do Executivo até o fim');
   assert.equal(after.rotation, 0, 'o bar deveria voltar sem giro (o posto do jogo)');
 
   const scene = log.filter((e) => !e.done).slice(4);

@@ -248,3 +248,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **08/12/2026:** "testei sim, mas está MUITO travado, deve ser porque está pesado. tente arrumar isso, sem impactar no visual"
 → No computador, os 4 mapas de sombra eram redesenhados em todo quadro (cerca de 1.540 de 2.000 desenhos). Agora é um mapa por quadro, em rodízio, com as mesmas luzes e sombras. A multidão da rua teve as peças juntadas por material também no computador. A fluidez ainda precisa ser confirmada por quem joga.
+
+**09/12/2026:** "no vr, deve ser a animação igual ao no notebook, sem o usuário interagir"
+→ No Quest, a abertura usa os mesmos alvos de câmera e a mesma duração da versão de notebook. O enquadramento é automático, a pose do headset continua rastreada e os controles são liberados depois da entrada do primeiro cliente.
