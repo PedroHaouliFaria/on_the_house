@@ -69,6 +69,12 @@ const BLINKS: [number, number, number, number][] = [
   [47.0, 47.6, T.behind + 0.1, T.behind + 0.8],
   [71.4, 71.65, 72.0, 72.5],
 ];
+const XR_FADES: [number, number, number, number][] = [
+  [-1, -1, 0, 0.22],
+  ...[T.door, T.contract, T.behind, T.fill].map(
+    (at): [number, number, number, number] => [at - 0.25, at - 0.08, at + 0.04, at + 0.26],
+  ),
+];
 const OWNER = 'Proprietário';
 
 type Look = THREE.Vector3 | (() => THREE.Vector3);
@@ -326,7 +332,7 @@ export async function createGameIntro(opts: {
   }
   function lidOpen(t: number) {
     let open = 1;
-    for (const [a, b, c, d] of BLINKS) {
+    for (const [a, b, c, d] of (xr ? XR_FADES : BLINKS)) {
       const closed = t < a || t > d ? 0 : t < b ? smooth(a, b, t) : t < c ? 1 : 1 - smooth(c, d, t);
       open = Math.min(open, 1 - closed);
     }
@@ -547,7 +553,7 @@ export async function createGameIntro(opts: {
     }],
     [T.startTurn, () => {
       hooks.pausePiano(false);
-      hooks.setCutscene(false); // a porta e a fala do cliente voltam a ser do jogo
+      bar.door.auto = true; // abre para o cliente antes de devolver os controles
       opts.onStartTurn();
     }],
   ];
@@ -560,7 +566,7 @@ export async function createGameIntro(opts: {
     done = true;
     playing = false;
     lids.object.removeFromParent();
-    lids.setSpread(1);
+
     if (snap) {
       for (const o of snap.items) o.visible = true;
       snap.door.removeFromParent();
@@ -586,6 +592,7 @@ export async function createGameIntro(opts: {
     if (addedCamera) camera.removeFromParent();
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
+    hooks.setCutscene(false);
     opts.onDone();
   }
 
@@ -714,8 +721,8 @@ export async function createGameIntro(opts: {
       shotNow = null;
       camera.add(lids.object);
       if (xr) {
-        // a pálpebra cobre o campo de visão inteiro do óculos; a legenda flutua no mundo
-        lids.setSpread(2.8);
+        lids.setFullScreen(true);
+        // A legenda flutua no mundo.
         subsHolder.add(subs.object);
         scene.add(subsHolder);
       } else camera.add(subs.object);
@@ -780,7 +787,6 @@ export async function createGameIntro(opts: {
         hooks.startPiano();
         hooks.startRoom();
         hooks.pausePiano(false);
-        hooks.setCutscene(false);
         opts.onStartTurn();
       }
       if (!xr) {

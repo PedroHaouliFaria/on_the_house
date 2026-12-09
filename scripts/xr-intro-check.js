@@ -45,6 +45,20 @@ try {
   });
   await page.goto(url + '/?xr-emulate&comintro&semui&quest');
   await page.waitForFunction(() => !document.querySelector('#enter-vr').disabled && window.__intro, {}, { timeout: 180000 });
+  await page.evaluate(() => {
+    const intro = window.__intro;
+    const r = intro.renderer;
+    const render = r.render.bind(r);
+    window.__xrStartViews = [];
+    r.render = (scene, camera) => {
+      if (r.xr.isPresenting && !intro.playing && !intro.done) {
+        if (scene.name === 'introBackdrop') window.__xrStartViews.push('oculto');
+        if (scene === intro.root.parent && intro.root.visible && r.getRenderTarget()?.width !== 4)
+          window.__xrStartViews.push('bar');
+      }
+      render(scene, camera);
+    };
+  });
   await page.click('#enter-vr');
   await page.waitForFunction(() => Boolean(window.__barman.xr.getState().session), {}, { timeout: 20000 });
   await page.waitForFunction(() => window.__intro.playing, {}, { timeout: 60000 });
@@ -67,6 +81,7 @@ try {
       const intro = window.__intro;
       log.push({
         t: intro.t, dt: now - last, calls: drawn.calls, programs: r.info.programs.length, done: intro.done,
+        handsVisible: window.__barman.station.debugHands().some((hand) => hand.visible),
         barPose: [...intro.root.position.toArray(), ...intro.root.quaternion.toArray()],
       });
       last = now;
@@ -80,11 +95,15 @@ try {
   const after = await page.evaluate(() => ({
     phase: window.__barman.game.state.phase,
     rotation: window.__intro.root.rotation.y,
-    hands: window.__barman.station.debugHands().length,
+    handsVisible: window.__barman.station.debugHands().some((hand) => hand.visible),
+    startViews: [...new Set(window.__xrStartViews)],
     yesAt: window.__yesAt,
   }));
   assert.deepEqual(errors, [], 'erros na página: ' + errors.join(' | '));
   assert.ok(after.yesAt >= 21.2 && after.yesAt < 22, 'a resposta Sim deve aparecer automaticamente');
+  assert.deepEqual(after.startViews, ['oculto'], 'o bar não deve piscar antes da introdução');
+  assert.equal(after.handsVisible, true, 'as mãos devem voltar depois da introdução');
+  assert.ok(log.filter((e) => !e.done).every((e) => !e.handsVisible), 'mãos ocultas durante toda a introdução');
   assert.equal(after.phase, 'playing', 'o turno deveria ter começado no fim da introdução');
   assert.equal(after.rotation, 0, 'o bar deveria voltar sem giro (o posto do jogo)');
 

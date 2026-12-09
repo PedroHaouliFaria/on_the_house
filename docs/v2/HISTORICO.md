@@ -260,3 +260,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **09/12/2026:** "na parte que o dono do bar pergunta se ele veio pela vaga, adicione uma caixa de texto falando Sim"
 → A resposta do jogador aparece automaticamente como texto depois da pergunta do Proprietário.
+
+**09/12/2026:** "na parte da cutscene, tire as mãos do player. alem disso, ta tendo um bug que ele aparece no bar antes do começo da cutscene. e ao iniciar cada uma das cenas da cutscene, o player aparece com uma coisa preta na visão que sai rapidinho, mas nao deixa de incomodar"
+→ As mãos ficam ocultas até o fim. O bar fica encoberto enquanto a abertura é preparada e as piscadas no Quest passam a usar um fade uniforme e curto, sem a forma de pálpebras no campo de visão.

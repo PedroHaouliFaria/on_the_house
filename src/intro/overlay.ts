@@ -10,13 +10,22 @@ export function createEyelids() {
     transparent: true,
     depthTest: false,
     depthWrite: false,
-    uniforms: { open: { value: 0 }, spread: { value: 1 } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    uniforms: { open: { value: 0 }, fullScreen: { value: false } },
+    vertexShader: `
+      varying vec2 vUv; uniform bool fullScreen;
+      void main() {
+        vUv = uv;
+        gl_Position = fullScreen ? vec4(position.xy * 2.0, 0.0, 1.0)
+          : projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
     fragmentShader: `
-      varying vec2 vUv; uniform float open; uniform float spread;
+      varying vec2 vUv; uniform float open; uniform bool fullScreen;
       void main(){
-        // spread > 1: a parte que o olho vê ocupa o meio do plano (VR); fora dela é sempre escuro
-        vec2 p = (vUv * 2.0 - 1.0) * spread;
+        if (fullScreen) {
+          gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - open);
+          return;
+        }
+        vec2 p = vUv * 2.0 - 1.0;
         // a pálpebra é curva: abre mais no meio que nos cantos
         float lid = open * 1.25 * (1.0 - 0.35 * p.x * p.x);
         float d = abs(p.y) - lid;
@@ -47,9 +56,9 @@ export function createEyelids() {
     get open() {
       return open;
     },
-    /** No VR o campo de visão (~100°) vê só o meio do plano: a pálpebra se espalha nele. */
-    setSpread(k: number) {
-      mat.uniforms.spread.value = k;
+    /** Fade uniforme para os dois olhos, sem geometria aparente na frente do rosto. */
+    setFullScreen(enabled: boolean) {
+      mat.uniforms.fullScreen.value = enabled;
     },
     update(dt: number) {
       if (open !== target) {

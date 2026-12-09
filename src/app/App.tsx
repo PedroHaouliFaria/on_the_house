@@ -8,7 +8,7 @@ import { QUEST } from './device';
 import { createXRPost } from './xr-post';
 import * as THREE from 'three';
 import { mountStation, type Station, type StationCallbacks } from '../scene/station';
-import { introFrame, registerIntroContext } from '../intro/intro-controller';
+import { introFrame, isWaitingForVRIntro, registerIntroContext } from '../intro/intro-controller';
 
 // Usamos a sessão WebXR do @react-three/xr, mas desenhamos mãos e lemos os
 // controles por conta própria (porta das interações do protótipo).
@@ -88,6 +88,10 @@ function StationMount({ game, callbacks, onReady }: Props) {
  * - VR: a mesma receita refeita olho por olho (src/app/xr-post.ts);
  * - ?leve (ensaios sem GPU): só ACES, sem pós-processamento.
  */
+const introBackdrop = new THREE.Scene();
+introBackdrop.name = 'introBackdrop';
+introBackdrop.background = new THREE.Color(0x000000);
+
 function Atmosphere() {
   const { gl, scene, camera } = useThree();
   const inXR = useXR((s) => Boolean(s.session));
@@ -109,7 +113,8 @@ function Atmosphere() {
   }, [gl]);
   // Com prioridade 1 o R3F deixa de desenhar sozinho: quem desenha é o pós-processamento.
   useFrame(() => {
-    if (light) gl.render(scene, camera);
+    if (gl.xr.isPresenting && isWaitingForVRIntro()) gl.render(introBackdrop, camera);
+    else if (light) gl.render(scene, camera);
     else if (inXR) xrPost.current?.render(scene, camera);
   }, 1);
   if (inXR || light) return null;
