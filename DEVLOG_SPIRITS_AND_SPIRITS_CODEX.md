@@ -19,7 +19,7 @@ Este documento é a especificação de referência do projeto. Leia integralment
 | Perspectiva | Primeira pessoa, jogador fixo atrás do balcão |
 | Público | Jovens adultos e adultos interessados em experiências VR de terror |
 | Sessão | Single-player, linear, aproximadamente 20–30 minutos (meta a validar) |
-| Conteúdo | 15 clientes, 4 atos, 1 epílogo e 1 cutscene final |
+| Conteúdo | 16 clientes, 4 atos, 1 epílogo e 1 cutscene final |
 | Estética | Low-poly estilizado, atmosfera retrô de terror |
 | Tecnologias | HTML, CSS, JavaScript, A-Frame, WebXR, Web Audio API |
 
@@ -27,9 +27,9 @@ Este documento é a especificação de referência do projeto. Leia integralment
 
 O protagonista assume um turno noturno em um bar aparentemente comum. A remuneração é atraente; o estabelecimento espera que todos os clientes sejam atendidos. Um manual de receitas e instruções de trabalho orienta o jogador. No início, clientes humanos pedem drinks convencionais. O primeiro pedido absurdo parece apenas excentricidade. Depois de alguns atendimentos normais, os pedidos voltam a ficar estranhos e passam a exigir ingredientes provenientes do ambiente e do corpo virtual do protagonista.
 
-As consequências sensoriais persistem, mesmo quando um cliente comum retorna. O bar se deteriora gradualmente: iluminação, música, relógio e comportamento dos clientes deixam de ser naturais. O último cliente é o Proprietário. Após servi-lo, o estabelecimento fecha e apresenta um contrato de encerramento. O jogador assina com sangue fictício; o contrato pega fogo e desaparece. O protagonista morre. Uma cutscene separada encerra o jogo. A origem do bar não é explicada completamente.
+As consequências sensoriais persistem, mesmo quando um cliente comum retorna. O bar se deteriora gradualmente: iluminação, música, relógio e comportamento dos clientes deixam de ser naturais. O último cliente é o Proprietário. Ao entregar o próprio coração no último drink, o protagonista morre e o bar fecha. Uma cutscene separada encerra o jogo. A origem do bar não é explicada completamente.
 
-**Regras de direção:** começar genuinamente normal; evitar revelar terror na interface inicial; priorizar contraste e estranheza em vez de jumpscares; não usar memória, sombra ou sanidade como ingredientes; não incluir o coração como pedido final; manter o jogador fixo durante todo o gameplay.
+**Regras de direção:** começar genuinamente normal; evitar revelar terror na interface inicial; priorizar contraste e estranheza em vez de jumpscares; não usar memória, sombra ou sanidade como ingredientes; manter o jogador fixo durante todo o gameplay.
 
 ## 4. Progressão e curva de estranheza
 
@@ -40,10 +40,10 @@ Horários fictícios, avançados por atendimento concluído, não por tempo real
 | I — Normalidade | 1–4 | 22h–23h | Tutorial integrado, ambiente acolhedor |
 | II — Primeira anomalia | 5–8 | 23h–00h | Primeiro pico, dois pedidos normais, novo pico |
 | III — Algo está errado | 9–12 | 00h–01h | Sacrifícios fictícios, pausa normal sem recuperação ambiental |
-| IV — Degradação | 13–15 | 01h–02h | Escalada contínua, entidades sobrenaturais |
-| Epílogo | — | 02h | Contrato, morte e cutscene |
+| IV — Degradação | 13–16 | 01h–02h | Escalada contínua, entidades sobrenaturais |
+| Epílogo | — | 02h | Morte e cutscene |
 
-Curva por atendimento: 0, 0, 0, 0, 2, 0, 0, 3, 5, 5, 3, 7, 8, 9, 9.5; epílogo 10. São sete pedidos normais, três ambientais e cinco corporais. O cliente 11 pede uma bebida normal, mas a tensão do ambiente permanece elevada.
+Curva por atendimento: 0, 0, 0, 0, 2, 0, 0, 3, 5, 5, 3, 7, 8, 9, 9, 9.5; epílogo 10. São sete pedidos normais, três ambientais e seis corporais. O cliente 11 pede uma bebida normal, mas a tensão do ambiente permanece elevada.
 
 ## 5. Cardápio, clientes e interações
 
@@ -59,13 +59,14 @@ Receitas simplificadas para o jogo, não padrões profissionais. Uma unidade vir
 | 6 | Universitário | Mojito | Rum, hortelã, limão, açúcar, água com gás, gelo | Macerar e montar | Retorno à normalidade |
 | 7 | Detetive | Dry Martini | Gin, vermute seco, gelo | Mexer | Diálogo sugestivo |
 | 8 | Homem Encharcado | Moscow Mule com gosma | Vodka, ginger beer, suco de limão, gelo, gosma de lesma | Montar | Lesma no balcão |
-| 9 | Dama Pálida | Bloody Mary com sangue | Vodka, suco de tomate, suco de limão, gelo, sangue fictício | Montar | Primeiro efeito corporal |
+| 9 | Dama Pálida | Bloody Mary com sangue | Vodka, suco de tomate, suco de limão e gelo | Montar | A cliente substitui o tomate por sangue fictício após saber que o suco acabou. Primeiro efeito corporal |
 | 10 | Homem Alongado | Martini com aranha | Gin, vermute seco, gelo, aranha | Mexer | Aranha desce do teto |
 | 11 | Desavisada | Gin-tônica | Gin, água tônica, limão, gelo | Montar | Pedido normal em ambiente perturbado |
 | 12 | Cego | Dry Martini com olho | Gin, vermute seco, gelo, olho fictício | Mexer | Obstrução visual parcial |
 | 13 | Sem-Rosto | Old Fashioned com orelha | Whisky, açúcar, Angostura, gelo, orelha fictícia | Mexer | Atenuação de áudio lateral |
-| 14 | Sorridente | Daiquiri com dentes | Rum, suco de limão, xarope de açúcar, gelo, dentes fictícios | Agitar | Vocalizações alteradas |
-| 15 | Proprietário | Black Russian com dedo | Vodka, licor de café, gelo, dedo fictício | Montar | Alteração visual da mão virtual |
+| 14 | Colecionador | Black Russian com mão inteira | Vodka, licor de café, gelo, mão inteira | Montar | Perda de uma mão virtual |
+| 15 | Sorridente | Daiquiri com dentes | Rum, suco de limão, xarope de açúcar, gelo, dentes fictícios | Agitar | Vocalizações alteradas |
+| 16 | Proprietário | Última Batida com coração | Rum, licor de café, gelo, coração do protagonista | Montar | Morte após a entrega |
 
 ### 5.1 Personagens e falas de pedido
 
@@ -79,13 +80,13 @@ Receitas simplificadas para o jogo, não padrões profissionais. Uma unidade vir
 | Universitário | Moletom, descontraído | E aí, chefe! Consegue fazer um Mojito? |
 | Detetive | Sobretudo, observadora | Um Dry Martini. Você começou a trabalhar aqui recentemente? |
 | Homem Encharcado | Capa de chuva, roupas úmidas | Um Moscow Mule. Com aquela gosma... Não seja econômico. |
-| Dama Pálida | Elegante, imóvel, pele muito pálida | Um Bloody Mary. Mas gostaria que o sangue fosse seu. |
+| Dama Pálida | Elegante, imóvel, pele muito pálida | “Um Bloody Mary, por favor.” O jogador responde “Estamos sem suco de tomate.” Ela pede “Então use sangue no lugar do suco de tomate.” |
 | Homem Alongado | Alto, braços desproporcionais | Um Martini. Há algo no teto que gostaria que acrescentasse. |
 | Desavisada | Mulher comum, tranquila, ignora o cenário | Nossa, que lugar agradável! Uma Gin-tônica, por favor. |
 | Cego | Venda, acompanha movimentos sem enxergar | Você enxerga coisas demais neste lugar. Um Dry Martini. Com um de seus olhos. |
 | Sem-Rosto | Humanoide sem feições, voz inquietante | Há muito barulho aqui. Um Old Fashioned. Com uma de suas orelhas. |
 | Sorridente | Sorriso exagerado, risadas involuntárias | Que belo sorriso você tem. Gostaria de levar uma lembrança. Um Daiquiri, por favor. |
-| Proprietário | Traje preto, rosto encoberto, voz autoritária | Você tem sido um excelente funcionário. Prepare-me um Black Russian com um de seus dedos. Depois disso, encerraremos seu expediente. |
+| Proprietário | Traje preto, rosto encoberto, voz autoritária | Você tem sido um excelente funcionário. Prepare-me a Última Batida com o seu coração. Depois disso, encerraremos seu expediente. |
 
 Falas adicionais: chegada, pedido, reação a erro, aprovação e saída. Usar legendas para todas as informações essenciais. Áudio gravado é opcional no MVP. Reutilizar até seis modelos-base com variantes de roupa, materiais, acessórios e proporções. Um cliente ativo por vez; entrada/saída por animação simples ou transição de visibilidade.
 
@@ -145,22 +146,7 @@ Estética low-poly com materiais simples, texturas pequenas, personagens estiliz
 
 ## 8. Epílogo e cutscene
 
-Sequência determinística iniciada após o 15º pedido aprovado:
-
-1. Último cliente sai ou desaparece.
-2. Porta fecha e placa muda para FECHADO.
-3. Música cessa; luz focal ilumina o balcão.
-4. Contrato e pena sobrenatural aparecem.
-5. Jogador assina com tinta de sangue fictício (traçado simples no papel, com alternativa acessível de confirmação).
-6. Contrato entra em combustão espontânea por efeito de partículas/emissividade e desaparece.
-7. Batimentos desaceleram até parar.
-8. Visão escurece mantendo as limitações anteriores.
-9. Protagonista cai morto, representado por fade e áudio, sem queda brusca da câmera VR.
-10. **Cutscene final separada**, seguida de créditos/tela de encerramento.
-
-Texto sugerido do contrato:
-
-> Declaro que cumpri integralmente minhas obrigações durante o expediente, atendendo a todos os pedidos apresentados. Reconheço que todos os ingredientes utilizados foram entregues voluntariamente e que nenhuma restituição será concedida. Concordo que, ao término deste turno, quaisquer partes restantes de minha existência serão transferidas ao estabelecimento. A assinatura deste documento encerra definitivamente minhas obrigações, bem como minha existência.
+O Proprietário recebe o 16º drink com o coração. O protagonista morre após a entrega. O turno termina e começa a cutscene final.
 
 A cutscene ainda não tem conteúdo definido pela equipe. Implementar um placeholder substituível: fade para uma visão fixa externa do bar vazio ou placa FECHADO, seguido de créditos. Não acrescentar um novo protagonista ou explicar a origem do bar sem aprovação. Permitir pular a cutscene após seu início. Frase opcional: “Obrigado por servir até a última gota.”
 
@@ -245,10 +231,10 @@ Pausa é estado ortogonal. Somente o controlador de sessão avança clientes; im
 | Bebidas sem álcool (5) | Cola, ginger beer, suco de tomate, água tônica, água com gás |
 | Básicos (6) | Limão, suco de limão, açúcar, xarope de açúcar, hortelã, gelo |
 | Ambientais (3) | Barata, gosma de lesma, aranha; modelo adicional da lesma |
-| Corporais fictícios (5) | Sangue, olho, orelha, dentes, dedo |
+| Corporais fictícios (6) | Sangue, olho, orelha, mão inteira, dentes, coração |
 | Utensílios | Copos rocks/highball/coupe, caneca, coqueteleira, colher, macerador, pia, bandeja |
 | Cenário | Balcão, prateleiras, porta, placa, relógio, luminárias, manual, contrato, pena |
-| NPCs | Seis modelos-base com variantes para quinze clientes |
+| NPCs | Seis modelos-base com variantes para dezesseis clientes |
 
 Total de 31 tipos lógicos de ingredientes; modelos podem ser compartilhados. Priorizar glTF/GLB, materiais simples e texturas compactas. Marcas de bebidas podem ser substituídas por rótulos fictícios. Fontes candidatas (licenças individuais devem ser verificadas): Kenney, Poly Pizza, Quaternius, Freesound e OpenGameArt. Nenhum asset externo foi selecionado ou validado neste documento.
 
@@ -256,7 +242,7 @@ Total de 31 tipos lógicos de ingredientes; modelos podem ser compartilhados. Pr
 
 Meta: experiência estável no Quest 3, preferencialmente 72 FPS ou mais conforme modo suportado; medir no hardware, não prometer resultado. Limitar luzes dinâmicas e sombras, draw calls, transparência, partículas e modelos ativos. Usar iluminação pré-calculada quando possível, reuso de materiais e pooling de entidades. Evitar alocação a cada frame e loops custosos de colisão.
 
-Testes unitários: validação de cada receita, extras/ausentes, técnica, duplicação de ingredientes, ordem de clientes, efeitos idempotentes e reset. Testes de integração: fluxo dos 15 pedidos, erro e descarte, evento ambiental perdido, pausa, troca de ato, epílogo exatamente uma vez, créditos e reinício. Testes manuais desktop e Quest: entrada/saída XR, controles de ambas as mãos, alcance sentado/em pé, legibilidade, conforto, áudio estéreo, desempenho, perda de foco e recuperação. Testar em HTTPS no dispositivo real. Relatar resultados com ambiente, data, comportamento observado e pendências.
+Testes unitários: validação de cada receita, extras/ausentes, técnica, duplicação de ingredientes, ordem de clientes, efeitos idempotentes e reset. Testes de integração: fluxo dos 16 pedidos, erro e descarte, evento ambiental perdido, pausa, troca de ato, epílogo exatamente uma vez, créditos e reinício. Testes manuais desktop e Quest: entrada/saída XR, controles de ambas as mãos, alcance sentado/em pé, legibilidade, conforto, áudio estéreo, desempenho, perda de foco e recuperação. Testar em HTTPS no dispositivo real. Relatar resultados com ambiente, data, comportamento observado e pendências.
 
 ## 13. Cronograma de cinco semanas
 
@@ -264,18 +250,18 @@ Testes unitários: validação de cada receita, extras/ausentes, técnica, dupli
 |---|---|---|
 | 1 | Scaffold, cena, estação fixa, controles desktop/VR, grab e reset | Pegar/soltar objetos e acessar a estação no headset |
 | 2 | Inventário, despejo, sólidos, mistura, manual e validação | Quatro primeiros clientes jogáveis sem bloqueio |
-| 3 | Sistema de NPCs e diálogos, 15 receitas, eventos ambientais | Todos os pedidos percorríveis com placeholders |
+| 3 | Sistema de NPCs e diálogos, 16 receitas, eventos ambientais | Todos os pedidos percorríveis com placeholders |
 | 4 | Efeitos corporais, ambiente progressivo, contrato e cutscene | Fluxo completo do menu aos créditos |
 | 5 | Arte, áudio, otimização, acessibilidade, testes e documentação | Build estático funcional, bugs críticos corrigidos e teste de headset registrado |
 
-Divisão sugerida para dupla: pessoa A — sistemas, interações e validação; pessoa B — cenário, personagens, narrativa e áudio; ambas integram e testam. Prioridade P0: loop, 15 clientes, três eventos ambientais, cinco efeitos, final, modo VR e desktop. P1: modelos finais, áudio de voz, iluminação e animações. P2: reflexos complexos, física avançada, variações de diálogo e extras. Cortar P2 antes de reduzir o fluxo principal.
+Divisão sugerida para dupla: pessoa A — sistemas, interações e validação; pessoa B — cenário, personagens, narrativa e áudio; ambas integram e testam. Prioridade P0: loop, 16 clientes, três eventos ambientais, cinco efeitos, final, modo VR e desktop. P1: modelos finais, áudio de voz, iluminação e animações. P2: reflexos complexos, física avançada, variações de diálogo e extras. Cortar P2 antes de reduzir o fluxo principal.
 
 ## 14. Definição de pronto
 
 - [ ] Projeto instala e executa com comandos documentados.
 - [ ] Build estático inicia em desktop e abre sessão WebXR em ambiente HTTPS compatível.
 - [ ] Jogador não possui locomoção artificial e todos os itens essenciais são alcançáveis.
-- [ ] Os 15 clientes aparecem na ordem definida e cada receita pode ser concluída.
+- [ ] Os 16 clientes aparecem na ordem definida e cada receita pode ser concluída.
 - [ ] Pedidos errados são recuperáveis sem reiniciar a sessão.
 - [ ] Os três eventos ambientais funcionam e possuem recuperação.
 - [ ] Cinco efeitos corporais fictícios persistem e não bloqueiam gameplay.
