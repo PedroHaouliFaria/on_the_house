@@ -340,3 +340,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "quando colocamos a url tipo pedido=8 era pra ir direto pro cliente entrando, sem nada da cutscene. o sangue que entrou nao apareceu no copo, deve mostrar o vermelho enchendo o volume. As aranhas do lado nao ta dando pra pegar, apenas 1, faca com que todas sejam pegaveis e elas tao se mexendo muito muito freneticas, melhore isso. E nao ficou legal o jeito que apareceram os olhos na camera, essas bolas brancas, eles nao devem aparecer. ao arrancar o olho, nao da para ver nada na transmissao (anexo). ao arrancar a orelha, o olho e os dentes, eles nao devem aparecer na mesa e sim cair no chao com sangue caindo uma vez e deve dar pra gente pegar, entao se nao alcancar fazer vir ate a mao. Alem disso o olho e a orelha ao colocar no copo nao estao aparecendo, eles devem aparecer no copo."
 → Tudo em [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md) (seção "Estranhezas").
+
+**Felipe (11/12/2026):** "volte para como estava a visao antes, aquilo de nao conseguir ver por um olho, tava bem melhor antes. o unico problema de antes era na transmissao, que tudo bem manter o problema se for o unico jeito"
+→ Desfeito: o olho perdido volta a apagar de vez. A transmissão espelha um olho do óculos, então fica escura se for esse.

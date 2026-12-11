@@ -79,6 +79,6 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 - Sangue é líquido no copo: enche o volume e tinge a mistura de vermelho-escuro (pesa 20× na cor). [imagens/copo_sangue_v1.jpg](imagens/copo_sangue_v1.jpg)
 - Aranhas: qualquer aranha de fio pode ser pega (a mão a 30 cm de uma delas e a do pedido passa a ser ela); andam devagar, com pausas, e os fios quase não balançam (`spider-swarm.ts`, `environment.ts`).
 - As bolas brancas eram os marcadores de onde encostar a pinça e o alicate; no olho e nos dentes o ponto existe, mas não aparece (`body.ts`).
-- Olho perdido: no lugar do preto total, um véu vermelho-escuro que pulsa, fechado nas bordas e translúcido no centro: a transmissão (que mostra um olho) continua vendo o bar (`body-effects.ts`).
+- Olho perdido: tentei um véu translúcido para a transmissão ver o bar, mas o Felipe preferiu como era ("volte para como estava a visao antes [...] tava bem melhor antes"): o olho perdido apaga de vez; se a transmissão espelhar esse olho, ela fica escura.
 - Olho, orelha e dentes arrancados caem da ponta do utensílio até o chão atrás do balcão, com gotas de sangue caindo junto e uma poça (2 mm acima do chão). Ao descer a mão na direção da parte, ela sobe até a mão livre e fica nela (`station.ts`, `pickInto` em `controls.ts`). A poça some com o próximo cliente.
 - Olho, orelha, dentes, mão e coração aparecem dentro do copo, boiando, do tamanho que cabe (o olho com a pupila para cima). [imagens/copo_olho_v1.jpg](imagens/copo_olho_v1.jpg)
