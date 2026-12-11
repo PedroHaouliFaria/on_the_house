@@ -121,7 +121,7 @@ try {
     await page.mouse.move(720, 470);
     await page.keyboard.press('KeyE');
     await page.waitForTimeout(120);
-    await expect(/agitada/);
+    await expect(/Batido/);
     await clickEmpty();
     await clickItem('lid', 'shaker');
     await expect(/aberta|em mãos/);
