@@ -135,6 +135,8 @@ export function buildEvents({
       obj.rotation.x = Math.PI / 2;
       obj.rotation.z = Math.atan2(-0.46 * Math.cos(phase), 0.07 * Math.cos(2 * phase));
     } else if (id === 'spider') {
+      // uma das aranhas do bando (spider-swarm.ts) virou a do pedido: a mão chegou perto dela
+      if (api.spiderAt) obj.position.copy(api.spiderAt);
       const ceiling = 3.38;
       thread.position.set(obj.position.x, (obj.position.y + ceiling) / 2, obj.position.z);
       thread.scale.y = ceiling - obj.position.y;
@@ -143,8 +145,9 @@ export function buildEvents({
       updateTrail(actor.elapsed, pose, actor.collectedAt);
     }
   }
-  for (const [id, actor] of actors) draw(id, actor);
   const api = {
+    /** Posição (estação) de uma aranha do bando que a mão alcançou: a do pedido vai para lá. */
+    spiderAt: null as THREE.Vector3 | null,
     /** corpo da lesma (o rastro fica fora) e os alvos de cada bicho, para a arte trocar a malha */
     slugBody: slug,
     actors: Object.fromEntries([...actors].map(([id, a]) => [id, a.object])) as Record<EventId, THREE.Object3D>,
@@ -180,6 +183,9 @@ export function buildEvents({
     activity() {
       idle = 0;
     },
+    redraw() {
+      for (const [id, actor] of actors) draw(id, actor);
+    },
     collect(id: string) {
       const actor = actors.get(id as EventId);
       if (!actor) return;
@@ -194,5 +200,6 @@ export function buildEvents({
       }
     },
   };
+  api.redraw();
   return api;
 }

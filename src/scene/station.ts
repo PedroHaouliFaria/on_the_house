@@ -122,6 +122,28 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const STRANGE_ORDER = (o: (typeof ORDERS)[number]) =>
     Boolean(o.event) || Object.keys(o.ingredients).some((id) => (INGREDIENTS as Record<string, { body?: boolean; special?: boolean }>)[id]?.special);
   const swarm = spiderSwarm(root, () => utensil?.('aranha') ?? null);
+  const swarmHands = [new THREE.Vector3(), new THREE.Vector3()];
+  const swarmSpot = new THREE.Vector3();
+  let swarmWasTaken = false;
+  /** Qualquer aranha de fio do bando pode ser pega: a do pedido vai para a que a mão alcançou. */
+  function updateSwarmGrab() {
+    const ev = session.state.event;
+    const spiderOrder = ev?.ingredient === 'spider';
+    if (spiderOrder && ev.status === 'collected' && swarmWasTaken) {
+      swarm.keepTaken();
+      swarmWasTaken = false;
+    }
+    const hands: THREE.Vector3[] = [];
+    if (spiderOrder && ev.status === 'available' && !cutscene) {
+      for (const [i, side] of (['left', 'right'] as const).entries()) {
+        const h = controls.handObject(side);
+        if (h) hands.push(root.worldToLocal(h.getWorldPosition(swarmHands[i])));
+      }
+    }
+    const at = swarm.nearest(hands, 0.3, swarmSpot);
+    events.spiderAt = at;
+    swarmWasTaken = Boolean(at);
+  }
   let musicHere = -1;
   let musicComplaint = '';
   let musicDone = 0;
@@ -469,7 +491,27 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   }
   const bodyRest = new THREE.Vector3(BODY_SPOT[0], BODY_SPOT[1] + 0.04, BODY_SPOT[2]);
   /** Parte recém-tirada caindo do corpo até o pires (posição na estação). */
-  let landing: { id: string; at: THREE.Vector3 } | null = null;
+  let landing: { id: string; at: THREE.Vector3; vel: THREE.Vector3; landed: boolean } | null = null;
+  // Felipe (11/12/2026): "ao arrancar a orelha, o olho e os dentes, eles nao devem aparecer na mesa
+  // e sim cair no chao com sangue caindo uma vez e deve dar pra gente pegar, entao se nao alcancar
+  // fazer vir ate a mao". A parte cai da ponta do utensílio até o chão atrás do balcão, com uma gota
+  // de sangue junto e uma poça; quando a mão desce na direção dela, ela sobe até a mão livre.
+  const FLOOR_Y = 0.03;
+  const blood = new THREE.MeshStandardMaterial({ color: '#5a0207', roughness: 0.25 });
+  const drops = [0, 1, 2].map(() => {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 6), blood);
+    d.scale.set(1, 1.7, 1);
+    d.visible = false;
+    d.raycast = () => {};
+    root.add(d);
+    return d;
+  });
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), blood);
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.visible = false;
+  puddle.raycast = () => {};
+  root.add(puddle);
+  const magnetHand = new THREE.Vector3();
   // A resposta da Dama Pálida: placa de latão sob a legenda dela (gatilho ou clique).
   const replyTarget = target('reply', 'Responder', [0.64, 1.47, -1.38]);
   rotate(replyTarget, '0 -20 0');
@@ -853,13 +895,48 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     else heart.position.copy(bodyRest);
     if (landing) {
       const source = bodySources.get(landing.id)!;
-      landing.at.lerp(bodyRest, 1 - Math.exp(-dt * 11));
-      source.position.copy(landing.at);
-      if (landing.at.distanceTo(bodyRest) < 0.01) {
-        source.position.copy(bodyRest);
-        landing = null;
+      const L = landing;
+      if (!L.landed) {
+        L.vel.y -= 9.8 * dt;
+        L.at.addScaledVector(L.vel, dt);
+        // cai atrás do balcão, no corredor do bartender (nunca dentro dos armários)
+        L.at.x = THREE.MathUtils.clamp(L.at.x, -0.6, 0.6);
+        L.at.z = THREE.MathUtils.clamp(L.at.z, -0.38, 0.25);
+        drops.forEach((d, i) => {
+          d.visible = true;
+          d.position.set(L.at.x + (i - 1) * 0.012, L.at.y + 0.05 + i * 0.06, L.at.z + 0.01 * i);
+        });
+        if (L.at.y <= FLOOR_Y) {
+          L.at.y = FLOOR_Y;
+          L.landed = true;
+          for (const d of drops) d.visible = false;
+          puddle.position.set(L.at.x, 0.002 + 0.002, L.at.z); // 2 mm acima do chão (sem z-fighting)
+          puddle.visible = true;
+          foley.play('squish', source, 0.8);
+        }
+      } else if (live && xr) {
+        // mão descendo na direção da parte: ela sobe até a mão (livre) que chegou mais perto
+        let best: Side | null = null,
+          bestD = 0.7;
+        for (const s of ['left', 'right'] as Side[]) {
+          const h = controls.handObject(s);
+          if (!h || controls.heldBy(s)) continue;
+          root.worldToLocal(h.getWorldPosition(magnetHand));
+          const across = Math.hypot(magnetHand.x - L.at.x, magnetHand.z - L.at.z);
+          if (magnetHand.y < 1.05 && across < bestD) {
+            best = s;
+            bestD = across;
+          }
+        }
+        if (best) {
+          root.worldToLocal(controls.handObject(best)!.getWorldPosition(magnetHand));
+          L.at.lerp(magnetHand, 1 - Math.exp(-dt * 5));
+          if (L.at.distanceTo(magnetHand) < 0.07 && controls.pickInto(best, 'event-' + L.id)) landing = null;
+        }
       }
+      source.position.copy(L.at);
     }
+    if (!landing) for (const d of drops) d.visible = false;
     const camera = xr ? gl.xr.getCamera() : ctx.camera();
     bodyFx.frame(dt, camera);
     recipeBook.frame(dt);
@@ -891,7 +968,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     const result = act({ type: 'extract', part, side: side === 'center' ? 'left' : side, tool, hand: toolHand });
     if (!result.ok) return;
     if (part === 'blood') controls.holdInHand(toolHand, 'blood', true);
-    else if (part !== 'heart') landing = { id: part, at: tip.clone() };
+    else if (part !== 'heart') landing = { id: part, at: tip.clone(), vel: new THREE.Vector3(0, 0.4, 0), landed: false };
   }
   function render(state: any) {
     showTips(state.tips);
@@ -900,6 +977,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     const changed = previousOrder !== state.orderIndex || previousPhase !== state.phase;
     const pausedChange = previousPause !== state.paused;
     const newSession = lastState && lastState !== state;
+    if (changed || newSession) puddle.visible = false; // a poça de sangue some com o próximo cliente
     if (changed || pausedChange || newSession) {
       controls.releaseAll();
       if (newSession) controls.restoreThrown();
@@ -967,7 +1045,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     // quantas doses de bebida o pedido atual leva (o copo enche por essa conta)
     const recipe = ORDERS[state.orderIndex]?.ingredients ?? {};
     const expected = Object.entries(recipe).reduce(
-      (n, [id, c]) => n + (INGREDIENTS[id as keyof typeof INGREDIENTS]?.kind === 'liquid' ? (c as number) : 0),
+      (n, [id, c]) => n + (INGREDIENTS[id as keyof typeof INGREDIENTS]?.kind === 'liquid' || id === 'blood' ? (c as number) : 0),
       0,
     );
     drinkView.update(state.glass, expected || 2);
@@ -1059,6 +1137,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       updateVoice();
       updateMusic();
       swarm.update(dt);
+      updateSwarmGrab();
       speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
       replyTarget.visible =
         !cutscene && st.phase === 'playing' && !st.paused && !st.replied && Boolean(customers?.isHere(st.orderIndex));

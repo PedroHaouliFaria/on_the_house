@@ -72,3 +72,13 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 ## Começar direto num cliente
 "e quero testar logo as estranhezas, coloque o primeiro cliente estranho na url me mostre aqui e mostre o mapa dos clientes"
 - `?pedido=N` na URL começa o turno no N-ésimo cliente (1 = Executivo, 5 = Cavalheiro com a barata). Vale também com a introdução (`createGame(startAt)` em `game.js`).
+
+## Estranhezas: URL direta, sangue, aranhas, olho, partes no chão
+"quando colocamos a url tipo pedido=8 era pra ir direto pro cliente entrando, sem nada da cutscene. o sangue que entrou nao apareceu no copo, deve mostrar o vermelho enchendo o volume. As aranhas do lado nao ta dando pra pegar, apenas 1, faca com que todas sejam pegaveis e elas tao se mexendo muito muito freneticas, melhore isso. E nao ficou legal o jeito que apareceram os olhos na camera, essas bolas brancas, eles nao devem aparecer. ao arrancar o olho, nao da para ver nada na transmissao. ao arrancar a orelha, o olho e os dentes, eles nao devem aparecer na mesa e sim cair no chao com sangue caindo uma vez e deve dar pra gente pegar, entao se nao alcancar fazer vir ate a mao. Alem disso o olho e a orelha ao colocar no copo nao estao aparecendo, eles devem aparecer no copo."
+- `?pedido=N` pula a introdução: ao entrar no óculos o turno já abre com o cliente N entrando (`INTRO_ENABLED` e `main.ts`).
+- Sangue é líquido no copo: enche o volume e tinge a mistura de vermelho-escuro (pesa 20× na cor). [imagens/copo_sangue_v1.jpg](imagens/copo_sangue_v1.jpg)
+- Aranhas: qualquer aranha de fio pode ser pega (a mão a 30 cm de uma delas e a do pedido passa a ser ela); andam devagar, com pausas, e os fios quase não balançam (`spider-swarm.ts`, `environment.ts`).
+- As bolas brancas eram os marcadores de onde encostar a pinça e o alicate; no olho e nos dentes o ponto existe, mas não aparece (`body.ts`).
+- Olho perdido: no lugar do preto total, um véu vermelho-escuro que pulsa, fechado nas bordas e translúcido no centro: a transmissão (que mostra um olho) continua vendo o bar (`body-effects.ts`).
+- Olho, orelha e dentes arrancados caem da ponta do utensílio até o chão atrás do balcão, com gotas de sangue caindo junto e uma poça (2 mm acima do chão). Ao descer a mão na direção da parte, ela sobe até a mão livre e fica nela (`station.ts`, `pickInto` em `controls.ts`). A poça some com o próximo cliente.
+- Olho, orelha, dentes, mão e coração aparecem dentro do copo, boiando, do tamanho que cabe (o olho com a pupila para cima). [imagens/copo_olho_v1.jpg](imagens/copo_olho_v1.jpg)

@@ -11,7 +11,10 @@ const q = new URLSearchParams(location.search);
  * ?semintro pula a introdução; os ensaios (?leve, simulador do Quest) também pulam.
  * ?xr-emulate&comintro: a introdução no Quest simulado (para testar a versão VR).
  */
-export const INTRO_ENABLED = !q.has('semintro') && !q.has('leve') && (!q.has('xr-emulate') || q.has('comintro'));
+// ?pedido=N também pula (Felipe, 11/12/2026: "quando colocamos a url tipo pedido=8 era pra ir direto
+// pro cliente entrando, sem nada da cutscene").
+export const INTRO_ENABLED =
+  !q.has('semintro') && !q.has('pedido') && !q.has('leve') && (!q.has('xr-emulate') || q.has('comintro'));
 /** ?intro=<s>: começa a introdução nesse segundo (para revisar um trecho) */
 const FROM = Number(q.get('intro') ?? 0) || 0;
 

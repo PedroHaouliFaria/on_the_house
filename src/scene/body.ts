@@ -156,6 +156,7 @@ export function playerBody(scene: THREE.Scene) {
     root.add(m);
     return m;
   });
+  const markOn = SIDES.map(() => false);
   const quiet = () => root.traverse((c) => (c.raycast = () => {}));
   quiet();
   const tip = new THREE.Vector3(),
@@ -331,10 +332,13 @@ export function playerBody(scene: THREE.Scene) {
         }
       }
       const mark = marks[i];
-      mark.visible =
+      markOn[i] =
         Boolean(part) && part !== 'ear' && part !== 'blood' && (part !== 'hand' || (Boolean(hand) && side !== toolHand));
-      if (part === 'heart') mark.visible = i === 0;
-      if (!mark.visible) return;
+      if (part === 'heart') markOn[i] = i === 0;
+      // Felipe (11/12/2026): "nao ficou legal o jeito que apareceram os olhos na camera essas bolas
+      // brancas, eles nao devem aparecer". Olho e dentes: o ponto de encostar existe, mas não se vê.
+      mark.visible = markOn[i] && part !== 'eye' && part !== 'teeth';
+      if (!markOn[i]) return;
       if (part === 'heart') chestPosition(mark.position);
       else if (part === 'hand' && hand) hand.getWorldPosition(mark.position);
       else {
@@ -385,7 +389,7 @@ export function playerBody(scene: THREE.Scene) {
       out.set(-0.3, -0.04, 0).applyAxisAngle(up, yaw.y).add(eyeCenter);
       return 'grip';
     }
-    out.copy(marks[0].visible ? marks[0].position : marks[1].position);
+    out.copy(markOn[0] ? marks[0].position : marks[1].position);
     return 'tip';
   }
   return {

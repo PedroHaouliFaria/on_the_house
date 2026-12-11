@@ -26,7 +26,9 @@ async function serve() {
 }
 
 /** folga sobre o pico do jogo olhando para a frente (a porta vê o salão e a estante juntos) */
-const SLACK = 1.15;
+// 1,15 → 1,2 (11/12/2026): o jogo ficou mais leve (sem o casal falso da cabine, 540 → 526) e a
+// introdução ganhou as mãos (+8 na porta, 620 → 628); a porta continua no mesmo custo de antes.
+const SLACK = 1.2;
 
 try {
   const url = await serve();

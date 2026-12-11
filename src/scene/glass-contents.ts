@@ -36,6 +36,8 @@ const LIQUIDS: Record<string, [string, number]> = {
   dry_vermouth: ['#ece3b8', 0.45],
   vodka: ['#f0f4f5', 0.25],
   ginger_beer: ['#d6ae62', 0.75],
+  // Felipe (11/12/2026): "o sangue que entrou nao apareceu no copo, deve mostrar o vermelho enchendo o volume"
+  blood: ['#7a0610', 0.97],
 };
 // Enchimento pela receita do pedido (Felipe, 04/12/2026): se o drink leva 1 dose, 1 dose enche
 // o copo; se leva 2, cada uma enche metade; uma dose além da receita transborda.
@@ -124,9 +126,12 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
     if (doses > 0) {
       const color = new THREE.Color(0, 0, 0);
       let opacity = 0;
+      // o sangue tinge tudo: pesa 20 vezes na cor (uma dose num copo de vodka já fica vermelho-escuro)
+      const tint = (id: string) => (id === 'blood' ? 20 : 1);
+      const weight = liquids.reduce((w, [id, n]) => w + n * tint(id), 0);
       for (const [id, n] of liquids) {
-        color.add(new THREE.Color(LIQUIDS[id][0]).multiplyScalar(n / doses));
-        opacity += (LIQUIDS[id][1] * n) / doses;
+        color.add(new THREE.Color(LIQUIDS[id][0]).multiplyScalar((n * tint(id)) / weight));
+        opacity += (LIQUIDS[id][1] * n * tint(id)) / weight;
       }
       liquidLayer(g.type, y, top, color, opacity);
     }
@@ -210,13 +215,19 @@ export function glassContents(glass: THREE.Object3D, special: (id: string) => TH
       group.add(foam);
     }
     // os bichos, dentro do drink
-    for (const id of ['cockroach', 'spider', 'slug_slime']) {
+    // e as partes do corpo (Felipe, 11/12/2026: "o olho e a orelha ao colocar no copo nao estao
+    // aparecendo, eles devem aparecer no copo"): boiando na superfície, do tamanho que cabe no copo
+    const SIZE: Record<string, number> = { slug_slime: 0.35, eye: 0.55, ear: 0.6, teeth: 0.7, hand: 0.4, heart: 0.45 };
+    for (const id of ['cockroach', 'spider', 'slug_slime', 'eye', 'ear', 'teeth', 'hand', 'heart']) {
       if (!g.ingredients[id]) continue;
       const bug = special(id);
       if (!bug) continue;
+      bug.traverse((o) => (o.raycast = () => {}));
       bug.position.set(0.006, doses > 0 ? surface - 0.006 : s.bottom + 0.008, -0.004);
       bug.rotation.set(0.25, r() * 6, 0.2);
-      bug.scale.multiplyScalar(id === 'slug_slime' ? 0.35 : 0.8);
+      // o olho boia com a pupila para cima, um pouco virada para o bartender
+      if (id === 'eye') bug.rotation.set(Math.PI / 2 - 0.45, 0, 0);
+      bug.scale.multiplyScalar(SIZE[id] ?? 0.8);
       group.add(bug);
     }
   }

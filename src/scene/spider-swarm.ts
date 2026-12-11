@@ -37,6 +37,7 @@ export function spiderSwarm(root: THREE.Object3D, make: () => THREE.Object3D | n
   let level = 0; // 0 = longe, 1 = todas no lugar
   let want = 0;
   let t = 0;
+  let taken = -1;
 
   function spider(scale: number) {
     const s = make();
@@ -57,8 +58,8 @@ export function spiderSwarm(root: THREE.Object3D, make: () => THREE.Object3D | n
         x: (Math.random() - 0.5) * 3.6,
         z: -1.9 + Math.random() * 2.6,
         heading: Math.random() * Math.PI * 2,
-        speed: 0.03 + Math.random() * 0.06,
-        turn: (Math.random() - 0.5) * 0.8,
+        speed: 0.012 + Math.random() * 0.02,
+        turn: (Math.random() - 0.5) * 0.25,
       });
     }
     // fios em volta do bartender: à esquerda, à direita, atrás e nos cantos do balcão
@@ -85,9 +86,11 @@ export function spiderSwarm(root: THREE.Object3D, make: () => THREE.Object3D | n
       if (!group.visible) return;
       t += dt;
       for (const c of crawlers) {
-        c.heading += c.turn * dt + Math.sin(t * 0.7 + c.x) * 0.4 * dt;
-        c.x += Math.sin(c.heading) * c.speed * dt;
-        c.z += Math.cos(c.heading) * c.speed * dt;
+        // Felipe (11/12/2026): "elas tao se mexendo muito muito freneticas": andam devagar e param
+        const go = Math.max(0, Math.sin(t * 0.35 + c.x * 3 + c.z * 2));
+        c.heading += (c.turn + Math.sin(t * 0.2 + c.x) * 0.1) * dt * go;
+        c.x += Math.sin(c.heading) * c.speed * dt * go;
+        c.z += Math.cos(c.heading) * c.speed * dt * go;
         if (Math.abs(c.x) > 1.9 || c.z < -2.0 || c.z > 0.8) c.heading += Math.PI * dt * 2; // volta para a área
         c.obj.position.set(c.x, CEILING_Y, c.z);
         c.obj.rotation.y = c.heading;
@@ -97,13 +100,41 @@ export function spiderSwarm(root: THREE.Object3D, make: () => THREE.Object3D | n
       for (const [i, d] of danglers.entries()) {
         // descem devagar do teto até a altura delas e ficam balançando
         const reach = Math.max(0, Math.min(1, level * 1.6 - i * 0.08));
-        const y = CEILING_Y - (CEILING_Y - d.low) * reach + Math.sin(t * 0.9 + d.phase) * 0.025;
-        d.obj.position.set(d.x + Math.sin(t * 0.5 + d.phase) * 0.01, y, d.z);
-        d.obj.rotation.set(Math.PI / 2, t * 0.3 + d.phase, 0);
+        const y = CEILING_Y - (CEILING_Y - d.low) * reach + Math.sin(t * 0.45 + d.phase) * 0.012;
+        d.obj.position.set(d.x + Math.sin(t * 0.25 + d.phase) * 0.006, y, d.z);
+        d.obj.rotation.set(Math.PI / 2, Math.sin(t * 0.15 + d.phase) * 0.6 + d.phase, 0);
         d.thread.position.set(d.obj.position.x, (y + CEILING_Y) / 2, d.z);
         d.thread.scale.y = Math.max(0.001, CEILING_Y - y);
-        d.obj.visible = d.thread.visible = reach > 0.02;
+        d.obj.visible = d.thread.visible = reach > 0.02 && i !== taken;
       }
+    },
+    /**
+     * Felipe (11/12/2026): "as aranhas do lado nao ta dando pra pegar, apenas 1, faca com que todas
+     * sejam pegaveis". A aranha de fio mais perto de uma das mãos (até `reach`) vira a do pedido:
+     * some do bando e a do pedido aparece no lugar dela (devolve a posição, ou null).
+     */
+    nearest(hands: THREE.Vector3[], reach: number, out: THREE.Vector3) {
+      if (!group.visible) return (taken = -1), null;
+      let best = -1,
+        bestD = reach;
+      for (const [i, d] of danglers.entries()) {
+        if (!(d.thread.scale.y > 0.05)) continue;
+        for (const h of hands) {
+          const dist = h.distanceTo(d.obj.position);
+          if (dist < bestD || (i === taken && dist < reach * 1.6)) {
+            best = i;
+            bestD = Math.min(dist, bestD);
+          }
+        }
+      }
+      taken = best;
+      if (best < 0) return null;
+      return out.copy(danglers[best].obj.position);
+    },
+    /** A aranha do pedido foi pega: a do bando que ela substituía não volta. */
+    keepTaken() {
+      if (taken >= 0) danglers[taken].low = CEILING_Y + 1;
+      taken = -1;
     },
   };
 }

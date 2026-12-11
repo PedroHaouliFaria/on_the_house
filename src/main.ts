@@ -20,6 +20,7 @@ import '@fontsource/cormorant-garamond/600-italic.css';
 import './style.css';
 
 // `?pedido=N` começa no N-ésimo cliente (1 = Executivo, 5 = Cavalheiro da barata...), para testes.
+const START_AT_ORDER = new URLSearchParams(location.search).has('pedido');
 const game = createGame(Number(new URLSearchParams(location.search).get('pedido') ?? 1) - 1);
 const audio = createAudio();
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -323,7 +324,11 @@ xrStore.subscribe((state, previous) => {
     setWaitingForVRIntro(false);
     skipIntro(); // saiu do óculos no meio da introdução: o bar fica como no começo do turno
     pauseForInterruption();
-  } else if (!previous.session) void introInVR();
+  } else if (!previous.session) {
+    // ?pedido=N: entrou no óculos, o turno já abre com o cliente N entrando (sem introdução nem menu)
+    if (START_AT_ORDER && game.state.phase === 'menu') act({ type: 'start' });
+    void introInVR();
+  }
 });
 
 /** A introdução no óculos: toca ao entrar no VR com o bar ainda fechado; o turno começa no fim dela. */

@@ -1098,6 +1098,14 @@ export function bindControls(o: ControlsOptions) {
      * Troca o que a mão segura por outro item (a seringa vazia volta à gaveta e a mão fica com
      * a seringa de sangue). `special` marca o item como ingrediente especial coletado.
      */
+    /** Pega `id` (ex.: 'event-eye') na mão `side` como se o jogador o tivesse pegado. Mão ocupada: nada. */
+    pickInto(side: 'left' | 'right', id: string) {
+      const hand = hands.find((h) => h.side === side);
+      const item = items.get(id);
+      if (!hand || !item || hand.held || side === lostHand) return false;
+      pick(hand, item);
+      return Boolean(hand.held);
+    },
     holdInHand(side: 'left' | 'right', id: string, special = false) {
       const hand = hands.find((h) => h.side === side);
       const item = items.get(id);

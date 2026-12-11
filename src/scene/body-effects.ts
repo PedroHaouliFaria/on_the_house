@@ -3,8 +3,8 @@
 // para o VR a pedido do Felipe (11/12/2026: "tem que ser muito realista e muito bom"):
 // - Toda perda: clarão vermelho na hora do corte e o coração disparado por alguns segundos.
 // - Sangue: véu vermelho que pulsa com o batimento, mais forte nas bordas.
-// - Olho: o visor daquele olho escurece de vez e só pulsa um vermelho escuro com o coração; o
-//   outro olho continua vendo normal (no computador, a borda daquele lado).
+// - Olho: o visor daquele olho fica atrás de um véu vermelho-escuro que pulsa com o coração (vê-se
+//   o bar escuro no centro); o outro olho continua vendo normal (no computador, a borda daquele lado).
 // - Orelha: o áudio espacial do bar inteiro (piano, salão, balcão, vozes) passa só pelo ouvido
 //   que sobrou, com um zumbido agudo nos primeiros segundos.
 // - Dentes: as bordas da visão escurecem quando a cabeça gira rápido.
@@ -60,7 +60,11 @@ export function bodyEffects(scene: THREE.Scene, gl: THREE.WebGLRenderer, listene
         float opacity = max(side, rim + veil);
         vec3 color = vec3(.5, .012, .016) * veil / max(opacity, .001);
         vec4 sight = vec4(color * (1. - dark), max(opacity, dark));
-        gl_FragColor = mix(sight, vec4(lost * (1. - dark), 1.), blind);
+        // Felipe (11/12/2026): "ao arrancar o olho, nao da para ver nada na transmissao". O olho
+        // perdido não apaga mais de vez: um véu vermelho-escuro que pulsa, quase fechado nas bordas
+        // e translúcido no centro (dá para ver o bar, escuro e vermelho).
+        float shut = .58 + .36 * smoothstep(.25, 1.05, r) + .06 * beat;
+        gl_FragColor = mix(sight, vec4(lost * (1. - dark) * 2.2, max(shut, dark)), blind);
       }`,
   });
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
