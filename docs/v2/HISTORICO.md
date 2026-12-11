@@ -242,3 +242,27 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **08/12/2026:** "faça para que possamos bater somente uma vez e caso ele bata mais, o cliente continua aceitando. somente uma vez já deve funcionar"
 → Limão e açúcar ficam macerados na primeira batida. Batidas extras tocam o som e preservam o preparo.
+
+**08/12/2026:** "porque que ta sem som?" / "faça isso"
+→ No computador, o botão Abrir o bar não liberava o áudio da cutscene. O clique agora chama `unlockIntroAudio()` (`src/main.ts`).
+
+**08/12/2026:** "testei sim, mas está MUITO travado, deve ser porque está pesado. tente arrumar isso, sem impactar no visual"
+→ No computador, os 4 mapas de sombra eram redesenhados em todo quadro (cerca de 1.540 de 2.000 desenhos). Agora é um mapa por quadro, em rodízio, com as mesmas luzes e sombras. A multidão da rua teve as peças juntadas por material também no computador. A fluidez ainda precisa ser confirmada por quem joga.
+
+**09/12/2026:** "no vr, deve ser a animação igual ao no notebook, sem o usuário interagir"
+→ No Quest, a abertura usa os mesmos alvos de câmera e a mesma duração da versão de notebook. O enquadramento é automático, a pose do headset continua rastreada e os controles são liberados depois da entrada do primeiro cliente.
+
+**09/12/2026:** "esta demorando muito na tela de preparando jogo. o que pode ser?" / "corrija isso"
+→ No Quest, só o cliente da abertura precisa estar pronto antes de abrir o bar. O próximo é baixado em segundo plano e a chegada espera o modelo se for preciso.
+
+**09/12/2026:** "volte para a animação de como era antes no vr. agora esta dando tontura, pois a camera se move com o usurário parado"
+→ Restaurada a abertura original do Quest. O headset controla o olhar e a posição muda apenas nas transições de olhos fechados.
+
+**09/12/2026:** "na parte que o dono do bar pergunta se ele veio pela vaga, adicione uma caixa de texto falando Sim"
+→ A resposta do jogador aparece automaticamente como texto depois da pergunta do Proprietário.
+
+**09/12/2026:** "na parte da cutscene, tire as mãos do player. alem disso, ta tendo um bug que ele aparece no bar antes do começo da cutscene. e ao iniciar cada uma das cenas da cutscene, o player aparece com uma coisa preta na visão que sai rapidinho, mas nao deixa de incomodar"
+→ As mãos ficam ocultas até o fim. O bar fica encoberto enquanto a abertura é preparada e as piscadas no Quest passam a usar um fade uniforme e curto, sem a forma de pálpebras no campo de visão.
+
+**09/12/2026:** "voltou a demorar muito em preparando o bar"
+→ O build passa a compartilhar texturas idênticas que vinham repetidas dentro dos modelos. Os arquivos-fonte e o conteúdo visual são preservados.

@@ -734,7 +734,7 @@ export function bindControls(o: ControlsOptions) {
   }
   let xrSession: XRSession | null = null;
   let xrEvents: AbortController | undefined;
-  // Introdução no VR: as mãos aparecem e acompanham os controles, mas não pegam nada (só assistir).
+  // A introdução esconde as mãos e bloqueia os controles.
   let watching = false;
   function input(event: XRInputSourceEvent) {
     if (watching) return;
@@ -912,10 +912,7 @@ export function bindControls(o: ControlsOptions) {
     }
     desktop.el = o.camera();
     flow.visible = false;
-    if (watching) {
-      if (immersive) trackHands(dt, xrFrame);
-      return;
-    }
+    if (watching) return;
     if (!session.state.paused) o.tickEnvironment(dt);
     if (live()) {
       physics.step(dt);
@@ -942,13 +939,13 @@ export function bindControls(o: ControlsOptions) {
 
   return {
     frame,
-    /** Introdução: só assistir (as mãos acompanham os controles e não pegam nada). */
+    /** Introdução: esconde as mãos até devolver os controles. */
     setWatching(on: boolean) {
       if (on === watching) return;
       watching = on;
       for (const hand of hands) {
         resetItem(hand);
-        hand.cursor.visible = false;
+        hand.el.visible = hand.aim.visible = hand.cursor.visible = false;
       }
       for (const cursor of cursors) cursor.visible = false;
     },

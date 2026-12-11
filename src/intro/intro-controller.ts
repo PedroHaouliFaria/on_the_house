@@ -74,6 +74,15 @@ async function presenting(gl: THREE.WebGLRenderer, ms = 6000) {
 }
 
 let started = false;
+let waitingForVRIntro = false;
+
+export function setWaitingForVRIntro(waiting: boolean) {
+  waitingForVRIntro = waiting;
+}
+
+export function isWaitingForVRIntro() {
+  return waitingForVRIntro;
+}
 
 /**
  * Toca a introdução. Devolve false se não houver (o jogo começa direto).
@@ -84,7 +93,7 @@ export async function playIntro(h: { onStartTurn: () => void; onDone: () => void
   if (h.xr && !(await presenting(ctx.gl))) return false;
   if (!h.xr && ctx.gl.xr.isPresenting) return false;
   const i = await prepareIntro();
-  if (!i || i.done || i.playing || started) return false;
+  if (!i || i.done || i.playing || started || Boolean(h.xr) !== ctx.gl.xr.isPresenting) return false;
   started = true;
   handlers = h;
   if (!h.xr) (ctx.camera() as THREE.Object3D).userData.directed = true;

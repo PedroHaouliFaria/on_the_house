@@ -1,3 +1,4 @@
+import { QUEST } from '../app/device';
 // Monta a estação do bartender (greybox) e liga as regras do jogo à cena.
 // Porta do station.js do protótipo A-Frame, com as mesmas posições em metros.
 import * as THREE from 'three';
@@ -122,6 +123,10 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const drawBlocks = customer(person, hand);
   const blockParts = person.children.filter((child) => child !== hand);
   const cast = customerCast(person, art.stool);
+  function prefetchCustomer(index: number) {
+    if (!cast.models[index - 1]) return;
+    void cast.load(index).catch(() => {}); // a chegada tenta de novo se a rede falhar
+  }
   // O cliente de blocos do protótipo nunca aparece: só o modelo Máscara (customer-flow.ts).
   for (const part of blockParts) part.visible = false;
   let servedType: string | null = null; // copo do último drink, para o cliente levar
@@ -131,6 +136,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     person.visible = true;
     for (const part of blockParts) part.visible = false;
     customers?.show(index, visible, served);
+    if (QUEST && visible && !cutscene) prefetchCustomer(index + 1);
   }
   // Comanda: papel espetado num suporte de latão no balcão, inclinado para o bartender.
   const spike = group(root, [0.1, 1.084, -0.985]);
@@ -536,9 +542,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   let dressed = false;
   // O bar só aparece com todos os modelos certos carregados (nada do protótipo na tela).
   root.visible = false;
-  let markReady: () => void = () => {};
-  const whenReady = new Promise<void>((resolve) => (markReady = resolve));
-  Promise.all([loadUtensils(), art.ready, cast.loading, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
+  const firstCustomers = QUEST ? cast.load(0) : Promise.all(ORDERS.map((_, index) => cast.load(index)));
+  const whenReady = Promise.all([loadUtensils(), art.ready, firstCustomers, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
+    cast.mountSeat();
     utensil = get;
     dressed = true;
     dressUtensils(get, {
@@ -555,7 +561,6 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     render(session.state);
     root.visible = true;
     warmUp();
-    markReady();
   });
   // Tudo para a GPU durante o "Preparando o bar…": texturas e shaders (inclusive dos clientes
   // que ainda vão entrar). Sem isso o Quest enviava dezenas de MB e compilava shaders na hora
@@ -793,6 +798,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         pausePiano: (paused: boolean) => pianist.setPaused(paused),
         setCutscene(on: boolean) {
           cutscene = on;
+          if (QUEST && !on && session.state.phase === 'playing') prefetchCustomer(session.state.orderIndex + 1);
           controls.setWatching(on);
           art.bar.door.auto = !on;
           toast.mesh.visible = false;
@@ -820,6 +826,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         art.setQuality(mode, gl);
       }
       art.update(time / 1000, dt / 1000);
+      art.stepShadows();
       customers?.update(dt / 1000);
       // na introdução a cena leva o jogador de um lugar a outro (fora do balcão): não segurar
       if (!cutscene) holdPlace();

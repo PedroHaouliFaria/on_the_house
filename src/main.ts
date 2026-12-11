@@ -7,7 +7,7 @@ import { createAudio } from "./audio.js";
 import { BOOK_RECIPES, createGame, GLASSES, INGREDIENTS, ORDERS } from './domain/game.js';
 import { initPhysics } from './interaction/throw-physics';
 import { QUEST } from './app/device';
-import { INTRO_ENABLED, playIntro, prepareIntro, skipIntro, unlockIntroAudio } from './intro/intro-controller';
+import { INTRO_ENABLED, playIntro, prepareIntro, setWaitingForVRIntro, skipIntro, unlockIntroAudio } from './intro/intro-controller';
 import type { Station } from './scene/station';
 import type { Action } from './scene/types';
 import '@fontsource/cinzel/600.css';
@@ -229,6 +229,7 @@ byId('start').onclick = async () => {
     return;
   }
   audio.unlock();
+  unlockIntroAudio(); // o som da cutscene usa outro contexto, liberado neste clique
   // Introdução (src/intro/game-intro.ts): a cutscene roda no próprio bar e o turno começa
   // quando ela chega ao fim, com o primeiro cliente entrando pela porta.
   byId('start').textContent = 'Um instante…';
@@ -296,6 +297,7 @@ xrStore.subscribe((state, previous) => {
   }
   boundXRSession?.addEventListener('visibilitychange', onVisibility);
   if (!state.session) {
+    setWaitingForVRIntro(false);
     skipIntro(); // saiu do óculos no meio da introdução: o bar fica como no começo do turno
     pauseForInterruption();
   } else if (!previous.session) void introInVR();
@@ -305,12 +307,17 @@ xrStore.subscribe((state, previous) => {
 async function introInVR() {
   if (!INTRO_ENABLED || game.state.phase !== 'menu') return;
   document.body.classList.add('intro');
-  const playing = await playIntro({
-    xr: true,
-    onStartTurn: () => act({ type: 'start' }),
-    onDone: () => document.body.classList.remove('intro'),
-  });
-  if (!playing) document.body.classList.remove('intro');
+  setWaitingForVRIntro(true);
+  try {
+    const playing = await playIntro({
+      xr: true,
+      onStartTurn: () => act({ type: 'start' }),
+      onDone: () => document.body.classList.remove('intro'),
+    });
+    if (!playing) document.body.classList.remove('intro');
+  } finally {
+    setWaitingForVRIntro(false);
+  }
 }
 byId('enter-vr').onclick = async () => {
   audio.unlock();
@@ -325,9 +332,12 @@ byId('enter-vr').onclick = async () => {
       );
       return;
     }
+    setWaitingForVRIntro(INTRO_ENABLED && game.state.phase === 'menu');
     await xrStore.enterVR();
   } catch (error) {
     announce('A sessão VR não abriu. ' + (error as Error).message);
+  } finally {
+    if (!xrStore.getState().session) setWaitingForVRIntro(false);
   }
 };
 
