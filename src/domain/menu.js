@@ -24,6 +24,7 @@ export const INGREDIENTS = {
   spider: { name: 'Aranha', kind: 'solid', special: true },
   // Drinks corporais (protótipo do João Guilherme, 10/12/2026, src/corporais/):
   angostura: { name: 'Angostura', kind: 'liquid' },
+  tonic_water: { name: 'Água tônica', kind: 'liquid' },
   licor_cafe: { name: 'Licor de café', kind: 'liquid' },
   /** Só no livro (Bloody Mary clássico): o bar está sem suco de tomate. */
   tomato_juice: { name: 'Suco de tomate', kind: 'liquid', outOfStock: true },
@@ -140,6 +141,16 @@ export const ORDERS = [
     ingredients: { gin: 1, dry_vermouth: 1, ice: 1, spider: 1 },
     technique: 'stir', glass: 'coupe',
     instructions: 'Coloque gin, vermute seco e gelo na taça Coupe. Mexa com a colher.',
+  },
+  {
+    // Cliente 11 do roteiro (personagens-e-curva.md): pedido comum de quem não percebe nada.
+    // A fala é provisória (11/12/2026), até o Felipe aprovar o texto.
+    id: 'gin_tonic', number: 11, act: 3, event: null,
+    time: '00h30', customer: 'Desavisada', name: 'Gin-tônica',
+    dialogue: 'Que lugar mais simpático! Uma gin-tônica, por favor. Com bastante gelo.',
+    ingredients: { gin: 1, tonic_water: 1, lime: 1, ice: 1 },
+    technique: 'build', glass: 'highball',
+    instructions: 'Monte no copo Highball: gin, água tônica, limão e gelo.',
   },
   {
     id: 'dry_martini_eye', number: 12, act: 3, event: 'eye',

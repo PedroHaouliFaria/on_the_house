@@ -30,7 +30,7 @@ mkdir -p public/models/{cenario,props,pessoas}
 for f in sala estante balcao mesa cadeira cabine banqueta piano porta janela relogio luminaria rua; do
   scp -q "simaonote:C:/barman/out/$f.glb" public/models/cenario/ 2>/dev/null || true
 done
-for f in copos garrafas utensilios; do scp -q "simaonote:C:/barman/out/$f.glb" public/models/props/ 2>/dev/null || true; done
+for f in copos garrafas utensilios_v2; do scp -q "simaonote:C:/barman/out/$f.glb" public/models/props/ 2>/dev/null || true; done
 scp -q "simaonote:C:/barman/out/mascara_*.glb" public/models/pessoas/ 2>/dev/null || true
 chmod 644 public/models/*/*.glb
 echo "✔ modelos em public/models/"

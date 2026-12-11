@@ -1,5 +1,5 @@
 // Ensaio de navegador da v2 (React Three Fiber): serve o jogo com Vite, joga os
-// 15 pedidos pelos objetos 3D (os drinks corporais tiram a parte do corpo pelo Caderno,
+// 16 pedidos pelos objetos 3D (os drinks corporais tiram a parte do corpo pelo Caderno,
 // porque o gesto no corpo é do VR), testa o arremesso com Rapier, reinicia e joga os
 // 15 de novo pelo Caderno. Uso: npm run test:browser
 import assert from 'node:assert/strict';
@@ -236,6 +236,12 @@ try {
   await special('spider');
   await stir();
   await serve3d('Martini com aranha');
+  // 11 Gin-tônica (Desavisada)
+  await chooseGlass('highball');
+  for (const bottle of ['gin', 'tonic_water']) await pour(bottle, 'glass');
+  await portion('lime', 'glass');
+  await portion('ice', 'glass');
+  await serve3d('Gin-tônica');
   // 12 Dry Martini com olho
   await chooseGlass('coupe');
   for (const bottle of ['gin', 'dry_vermouth']) await pour(bottle, 'glass');
@@ -278,7 +284,7 @@ try {
   assert.equal(end.phase, 'finished');
   assert.equal(end.dead, true);
   assert.deepEqual(Object.keys(end.body.effects).sort(), ['blood', 'ear', 'eye', 'hand', 'heart', 'teeth']);
-  console.log('Os 15 pedidos pelos objetos 3D: ok');
+  console.log('Os 16 pedidos pelos objetos 3D: ok');
   await click('turn-control');
   assert.equal((await state()).phase, 'playing');
   await chooseGlass('highball');
@@ -407,6 +413,11 @@ try {
   await add('glass', 'gin', 'dry_vermouth', 'ice', 'special');
   await command('stir');
   await deliver('Martini com aranha');
+  // 11 Gin-tônica
+  await tab('bench');
+  await glass('highball');
+  await add('glass', 'gin', 'tonic_water', 'lime', 'ice');
+  await deliver('Gin-tônica');
   // 12 Dry Martini com olho
   await tab('bench');
   await glass('coupe');
@@ -439,7 +450,7 @@ try {
   assert.match(await feedback(), /Você morreu/);
   assert.equal(await page.evaluate(() => window.__barman.game.state.phase), 'finished');
   assert.ok(await page.locator('#end').isVisible());
-  console.log('Os 15 pedidos pelo Caderno: ok');
+  console.log('Os 16 pedidos pelo Caderno: ok');
   await command('restart');
   assert.equal(await page.evaluate(() => window.__barman.game.state.orderIndex), 0);
   console.log('Reinício: ok');

@@ -7,6 +7,7 @@
 // Tudo o que se vê é função do tempo `t` (dá para pular para qualquer instante com ?t=);
 // os sons são eventos disparados quando o tempo passa por eles.
 import * as THREE from 'three';
+import { MANUAL_AT, MANUAL_TURN } from '../scene/recipe-book';
 import { createMurmurs } from '../audio/room';
 import { createPianist } from '../audio/piano';
 import { loadBarAssets, loadModels } from '../lab/assets';
@@ -82,7 +83,7 @@ export async function createCutscene(opts: {
       'mascara_turista',
       'mascara_aposentado',
       'mascara_universitario',
-      'props/utensilios',
+      'props/utensilios_v2',
     ]),
   ]);
   const [owner, exec, pianist, ...rest] = models;
@@ -110,8 +111,8 @@ export async function createCutscene(opts: {
 
   // o livro de receitas, no mesmo lugar do jogo (src/scene/station.ts)
   const manual = new THREE.Group();
-  manual.position.set(0.99, 1.085, -0.12);
-  manual.rotation.y = THREE.MathUtils.degToRad(-88);
+  manual.position.set(...MANUAL_AT);
+  manual.rotation.y = THREE.MathUtils.degToRad(Number(MANUAL_TURN.split(' ')[1]));
   const stand = utensils.getObjectByName('atril');
   if (stand) manual.add(stand);
   const book = new THREE.Group();

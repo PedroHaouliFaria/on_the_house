@@ -46,6 +46,8 @@ export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; s
   { file: 'mascara_encharcado', seated: false },
   { file: 'mascara_dama', seated: false },
   { file: 'mascara_alongado', seated: false },
+  // cliente 11: Desavisada (modelo pronto desde a rua da introdução)
+  { file: 'mascara_desavisada', seated: false },
   // Drinks corporais (pedidos 12 a 16)
   { file: 'mascara_cego', seated: false },
   { file: 'mascara_semrosto', seated: false },

@@ -90,9 +90,9 @@ export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D
 }
 export type CustomerCast = ReturnType<typeof customerCast>;
 
-/** Objetos de jogo modelados no Blender (public/models/props/utensilios.glb). */
+/** Objetos de jogo modelados no Blender (public/models/props/utensilios_v2.glb). */
 export async function loadUtensils() {
-  const [root] = await loadModels(['props/utensilios']);
+  const [root] = await loadModels(['props/utensilios_v2']);
   return (name: string) => {
     const node = root.getObjectByName(name);
     if (!node) return null;

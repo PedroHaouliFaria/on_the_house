@@ -15,7 +15,9 @@ export interface BarAssets {
 const FURNITURE = ['sala', 'estante', 'banqueta', 'mesa', 'cadeira', 'cabine', 'piano', 'porta', 'janela', 'relogio'];
 
 const loader = new GLTFLoader();
-const BOTTLES_FILE = new URLSearchParams(location.search).get('garrafas') === 'v1' ? 'garrafas' : 'garrafas_v2';
+// v3 (11/12/2026): as mesmas garrafas da v2 + água tônica (Gin-tônica da cliente 11)
+const BOTTLES_VERSION = new URLSearchParams(location.search).get('garrafas');
+const BOTTLES_FILE = BOTTLES_VERSION === 'v1' ? 'garrafas' : BOTTLES_VERSION === 'v2' ? 'garrafas_v2' : 'garrafas_v3';
 const base = import.meta.env.BASE_URL + 'models/';
 
 function luminance(c: THREE.Color) {
@@ -225,7 +227,7 @@ export async function loadBarAssets(): Promise<BarAssets> {
   // As garrafas v2 vêm com o rótulo em -X; giradas, o rótulo olha para -Z (o lado de quem
   // está atrás do balcão, de frente para a estante).
   const bottles = byPrefix(garrafas, 'garrafa_');
-  if (BOTTLES_FILE === 'garrafas_v2') for (const b of Object.values(bottles)) b.rotation.y = -Math.PI / 2;
+  if (BOTTLES_FILE !== 'garrafas') for (const b of Object.values(bottles)) b.rotation.y = -Math.PI / 2;
   return { luminaria, balcao, copos: byPrefix(copos, 'copo_'), garrafas: bottles, models };
 }
 

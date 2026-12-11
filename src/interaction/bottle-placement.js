@@ -8,7 +8,8 @@ export const bottleShelves = [
   // elas, para as das pontas continuarem a menos de 0,97 m da cabeça.
   { top: 1.052, z: 0.5, width: 1.2, spacing: 0.18, stock: ['cola', 'soda_water', 'ginger_beer', 'lemon_juice', 'sugar_syrup', 'angostura'] },
   { top: 1.052, z: 0.74, width: 1.2, spacing: 0.18, stock: ['vodka', 'orange_liqueur', 'campari', 'sweet_vermouth', 'dry_vermouth', 'licor_cafe'] },
-  { top: 1.492, z: 0.83, width: 1.2, stock: ['rum', 'cachaca', 'whisky', 'tequila', 'gin'] },
+  // Água tônica (Gin-tônica da cliente 11, 11/12/2026) ao lado do gin.
+  { top: 1.492, z: 0.83, width: 1.2, spacing: 0.18, stock: ['rum', 'cachaca', 'whisky', 'tequila', 'gin', 'tonic_water'] },
 ];
 
 /** Espaço entre garrafas vizinhas na mesma fileira (padrão; a fileira pode ter o seu). */

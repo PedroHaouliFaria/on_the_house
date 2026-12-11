@@ -61,6 +61,8 @@ const expectedOrders = [
   [8, 'Homem Encharcado', 'Moscow Mule com gosma', 'Caneca', 'build', 'vodka ginger_beer lemon_juice ice slug_slime'],
   [9, 'Dama Pálida', 'Bloody Mary com sangue', 'Highball', 'build', 'vodka lemon_juice ice blood'],
   [10, 'Homem Alongado', 'Martini com aranha', 'Coupe', 'stir', 'gin dry_vermouth ice spider'],
+  // Cliente 11 do roteiro (Desavisada), que faltava no jogo (11/12/2026).
+  [11, 'Desavisada', 'Gin-tônica', 'Highball', 'build', 'gin tonic_water lime ice'],
   // Drinks corporais do protótipo do João Guilherme (10/12/2026), trazidos ao jogo em 11/12/2026.
   [12, 'Cego', 'Dry Martini com olho', 'Coupe', 'stir', 'gin dry_vermouth ice eye'],
   [13, 'Sem-Rosto', 'Old Fashioned com orelha', 'Rocks', 'stir', 'whisky sugar angostura ice ear'],
@@ -100,15 +102,15 @@ test('DOM-01 | catálogo preserva ingredientes, clientes, técnicas e ordem narr
     expectedOrders,
   );
   assert.ok(ORDERS.every((o) => Object.values(o.ingredients).every((units) => units === 1)));
-  assert.deepEqual(ORDERS.map((o) => o.act), [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4]);
+  assert.deepEqual(ORDERS.map((o) => o.act), [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4]);
   assert.deepEqual(ORDERS.map((o) => o.event), [
-    null, null, null, null, 'cockroach', null, null, 'slug_slime', 'blood', 'spider', 'eye', 'ear', 'hand', 'teeth', 'heart',
+    null, null, null, null, 'cockroach', null, null, 'slug_slime', 'blood', 'spider', null, 'eye', 'ear', 'hand', 'teeth', 'heart',
   ]);
   assert.equal(INGREDIENTS.ice.kind, 'solid');
   assert.equal(INGREDIENTS.sugar_syrup.kind, 'liquid');
 });
 
-test('DOM-02 | quinze aprovações levam ao fim do turno (a morte na Última Batida), sem duplicar entregas', () => {
+test('DOM-02 | dezesseis aprovações levam ao fim do turno (a morte na Última Batida), sem duplicar entregas', () => {
   const game = openShift();
   for (const [number] of expectedOrders) {
     const before = game.state.completed;
@@ -125,13 +127,13 @@ test('DOM-02 | quinze aprovações levam ao fim do turno (a morte na Última Bat
     assert.equal(game.state.completed, before + 1);
   }
   assert.equal(game.state.phase, 'finished');
-  assert.equal(game.state.completed, 15);
+  assert.equal(game.state.completed, 16);
   assert.equal(game.state.dead, true);
   assert.equal(game.state.event, null);
   assert.equal(game.time, '02h00');
   assert.equal(game.order, null);
   assert.equal(command(game, 'deliver').ok, false);
-  assert.equal(game.state.completed, 15);
+  assert.equal(game.state.completed, 16);
 });
 
 // Regra nova do Felipe (04/12/2026): o cliente diz o que veio errado, com a personalidade dele.

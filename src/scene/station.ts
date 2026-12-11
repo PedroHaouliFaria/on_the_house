@@ -15,6 +15,8 @@ import { createPianist } from '../audio/piano';
 import { createMurmurs } from '../audio/room';
 import { createFoley, type FoleyName } from '../audio/foley';
 import { tipJar } from './tip-jar';
+import { loadModels } from '../lab/assets';
+import { MANUAL_AT, MANUAL_TURN, tetheredBook } from './recipe-book';
 import { toolDrawer } from './tool-drawer';
 import type { Action, Item, Result } from './types';
 import { vesselFeedback } from './vessel-feedback';
@@ -28,7 +30,7 @@ import { isBodyPart, toolFor } from '../domain/body.js';
 const colors: Record<string, string> = {
   rum: '#b66e35', cola: '#74483e', lime: '#9caf57', ice: '#b2e3e4', cachaca: '#afc28d', sugar: '#f0dfc1',
   whisky: '#bd8244', lemon_juice: '#e6c979', sugar_syrup: '#c48d7b', tequila: '#c39b5c', orange_liqueur: '#cd8645',
-  gin: '#749e8c', campari: '#a04e50', sweet_vermouth: '#8d5355', mint: '#38784f', soda_water: '#97b9c2',
+  gin: '#749e8c', tonic_water: '#dfe9d6', campari: '#a04e50', sweet_vermouth: '#8d5355', mint: '#38784f', soda_water: '#97b9c2',
   dry_vermouth: '#b3b87d', vodka: '#98b5c4', ginger_beer: '#a6894d', angostura: '#5a1f12', licor_cafe: '#2b160b',
 };
 /** Pires na bancada onde cai a parte do corpo tirada (drinks corporais). */
@@ -155,17 +157,29 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const slip = keepPanel(ticket(spike, [0, 0.14, -0.006], 0.17, 0.24, [-12, 0, 0]));
   // Fala do cliente: legenda de cinema ao lado do rosto, sobre o salão escuro (não cobre a máscara).
   const speech = keepPanel(subtitle(root, [0.64, 1.7, -1.42], 0.66, 0.36, [0, -20, 0]));
-  const manual = group(root, [0.99, 1.085, -0.12]);
-  rotate(manual, '0 -88 0');
+  // Livro de receitas (Felipe, 11/12/2026: "fazer com que o manual de receitas fique mais próximo
+  // do jogador"): atril na borda do balcão, à direita do tapete de preparo, virado para o jogador.
+  // O livro se pega pela alça de latão e um cordão retrátil o recolhe ao atril quando é solto.
+  const manual = group(root, MANUAL_AT);
+  rotate(manual, MANUAL_TURN);
   box(manual, [0, 0.12, 0], [0.3, 0.24, 0.12], '#694c35').userData.greybox = true;
+  const reel = cylinder(manual, [0, 0.12, 0.075], 0.035, 0.03, '#b8893f');
+  reel.rotation.x = Math.PI / 2;
+  reel.userData.greybox = true;
   const toggleDrawer = toolDrawer(target, items);
-  const book = group(manual, [0, 0.25, 0]);
-  rotate(book, '-48 0 0');
+  const book = target('book', 'Livro de receitas', [0, 0, 0], true);
   box(book, [0, 0, 0], [0.69, 0.36, 0.027], '#583626');
   for (const x of [-0.163, 0.163]) box(book, [x, 0, 0.025], [0.318, 0.336, 0.032], '#d8caa4');
+  // alça de latão sob a lombada: é por ela que a mão segura (e onde o cordão se prende)
+  for (const x of [-0.045, 0.045]) box(book, [x, -0.205, 0], [0.012, 0.06, 0.012], '#b8893f');
+  box(book, [0, -0.235, 0], [0.102, 0.012, 0.012], '#b8893f');
   // As páginas ficam 3 mm acima do papel do livro modelado.
   const left = target('previous-page', 'Receita anterior', [-0.163, 0, 0.049], false, book);
   const right = target('next-page', 'Próxima receita', [0.163, 0, 0.049], false, book);
+  // ponto de pegada na alça (a mão encosta ali e aperta o grip)
+  target('book-grip', 'Alça do livro', [0, -0.222, 0], false, book);
+  const recipeBook = tetheredBook(root, manual, items.get('book')!, (name, gain) => foley.play(name, book, gain));
+  for (const id of ['previous-page', 'next-page', 'book-grip']) items.get(id)!.grabAs = 'book';
   const titlePage = keepPanel(bookPage(left, [0, 0, 0], 0.312, 0.33, [0, 0, 0]));
   const page = keepPanel(bookPage(right, [0, 0, 0], 0.312, 0.33, [0, 0, 0]));
   const tray = target('tray', 'Entrega', [0.34, 1.098, -1.045]);
@@ -477,6 +491,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   function materialSound(id: string): FoleyName {
     if (['shaker', 'lid', 'spoon', 'pliers', 'tweezers', 'knife', 'tray', 'ginger_beer'].includes(id)) return 'metal';
     if (id === 'pestle' || id === 'drawer') return 'wood';
+    if (id === 'book') return 'paper';
     if (id.startsWith('bin-') || id === 'sugar' || id === 'tip-jar') return 'ceramic';
     if (['lime', 'mint', 'cockroach', 'spider', 'slug_slime', 'soda_water'].includes(id) || isBodyPart(id)) return 'soft';
     return 'clink'; // vidro: copo e garrafas
@@ -582,7 +597,18 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   // O bar só aparece com todos os modelos certos carregados (nada do protótipo na tela).
   root.visible = false;
   const firstCustomers = QUEST ? cast.load(0) : Promise.all(ORDERS.map((_, index) => cast.load(index)));
-  const whenReady = Promise.all([loadUtensils(), art.ready, firstCustomers, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
+  // Corpo do bartender (tronco, braços e coto): carrega junto, mas não segura o bar se faltar.
+  let bodyModel: ((name: string) => THREE.Object3D | null) | null = null;
+  const bodyLoaded = loadModels(['props/corpo_bartender'])
+    .then(([model]) => {
+      bodyModel = (name) => {
+        const copy = model.getObjectByName(name)?.clone() ?? null;
+        copy?.position.set(0, 0, 0);
+        return copy;
+      };
+    })
+    .catch(() => undefined);
+  const whenReady = Promise.all([loadUtensils(), art.ready, bodyLoaded, firstCustomers, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
     cast.mountSeat();
     utensil = get;
     dressed = true;
@@ -597,6 +623,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       keep: new Set([shakerSurface, gauge]),
     });
     controls.dressHands(get('mao_cliente'));
+    if (bodyModel) player.dress(bodyModel);
     render(session.state);
     root.visible = true;
     warmUp();
@@ -726,6 +753,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     }
     const camera = xr ? gl.xr.getCamera() : ctx.camera();
     bodyFx.frame(dt, camera);
+    recipeBook.frame(dt);
     if (!xr || cutscene || st.phase === 'menu') {
       player.hide();
       return;
@@ -735,7 +763,18 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     const tool = part ? toolFor(part) : null;
     const toolHand = tool ? (['left', 'right'] as Side[]).find((s) => hands[s] && controls.heldBy(s) === tool) : undefined;
     const fx = st.body.effects;
-    const side = player.frame({ head: camera, hands, part, toolHand, dt, stained: Boolean(fx.blood), chestOpen: Boolean(fx.heart) });
+    const tracked = { left: controls.trackedHand('left'), right: controls.trackedHand('right') };
+    const side = player.frame({
+      head: camera,
+      hands,
+      tracked,
+      lost: fx.hand,
+      part,
+      toolHand,
+      dt,
+      stained: Boolean(fx.blood),
+      chestOpen: Boolean(fx.heart),
+    });
     if (!side || !toolHand || !part) return;
     const tip = root.worldToLocal(hands[toolHand]!.localToWorld(toolTip.copy(TOOL_REACH)));
     const result = act({ type: 'extract', part, side: side === 'center' ? 'left' : side, tool, hand: toolHand });
@@ -990,6 +1029,11 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       return { x: p.x, y: p.y, z: p.z };
     },
     /** Ponto (0, y, 0) do objeto em coordenadas da estação. Usado pelos testes de VR para mirar. */
+    /** Livro de receitas (ensaios): em qual mão está e se já voltou ao atril pelo cordão. */
+    heldIn: (side: 'left' | 'right') => controls.heldBy(side),
+    bookAtRest: () => recipeBook.atRest(),
+    /** Efeitos do corpo agora (ensaios): olho escuro, clarão e volume de cada ouvido. */
+    bodyDebug: () => ({ ...bodyFx.debug(), arms: player.report() }),
     pointOf(id: string, y: number) {
       const p = root.worldToLocal(items.get(id)!.obj.localToWorld(new THREE.Vector3(0, y, 0)));
       return { x: p.x, y: p.y, z: p.z };

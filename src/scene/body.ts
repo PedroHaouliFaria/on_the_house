@@ -99,8 +99,19 @@ export function syringeModel(parent: THREE.Object3D) {
   parent.add(needle);
 }
 
+/** Comprimentos dos segmentos do braço (iguais aos do modelo, art/blender/build_corpo.py). */
+const UPPER = 0.29;
+const FORE = 0.26;
+/** Punho em relação ao controle: a mão de porcelana tem o punho 5,5 cm atrás da pegada (1 cm de encaixe). */
+const WRIST = new THREE.Vector3(0, 0, 0.045);
+/** Ombro em relação à cabeça (eixos do tronco; +Z para trás). */
+const SHOULDER = new THREE.Vector3(0.165, -0.235, 0.075);
+
 /**
- * Corpo do bartender no VR. `frame` devolve o lado tirado quando o utensílio fica tempo
+ * Corpo do bartender no VR (Felipe, 11/12/2026: "faz com que dê pra ver a nossa mão, o nosso
+ * corpo"). Tronco sob a cabeça, que acompanha o giro do olhar com atraso, e braços de dois
+ * segmentos (ombro, cotovelo, punho) resolvidos a cada quadro a partir dos controles. Sem a mão,
+ * o antebraço termina num coto. `frame` devolve o lado tirado quando o utensílio fica tempo
  * suficiente no marcador ('center' para o coração).
  */
 export function playerBody(scene: THREE.Scene) {
@@ -108,31 +119,56 @@ export function playerBody(scene: THREE.Scene) {
   root.name = 'corpo-do-bartender';
   root.visible = false;
   const torso = group(root);
-  paint(box(torso, [0, -0.39, 0.065], [0.34, 0.43, 0.19], '#000'), VEST);
-  paint(box(torso, [0, -0.67, 0.075], [0.31, 0.18, 0.18], '#000'), SHIRT);
+  // blocos provisórios (trocados pelo modelo do Blender em dress)
+  const torsoBlocks = [
+    paint(box(torso, [0, -0.39, 0.065], [0.34, 0.43, 0.19], '#000'), VEST),
+    paint(box(torso, [0, -0.67, 0.075], [0.31, 0.18, 0.18], '#000'), SHIRT),
+  ];
   const stain = paint(sphere(torso, [0.045, -0.36, -0.035], 0.085, '#000'), BLOOD);
   stain.scale.set(1, 1.25, 0.13);
   const opening = paint(box(torso, [0, -0.34, -0.032], [0.033, 0.11, 0.012], '#000'), WOUND);
-  const arms = SIDES.map(() => paint(box(root, [0, 0, 0], [0.071, 1, 0.076], '#000'), SHIRT));
+  const segment = (length: number, radius: number, material: THREE.Material) => {
+    const g = group(root);
+    paint(box(g, [0, -length / 2, 0], [radius * 2, length, radius * 2], '#000'), material);
+    return g;
+  };
+  const arms = SIDES.map(() => ({ upper: segment(UPPER, 0.045, SHIRT), fore: segment(FORE, 0.032, FLESH), stump: group(root) }));
+  for (const arm of arms) {
+    paint(sphere(arm.stump, [0, -0.004, 0], 0.026, '#000'), WOUND).scale.set(1, 0.4, 0.85);
+    arm.stump.visible = false;
+  }
+  // Pingo de sangue que cai do coto de tempos em tempos (some ao chegar no balcão).
+  const drop = paint(sphere(root, [0, 0, 0], 0.0045, '#000'), BLOOD);
+  drop.scale.set(1, 1.6, 1);
+  drop.visible = false;
+  let dropT = 0,
+    dropY = 0,
+    dropSpeed = 0;
   const marks = SIDES.map(() => {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), MARK);
     m.renderOrder = 20;
     root.add(m);
     return m;
   });
-  for (const o of [root]) o.traverse((c) => (c.raycast = () => {}));
+  const quiet = () => root.traverse((c) => (c.raycast = () => {}));
+  quiet();
   const tip = new THREE.Vector3(),
     near = new THREE.Vector3(),
     sample = new THREE.Vector3(),
     start = new THREE.Vector3(),
     end = new THREE.Vector3(),
+    elbow = new THREE.Vector3(),
+    dir = new THREE.Vector3(),
+    pole = new THREE.Vector3(),
     delta = new THREE.Vector3(),
     ear = new THREE.Vector3();
+  const down = new THREE.Vector3(0, -1, 0);
   const armLine = new THREE.Line3();
   const chest = new THREE.Box3(new THREE.Vector3(-0.17, -0.605, -0.03), new THREE.Vector3(0.17, -0.175, 0.16));
   const waist = new THREE.Box3(new THREE.Vector3(-0.155, -0.76, -0.015), new THREE.Vector3(0.155, -0.58, 0.165));
   const yaw = new THREE.Euler(0, 0, 0, 'YXZ');
   const orientation = new THREE.Quaternion();
+  let bodyYaw: number | null = null;
   let last = '',
     dwell = 0;
   const clear = () => {
@@ -142,27 +178,97 @@ export function playerBody(scene: THREE.Scene) {
   function chestPosition(out: THREE.Vector3) {
     return torso.localToWorld(out.set(0, -0.34, -0.26));
   }
+  /** Troca os blocos pelo modelo do Blender (public/models/props/corpo_bartender.glb). */
+  function dress(get: (name: string) => THREE.Object3D | null) {
+    const swap = (parent: THREE.Object3D, name: string, old: THREE.Object3D[]) => {
+      const model = get(name);
+      if (!model) return;
+      for (const o of old) o.removeFromParent();
+      parent.add(model);
+    };
+    swap(torso, 'corpo_tronco', torsoBlocks);
+    for (const arm of arms) {
+      swap(arm.upper, 'corpo_braco', [...arm.upper.children]);
+      swap(arm.fore, 'corpo_antebraco', [...arm.fore.children]);
+      swap(arm.stump, 'corpo_coto', [...arm.stump.children]);
+    }
+    quiet();
+  }
+  /** Aponta um segmento (modelado ao longo de -Y) de `from` até `to`. */
+  function aim(obj: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3, length: number) {
+    obj.position.copy(from);
+    delta.subVectors(to, from);
+    const d = delta.length();
+    obj.scale.set(1, Math.max(0.001, d / length), 1);
+    if (d > 1e-6) obj.quaternion.setFromUnitVectors(down, delta.divideScalar(d));
+  }
+  /** IK de dois ossos: cotovelo para baixo, para fora e um pouco para trás. */
+  function solveArm(i: number, wrist: THREE.Vector3) {
+    const sign = i === 0 ? -1 : 1;
+    torso.localToWorld(start.set(sign * SHOULDER.x, SHOULDER.y, SHOULDER.z));
+    dir.subVectors(wrist, start);
+    const d = Math.max(1e-4, dir.length());
+    dir.divideScalar(d);
+    const reach = UPPER + FORE;
+    if (d >= reach * 0.999) {
+      elbow.copy(start).addScaledVector(dir, (d * UPPER) / reach); // braço esticado (estica um pouco se precisar)
+    } else {
+      const a = (UPPER * UPPER - FORE * FORE + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, UPPER * UPPER - a * a));
+      pole.set(sign * 0.55, -1, 0.45).applyQuaternion(torso.quaternion);
+      pole.addScaledVector(dir, -pole.dot(dir));
+      if (pole.lengthSq() < 1e-8) pole.set(sign, 0, 0);
+      pole.normalize();
+      elbow.copy(start).addScaledVector(dir, a).addScaledVector(pole, h);
+    }
+    aim(arms[i].upper, start, elbow, UPPER);
+    aim(arms[i].fore, elbow, wrist, FORE);
+  }
 
   interface Frame {
     head: THREE.Object3D;
     hands: Partial<Record<Side, THREE.Object3D>>;
     /** parte pedida e ainda não tirada ('' = nenhuma) */
     part: string;
+    /** pose de cada controle, mesmo do lado da mão perdida (para os braços) */
+    tracked: Partial<Record<Side, THREE.Object3D>>;
+    /** lado da mão perdida */
+    lost?: Side;
     /** mão que segura o utensílio certo */
     toolHand?: Side;
     dt: number;
     stained: boolean;
     chestOpen: boolean;
   }
-  function frame({ head, hands, part, toolHand, dt, stained, chestOpen }: Frame): Side | 'center' | undefined {
+  function frame({ head, hands, tracked, lost, part, toolHand, dt, stained, chestOpen }: Frame): Side | 'center' | undefined {
     root.visible = true;
-    head.getWorldPosition(torso.position);
+    // No VR a câmera é um par de olhos: o centro da cabeça fica entre os dois.
+    const eyes = (head as THREE.ArrayCamera).isArrayCamera ? (head as THREE.ArrayCamera).cameras : [];
+    if (eyes.length === 2) {
+      eyes[0].getWorldPosition(torso.position);
+      eyes[1].getWorldPosition(sample);
+      torso.position.add(sample).multiplyScalar(0.5);
+    } else head.getWorldPosition(torso.position);
     head.getWorldQuaternion(orientation);
     yaw.setFromQuaternion(orientation, 'YXZ');
-    torso.rotation.y = yaw.y;
+    // O tronco segue o olhar com atraso e no máximo 35° de diferença (o pescoço gira primeiro).
+    if (bodyYaw === null) bodyYaw = yaw.y;
+    let diff = Math.atan2(Math.sin(yaw.y - bodyYaw), Math.cos(yaw.y - bodyYaw));
+    const limit = 0.6;
+    if (Math.abs(diff) > limit) {
+      bodyYaw += diff - Math.sign(diff) * limit;
+      diff = Math.sign(diff) * limit;
+    }
+    bodyYaw += diff * (1 - Math.exp(-dt * 1.8));
+    torso.rotation.y = bodyYaw;
     torso.updateMatrixWorld(true);
     stain.visible = stained;
     opening.visible = chestOpen;
+    if (drop.visible) {
+      dropSpeed += 9.8 * dt;
+      drop.position.y -= dropSpeed * dt;
+      if (drop.position.y < 1.09 || dropY - drop.position.y > 0.9 || !lost) drop.visible = false;
+    }
     const grip = toolHand && hands[toolHand];
     const point = grip ? grip.localToWorld(tip.copy(TOOL_REACH)) : undefined;
     let closest: Side | 'center' | undefined;
@@ -179,22 +285,33 @@ export function playerBody(scene: THREE.Scene) {
       const sign = i === 0 ? -1 : 1;
       const hand = hands[side];
       const arm = arms[i];
-      arm.visible = Boolean(hand);
-      if (hand) {
-        torso.localToWorld(start.set(sign * 0.16, -0.23, 0.035));
-        hand.getWorldPosition(end);
-        delta.subVectors(end, start);
-        if (part === 'blood' && point) {
-          armLine.set(start, end).closestPointToPoint(point, true, near);
-          const d = point.distanceTo(near);
-          if (d < distance) {
-            closest = side;
-            distance = d;
+      const pose = tracked[side];
+      arm.upper.visible = arm.fore.visible = Boolean(pose);
+      arm.stump.visible = Boolean(pose) && lost === side;
+      if (pose) {
+        pose.localToWorld(end.copy(WRIST));
+        solveArm(i, end);
+        if (lost === side) {
+          arm.stump.position.copy(end);
+          arm.stump.quaternion.copy(arm.fore.quaternion);
+          dropT += dt;
+          if (!drop.visible && dropT > 1.3) {
+            arm.stump.localToWorld(drop.position.set(0, -0.012, 0));
+            dropY = drop.position.y;
+            dropSpeed = 0;
+            drop.visible = true;
+            dropT = 0;
           }
         }
-        arm.position.copy(start).lerp(end, 0.5);
-        arm.scale.y = Math.max(0.001, delta.length());
-        if (delta.lengthSq() > 1e-6) arm.quaternion.setFromUnitVectors(up, delta.normalize());
+      }
+      if (hand && part === 'blood' && point) {
+        hand.localToWorld(end.copy(WRIST));
+        armLine.set(arm.fore.position, end).closestPointToPoint(point, true, near);
+        const d = point.distanceTo(near);
+        if (d < distance) {
+          closest = side;
+          distance = d;
+        }
       }
       const mark = marks[i];
       mark.visible =
@@ -257,11 +374,22 @@ export function playerBody(scene: THREE.Scene) {
   return {
     root,
     frame,
+    dress,
+    /** Ensaios: ombro, cotovelo e punho de cada braço (mundo) e se o coto aparece. */
+    report: () =>
+      arms.map((a) => ({
+        shoulder: a.upper.position.toArray().map((v) => +v.toFixed(3)),
+        elbow: a.fore.position.toArray().map((v) => +v.toFixed(3)),
+        wrist: a.fore.localToWorld(new THREE.Vector3(0, -FORE, 0)).toArray().map((v) => +v.toFixed(3)),
+        visible: a.upper.visible,
+        stump: a.stump.visible,
+      })),
     clear,
     chestPosition,
     target,
     hide() {
       root.visible = false;
+      bodyYaw = null;
       clear();
     },
   };

@@ -553,9 +553,26 @@ def b_licor_cafe():
     return parts
 
 
+def b_tonic_water():
+    gid = 'tonic_water'
+    # garrafinha de vidro verde-clara de água tônica (cliente 11, Gin-tônica; 11/12/2026), tampa de metal
+    prof = [(0, 0), (0.027, 0), (0.03, 0.006), (0.03, 0.1), (0.027, 0.122), (0.016, 0.15), (0.012, 0.18),
+            (0.012, 0.2), (0.0135, 0.202), (0.012, 0.204)]
+    parts = [put(revolve('g_' + gid, prof), glass(gid, (0.78, 0.92, 0.8), 0.05))]
+    parts.append(put(revolve('l_' + gid, fill_profile(prof, 0.86)), liquid(gid, (0.93, 0.96, 0.9))))
+    parts.append(band(gid, prof, 0.03, 0.095, label(gid, [('TÔNICA', 0.013, 'display'), ('---', 0.004, ''),
+                                                            ('água tônica · quinino', 0.006, 'italic'),
+                                                            ('200 ml', 0.005, 'serif')],
+                                                      (0.96, 0.93, 0.82), (0.1, 0.2, 0.18), (0.85, 0.62, 0.1),
+                                                      w=512, h=600, scale=0.9),
+                      half_angle=1.1))
+    parts.append(cap('c_' + gid, 0.0145, 0.2, 0.012, gold, ridges=21))
+    return parts
+
+
 BUILDERS = [b_rum, b_cachaca, b_whisky, b_tequila, b_gin, b_vodka, b_orange_liqueur, b_campari, b_sweet_vermouth,
             b_dry_vermouth, b_cola, b_soda_water, b_ginger_beer, b_lemon_juice, b_sugar_syrup, b_angostura,
-            b_licor_cafe]
+            b_licor_cafe, b_tonic_water]
 
 
 def join(parts, name):
@@ -577,7 +594,8 @@ for i, build in enumerate(BUILDERS):
     obj.location = ((i % 9) * 0.14, (i // 9) * 0.2, 0)
     bottles.append(obj)
 
-lib.export(bottles, os.path.join(OUT, 'garrafas_v2.glb'))
+# v3 (11/12/2026): + água tônica; a v2 continua em public/models/props/garrafas_v2.glb
+lib.export(bottles, os.path.join(OUT, 'garrafas_v3.glb'))
 
 
 # ------------------------------------------------------------------ folha de conferência

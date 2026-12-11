@@ -42,6 +42,8 @@ interface Hand extends Holder {
   rawSelect?: boolean;
   /** objeto mirado que está longe demais para pegar */
   far?: Item | null;
+  /** o controle tem pose neste quadro (vale também para a mão perdida: o coto segue o braço) */
+  posed?: boolean;
 }
 
 export interface ControlsOptions {
@@ -188,7 +190,7 @@ export function bindControls(o: ControlsOptions) {
     return hit;
   }
   function grabbable(item: Item) {
-    return Boolean(item.held) || item.id.startsWith('bin-') || item.id.startsWith('choose-') || item.id.startsWith('event-');
+    return Boolean(item.held) || Boolean(item.grabAs) || item.id.startsWith('bin-') || item.id.startsWith('choose-') || item.id.startsWith('event-');
   }
   /** Tentou pegar algo longe: aviso claro e um toque no controle. */
   function tooFar(hand: Hand) {
@@ -214,6 +216,14 @@ export function bindControls(o: ControlsOptions) {
   function resetItem(holder: Holder) {
     const item = holder.held;
     if (!item) return;
+    if (item.tether) {
+      // Livro de receitas: o cordão o recolhe até o atril (animado pela cena).
+      holder.held = null;
+      holder.triggerItem = null;
+      holder.motion = newMotion();
+      item.tether();
+      return;
+    }
     // Utensílios da gaveta não voltam sozinhos: caem de onde estão.
     if (item.stow) return throwItem(holder, delta.set(0, 0, 0), axis.set(0, 0, 0));
     item.obj.position.copy(item.home);
@@ -273,6 +283,18 @@ export function bindControls(o: ControlsOptions) {
     const source = item?.id.startsWith('event-') ? item : null;
     if (source) item = items.get(source.id.slice(6)) ?? null;
     if (item?.id.startsWith('bin-')) item = items.get(item.id.slice(4)) ?? null;
+    if (item?.grabAs) item = items.get(item.grabAs) ?? null;
+    if (item?.tether) {
+      // O livro se lê a qualquer hora, sem começar o turno.
+      if (holders().some((h) => h.held === item)) return;
+      o.onInteraction();
+      holder.held = item;
+      holder.motion = newMotion();
+      follow(holder);
+      feedback(item.name + ' em mãos. Solte para ele voltar ao atril.');
+      o.onSound?.('pick', item);
+      return;
+    }
     if (item?.id === 'sugar') {
       feedback('Pegue a colher para retirar o açúcar.');
       return;
@@ -318,7 +340,8 @@ export function bindControls(o: ControlsOptions) {
   function follow(holder: Holder) {
     const anchor = holder.el;
     const obj = holder.held!.obj;
-    point.set(...((holder.isMouse ? [0.18, -0.2, -0.43] : [0, 0, -0.045]) as [number, number, number]));
+    const hold = holder.held!.hold;
+    point.set(...((holder.isMouse ? (hold ? [0, -0.06, -0.5] : [0.18, -0.2, -0.43]) : [0, 0, -0.045]) as [number, number, number]));
     anchor.localToWorld(point);
     root.worldToLocal(point);
     obj.position.copy(point);
@@ -330,6 +353,10 @@ export function bindControls(o: ControlsOptions) {
     // macerador ficam bem abaixo da mão e alcançam o fundo do copo pousado na bancada.
     const grip = !holder.isMouse && GRIPS[holder.held!.id];
     if (grip) obj.position.sub(dest.set(...grip).applyQuaternion(obj.quaternion));
+    if (hold && !holder.isMouse) {
+      obj.quaternion.multiply(hold.turn);
+      obj.position.sub(dest.copy(hold.grip).applyQuaternion(obj.quaternion));
+    }
     obj.updateMatrixWorld(true);
   }
   function mark(item: Item | null, cursorRing: THREE.Object3D) {
@@ -349,6 +376,11 @@ export function bindControls(o: ControlsOptions) {
       if (target?.id.startsWith('event-')) return pick(holder, target);
       if (target && activate(target.id)) return;
       if (holder.isMouse && !release && target) pick(holder, target);
+      return;
+    }
+    if (item.tether) {
+      if (release) resetItem(holder);
+      else if (target) activate(target.id);
       return;
     }
     if (!live()) return;
@@ -475,6 +507,7 @@ export function bindControls(o: ControlsOptions) {
   }
   function drop(hand: Hand) {
     if (!hand.held) return;
+    if (hand.held.tether) return resetItem(hand);
     follow(hand);
     const id = hand.held.id;
     let target: Item | null = null;
@@ -834,8 +867,11 @@ export function bindControls(o: ControlsOptions) {
         if (!hand.held) hand.gripPressed = hand.selectPressed = false;
       }
       hand.el.visible = hand.aim.visible = Boolean(pose) && hand.side !== lostHand;
+      hand.posed = Boolean(pose);
       if (hand.side === lostHand) {
         if (hand.held) resetItem(hand);
+        // a mão some, mas o braço continua: a pose segue para o coto (src/scene/body.ts)
+        if (pose) poseObject(hand.el, pose);
         continue;
       }
       if (!pose) {
@@ -964,6 +1000,11 @@ export function bindControls(o: ControlsOptions) {
     handObject(side: 'left' | 'right') {
       const hand = hands.find((h) => h.side === side);
       return hand && hand.el.visible && side !== lostHand ? hand.el : undefined;
+    },
+    /** Pose do controle de cada lado, mesmo da mão perdida (para os braços e o coto). */
+    trackedHand(side: 'left' | 'right') {
+      const hand = hands.find((h) => h.side === side);
+      return hand?.posed && xrSession ? hand.el : undefined;
     },
     /** O que cada mão do VR segura (id do item). */
     heldBy(side: 'left' | 'right') {

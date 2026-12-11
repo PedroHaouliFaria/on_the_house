@@ -347,6 +347,9 @@ def lectern():
         box('atril_base', (0.3, 0.22, 0.12), (0, 0.11, 0), wood, 0.008, 0.55),
         box('atril_tampo', (0.32, 0.018, 0.14), (0, 0.231, 0), wood, 0.004, 0.55),
         box('atril_rodape', (0.316, 0.016, 0.136), (0, 0.008, 0), brass_dark, 0.002),
+        # carretel do cordão retrátil do livro (11/12/2026), na face da frente do atril
+        tube('atril_carretel', [(0, 0.12, 0.061), (0, 0.12, 0.084)], 0.035, brass_dark, 24),
+        tube('atril_carretel_tampa', [(0, 0.12, 0.084), (0, 0.12, 0.09)], 0.026, brass, 24),
     ]
     return join(parts, 'atril')
 
@@ -355,6 +358,10 @@ def book():
     parts = [box('livro_capa', (0.69, 0.36, 0.027), (0, 0, 0), leather, 0.004)]
     for x in (-0.163, 0.163):
         parts.append(box(f'livro_paginas{x}', (0.318, 0.336, 0.0245), (x, 0, 0.0278), paper, 0.002))
+    # alça de latão sob a lombada: a mão segura aqui e o cordão se prende no olhal (11/12/2026)
+    parts.append(tube('livro_alca', [(-0.045, -0.181, 0), (-0.045, -0.235, 0), (-0.03, -0.241, 0), (0.03, -0.241, 0),
+                                     (0.045, -0.235, 0), (0.045, -0.181, 0)], 0.006, brass, 10))
+    parts.append(tube('livro_olhal', [(0, -0.241, -0.008), (0, -0.241, 0.008)], 0.009, brass_dark, 12))
     parts.append(tube('livro_fita', [(0.02, 0.17, 0.042), (0.025, 0.1, 0.043), (0.02, -0.19, 0.043)], 0.003,
                       P('fita_vinho', (0.3, 0.02, 0.03), roughness=0.5), 4))
     return join(parts, 'livro')
@@ -532,7 +539,8 @@ everything = []
 for n in nodes:
     everything.append(n)
     everything += list(n.children)
-lib.export(everything, os.path.join(OUT, 'utensilios.glb'))
+# v2 (11/12/2026): alça e carretel do livro de receitas; a v1 continua em public/models/props/utensilios.glb
+lib.export(everything, os.path.join(OUT, 'utensilios_v2.glb'))
 
 # Relatório: caixa de cada nó em coordenadas do jogo (Y para cima).
 bpy.context.view_layer.update()

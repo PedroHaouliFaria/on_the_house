@@ -1,5 +1,5 @@
 // Ensaio de VR sem headset: simula um Meta Quest 3 (IWER) no Chrome, entra na
-// sessão WebXR e joga os 15 pedidos só com gestos dos controles: pegar o copo na
+// sessão WebXR e joga os 16 pedidos só com gestos dos controles: pegar o copo na
 // prateleira, inclinar garrafas, soltar porções, colherada de açúcar, macerar,
 // mexer, tampar, agitar, despejar da coqueteleira, coletar bichos, servir na mão e,
 // nos drinks corporais, responder à Dama Pálida, abrir a gaveta, encostar o utensílio
@@ -342,6 +342,25 @@ try {
     console.log('VR · ' + name + ': ok');
   }
 
+  // Livro de receitas (11/12/2026): pega pela alça de latão, traz para perto do rosto para ler
+  // e solta; o cordão retrátil o leva de volta ao atril.
+  {
+    const alca = await page.evaluate(() => window.__barman.station.pointOf('book', -0.222));
+    await pose(R, [alca.x, alca.y, alca.z]);
+    await wait(slow(600));
+    await grip(R, 1);
+    await wait(slow(600));
+    assert.equal(await page.evaluate(() => window.__barman.station.heldIn('right')), 'book', 'pegar o livro pela alça');
+    await moveTo([0.12, 1.3, -0.3], UPRIGHT, R, slow(900));
+    const lendo = await where('book');
+    const perto = Math.hypot(lendo.x, lendo.y - 1.6, lendo.z);
+    assert.ok(perto < 0.5, 'livro perto do rosto para ler (' + perto.toFixed(2) + ' m)');
+    await release();
+    assert.equal(await page.evaluate(() => window.__barman.station.bookAtRest()), false, 'o livro volta animado, não some');
+    await page.waitForFunction(() => window.__barman.station.bookAtRest(), {}, { timeout: 20000 });
+    console.log('VR · livro de receitas: pegar, ler de perto e voltar pelo cordão: ok');
+  }
+
   // 1 Cuba Libre (montar)
   await chooseGlass('highball');
   await pour('rum');
@@ -422,12 +441,25 @@ try {
   await special('spider');
   await stir();
   await serveGlass('Martini com aranha');
+  // 11 Gin-tônica (Desavisada)
+  await chooseGlass('highball');
+  await pour('gin');
+  await pour('tonic_water');
+  await portion('lime');
+  await portion('ice');
+  await serveGlass('Gin-tônica');
   // 12 Dry Martini com olho (pinça)
   await chooseGlass('coupe');
   await pour('gin');
   await pour('dry_vermouth');
   await portion('ice');
   await extract('eye');
+  {
+    // o visor daquele olho escurece (pulsando vermelho) e o outro continua vendo
+    await wait(slow(900));
+    const fx = await page.evaluate(() => window.__barman.station.bodyDebug());
+    assert.ok(fx.blindness > 0.5, 'olho perdido escurece (' + fx.blindness + ')');
+  }
   await special('eye');
   await stir();
   await serveGlass('Dry Martini com olho');
@@ -438,6 +470,13 @@ try {
   await pour('angostura');
   await portion('ice');
   await extract('ear');
+  {
+    // o áudio espacial passa só pelo ouvido que sobrou
+    await wait(slow(600));
+    const lado = (await state()).body.effects.ear;
+    const [esq, dir] = (await page.evaluate(() => window.__barman.station.bodyDebug())).ear;
+    assert.deepEqual([esq < 0.05, dir < 0.05], [lado === 'left', lado === 'right'], 'ouvido ' + lado + ' mudo: ' + esq + ', ' + dir);
+  }
   await special('ear');
   await stir();
   await serveGlass('Old Fashioned com orelha');
@@ -449,6 +488,10 @@ try {
   await extract('hand');
   assert.equal((await state()).body.effects.hand, 'left', 'perdeu a mão esquerda');
   assert.equal((await page.evaluate(() => window.__barman.station.debugHands()))[0].visible, false, 'a mão esquerda sumiu');
+  {
+    const braco = (await page.evaluate(() => window.__barman.station.bodyDebug())).arms[0];
+    assert.ok(braco.visible && braco.stump, 'o braço esquerdo continua e termina num coto');
+  }
   await special('hand');
   await serveGlass('Black Russian com mão inteira');
   // 15 Daiquiri com dentes (alicate na boca)
@@ -482,7 +525,7 @@ try {
   assert.equal(end.dead, true);
   assert.deepEqual(Object.keys(end.body.effects).sort(), ['blood', 'ear', 'eye', 'hand', 'heart', 'teeth']);
   assert.deepEqual(errors, [], 'Sem erros no console');
-  console.log('Ensaio de VR (simulado): os 15 pedidos por gestos aprovados.');
+  console.log('Ensaio de VR (simulado): os 16 pedidos por gestos aprovados.');
 } finally {
   await browser?.close();
   server?.kill();
