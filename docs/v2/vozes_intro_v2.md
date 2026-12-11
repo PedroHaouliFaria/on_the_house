@@ -18,3 +18,7 @@ v1 (ElevenLabs falando português) em [vozes_intro_v1.md](vozes_intro_v1.md). Fe
 | Boa noite. Uma Cuba Libre, por favor. | Hun zareim. Grãrau Trôtra Rãgãl, grôk mãdraun. |
 
 Gerador: `art/audio/gerar_falas_gibberish.py` (`--mostrar` lista o texto sem gerar) → `public/audio/intro_v3/`. Na URL, `?vozes=v2` volta ao português da ElevenLabs e `?vozes=v1` às vozes do Mac.
+
+## Tom constante (11/12/2026)
+
+Felipe: "mas no fim ele muda o tom de voz fica mais fino". Com estabilidade 0,35 a voz derivava de tom nas falas do fim; agora estabilidade 0,62, estilo 0,25, e o sussurro sem corte de graves. Tom medido de cada fala (mediana, Hz): todas entre 63 e 96.

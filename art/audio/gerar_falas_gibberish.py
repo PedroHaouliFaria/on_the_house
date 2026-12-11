@@ -20,7 +20,14 @@ import argparse, hashlib, os, re, subprocess, sys, tempfile, unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import gerar_falas_intro_elevenlabs as base  # noqa: E402
 from gerar_falas_intro_elevenlabs import EFEITOS, FALAS, VOZES, tts  # noqa: E402
+
+# Felipe (11/12/2026): "mas no fim ele muda o tom de voz fica mais fino". Com estabilidade baixa a
+# voz subia de tom nas falas do fim (até ~270 Hz contra ~90 Hz). Mais estável, mesma velocidade, e
+# o sussurro do fim sem o corte de graves (era ele que afinava a voz).
+base.RAPIDO.update({'stability': 0.62, 'style': 0.25})
+EFEITOS['sussurro'] = 'lowpass=f=6500,aecho=0.6:0.5:30|70:0.3|0.2,volume=1.8'
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'public' / 'audio' / 'intro_v3'

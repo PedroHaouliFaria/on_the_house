@@ -298,3 +298,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "fiqcou bom sim o gibberish"
 → Gibberish das falas aprovado (`public/audio/intro_v3/`).
+
+**Felipe (11/12/2026):** "mas no fim ele muda o tom de voz fica mais fino"
+→ Medido: com a voz pouco estável, "Aproveite seu primeiro dia" e "Assina logo" subiam muito de tom (a última fala chegava a ~440 Hz contra ~70 Hz das outras), e o filtro de sussurro cortava os graves. Gibberish regerado com a voz mais estável e o sussurro sem o corte: agora todas as falas do Proprietário ficam entre 63 e 96 Hz. A versão aprovada antes está no git (commit 58c4506).
