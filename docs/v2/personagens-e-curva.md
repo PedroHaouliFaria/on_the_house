@@ -13,7 +13,7 @@ Registro de 26/11/2026 das decisões da conversa que deu origem ao devlog. O Fel
   - *Estranheza dos pedidos*: sobe e desce conforme o cliente.
   - *Estranheza do ambiente*: só sobe; nunca volta ao normal. Ex.: na Gin-tônica do cliente 11 a receita é comum, mas o jogador já perdeu partes do corpo, a luz mudou e a música está distorcida.
 - **O comportamento dos clientes fica estranho antes da aparência.** Uma pessoa normal pedindo algo absurdo perturba mais que um monstro.
-- Distribuição 4 + 4 + 4 + 3: 7 drinks normais, 3 ambientais, 5 corporais. Larvas e língua foram retiradas da sequência anterior.
+- Distribuição 4 + 4 + 4 + 4: 7 drinks normais, 3 ambientais, 6 corporais. Larvas e língua foram retiradas da sequência anterior.
 
 ## Curva
 
@@ -32,9 +32,10 @@ Registro de 26/11/2026 das decisões da conversa que deu origem ao devlog. O Fel
 | 11 | Desavisada | Gin-tônica | 3 |
 | 12 | Cego | Dry Martini com olho | 7 |
 | 13 | Sem-Rosto | Old Fashioned com orelha | 8 |
-| 14 | Sorridente | Daiquiri com dentes | 9 |
-| 15 | Proprietário | Black Russian com dedo | 9,5 |
-| — | Epílogo: fechamento, contrato, assinatura com sangue, combustão, morte | | 9,5 → 10 |
+| 14 | Colecionador | Black Russian com mão inteira | 9 |
+| 15 | Sorridente | Daiquiri com dentes | 9 |
+| 16 | Proprietário | Última Batida com o coração | 9,5 |
+| — | Epílogo: morte do protagonista após a entrega do coração | | 9,5 → 10 |
 | — | Cutscene final | | — |
 
 ## Progressão dos personagens
@@ -62,7 +63,7 @@ Registro de 26/11/2026 das decisões da conversa que deu origem ao devlog. O Fel
 - **Cego:** venda nos olhos, mas **acompanha perfeitamente todos os movimentos do jogador**.
 - **Sem-Rosto:** sem nenhuma feição. **A voz parece vir de pontos diferentes do bar.**
 - **Sorridente:** sorriso desproporcional e permanente; **pequenas risadas mesmo quando não fala**.
-- **Proprietário:** vestido de preto, rosto sempre encoberto pela escuridão; voz calma, firme, autoritária. Depois de receber o drink, desaparece e começa o epílogo do contrato.
+- **Proprietário:** vestido de preto, rosto sempre encoberto pela escuridão; voz calma, firme, autoritária. Recebe o coração no último drink. O protagonista morre e o turno termina.
 
 ## Produção sugerida
 

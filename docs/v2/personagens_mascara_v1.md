@@ -43,8 +43,9 @@ Proposta para aprofundar com o Felipe **antes** de gerar o guarda-roupa. Base: m
 | # | Quem | Silhueta e roupa | Máscara | Detalhe / comportamento |
 |---|---|---|---|---|
 | 13 | **Sem-Rosto** · Old Fashioned **com sua orelha** | Sobretudo cinza comprido, cachecol enrolado até o queixo | **Porcelana em branco**: sem relevo, sem pintura | A voz vem de vários pontos do bar |
-| 14 | **Sorridente** · Daiquiri **com seus dentes** | Colete listrado de mestre de cerimônias, gravata-borboleta, luvas | **Sorriso esculpido** de orelha a orelha, com dentes pintados | Risadinhas mesmo calado; o sorriso abre mais depois do pedido |
-| 15 | **Proprietário** · Black Russian **com seu dedo** | Smoking, capa longa até o chão, anel de ouro, muito alto | **Preta, sem rosto**, só dois olhos-buraco com brilho fraco | Fala calmo; some depois do drink e começa o contrato |
+| 14 | **Colecionador** · Black Russian com a mão inteira | Visual a definir | A definir | Recebe o drink antes do Sorridente |
+| 15 | **Sorridente** · Daiquiri **com seus dentes** | Colete listrado de mestre de cerimônias, gravata-borboleta, luvas | **Sorriso esculpido** de orelha a orelha, com dentes pintados | Risadinhas mesmo calado; o sorriso abre mais depois do pedido |
+| 16 | **Proprietário** · Última Batida **com seu coração** | Smoking, capa longa até o chão, anel de ouro, muito alto | **Preta, sem rosto**, só dois olhos-buraco com brilho fraco | Fala calmo; recebe o último drink e o protagonista morre |
 
 ## O bar ao redor
 

@@ -65,8 +65,9 @@ Isso **substitui** a versão "suavizada" do devlog (6.5), que pedia máscara nos
 | Sangue (9) | Batimento cardíaco audível e vinheta pulsando com ele | Pós-processamento + loop de áudio sincronizado |
 | Olho (12) | **Um olho do headset fica escuro** (o lado escolhido/tirado) | Renderização por olho: camadas do Three.js (layer só do olho esquerdo/direito) com um "fechamento" animado na lente daquele olho |
 | Orelha (13) | **Para de ouvir daquele lado** no fone/alto-falante do Quest | Web Audio: separar canais e zerar o lado perdido no mix final (inclusive o piano e as vozes) |
-| Dentes (14) | Respiração e voz do próprio jogador alteradas | Sons de respiração/vocalização do protagonista com filtro |
-| Dedo (15) | A mão virtual passa a ter um dedo a menos, em todas as animações | Variante do modelo da mão (controle e hand tracking) |
+| Dentes (15) | Respiração e voz do próprio jogador alteradas | Sons de respiração/vocalização do protagonista com filtro |
+| Mão inteira (14) | A mão escolhida perde suas interações | Ocultar a mão virtual |
+| Coração (16) | O protagonista morre depois de servir | Encerrar o turno |
 
 Regras:
 - **Cada sacrifício é um momento**, com animação própria (não um corte seco): o objeto ritual, o gesto, a parte do corpo virando um ingrediente estilizado, e o efeito se instalando aos poucos (ex.: a visão daquele olho se fechando como uma pálpebra).
@@ -80,13 +81,13 @@ Fontes: `docs/ficha-do-projeto.md`, `docs/planejamento.md`, `docs/moodboard/inde
 
 ### Documentado
 - **Premissa:** bartender num bar que cobra um preço cada vez mais pessoal; quanto melhor cumpre o turno, menos humano se torna.
-- **Arco em 4 atos + epílogo, 15 pedidos, 22h às 02h:**
+- **Arco em 4 atos + epílogo, 16 pedidos, 22h às 02h:**
   - I · Normalidade (22h–23h): Executivo, Turista, Aposentado, Festeira.
   - II · Primeira anomalia (23h–00h): Cavalheiro (barata), Universitário, Detetive, Homem Encharcado (gosma).
   - III · Algo está errado (00h–01h): Dama Pálida (pedido 9, corporal, ainda sem detalhe), Homem Alongado (aranha), sangue fictício, Desavisada (gin-tônica), Cego (exige o olho do avatar).
-  - IV · Degradação (01h–02h): Sem-Rosto (orelha), Sorridente (dentes), Proprietário (dedo).
-- **Endgame:** após o 15º pedido o bar fecha, o protagonista assina um contrato, o contrato entra em combustão, a morte é fade + áudio com câmera estável, e uma cutscene leva aos créditos. A placa FECHADO é uma possibilidade.
-- **Mecânicas previstas:** 15 receitas, 3 eventos ambientais recuperáveis, 5 consequências persistentes, técnicas montar/macerar/mexer/agitar, opções de conforto.
+  - IV · Degradação (01h–02h): Sem-Rosto (orelha), Colecionador (mão inteira), Sorridente (dentes), Proprietário (coração).
+- **Endgame:** o protagonista entrega o coração no 16º pedido, morre e o bar fecha. A cutscene leva aos créditos. A placa FECHADO é uma possibilidade.
+- **Mecânicas previstas:** 16 receitas, 3 eventos ambientais recuperáveis, 5 consequências persistentes, técnicas montar/macerar/mexer/agitar, opções de conforto.
 - **Luz por ato (moodboard):** âmbar/creme → oliva/nogueira → estanho/vinho → carvão/cinza rosado. Quinas da sala somem primeiro; no Ato IV rosto e porta afundam no escuro, mas aros dos copos e legendas ficam legíveis.
 - **Som por ato (moodboard):** jazz baixo e gelo nítido (I); ruído à esquerda anunciando a barata (II); batimento discreto (III); silêncio que abre espaço para a voz do Proprietário e o ruído da pena (IV). Referência: sons ficando difíceis de localizar.
 - **Referências:** Manet (Bar aux Folies-Bergère), Van Gogh (Café à noite), Kalf (natureza-morta), Redon (Aranha sorridente), VA-11 HALL-A (ritmo de atendimento), The Lighthouse (tensão do último ato).
@@ -94,7 +95,7 @@ Fontes: `docs/ficha-do-projeto.md`, `docs/planejamento.md`, `docs/moodboard/inde
 ### Não documentado / em aberto
 - ~~Devlog com o roteiro completo~~ → recebido em 26/11 e salvo na raiz do repo.
 - **As 5 consequências persistentes:** quais são exatamente, como aparecem no corpo/visão/audição do jogador e como ficam confortáveis em VR.
-- **Como os sacrifícios corporais funcionam como interação** (olho, orelha, dentes, dedo): só existe a diretriz de serem "abstratos" e não impedirem de continuar.
+- **Como os sacrifícios corporais funcionam como interação** (sangue, olho, orelha, mão inteira, dentes e coração): só existe a diretriz de serem "abstratos" e não impedirem de continuar.
 - **O que acontece se o jogador se recusar ou errar muito:** não há escolha, final alternativo nem derrota.
 - **Quem é o Proprietário, o que é o contrato, o que o jogador entende no final.**
 - **Conteúdo da cutscene final** (marcado como "em aberto").
