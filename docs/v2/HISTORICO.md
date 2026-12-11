@@ -304,3 +304,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026), sobre dar gibberish aos clientes também:** "Yes, customers too"
 → Os clientes falam em gibberish, cada um com uma voz estranha da ElevenLabs: o pedido quando chegam ao balcão (a Dama Pálida, a pergunta e depois o pedido) e a reclamação de cada nível de irritação. Os créditos da ElevenLabs acabaram no meio: a Sorridente, o Proprietário no pedido final e a 3ª reclamação do Colecionador ficaram só com legenda até haver créditos. Detalhes em [vozes_clientes_v1.md](vozes_clientes_v1.md).
+
+**Felipe (11/12/2026):** "nao vou colcar a voz, apenas reutilize vozes existentes, ninguem vai notar. coloque espacado"
+→ Sem gerar vozes novas: a Sorridente (cliente 15) usa as falas da Turista (cliente 2); o Proprietário no pedido final usa as falas dele da introdução; a 3ª reclamação do Colecionador repete a 2ª. Detalhes em [vozes_clientes_v1.md](vozes_clientes_v1.md).

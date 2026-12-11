@@ -28,17 +28,17 @@ Felipe aprovou o gibberish da introdução ("fiqcou bom sim o gibberish") e pedi
 | Cego | Lex | goblin que sussurra |
 | Sem-Rosto | Ian | alienígena distorcido |
 | Colecionador | Mordred | vilão teatral |
-| Sorridente | Monika Sogam | sinistra, arrastada |
+| Sorridente | (falas da Turista; Monika Sogam se houver créditos) | |
 | Proprietário | Rannox | o mesmo da introdução |
 
-## Pendente: os créditos da ElevenLabs acabaram
+## Sem créditos: vozes reaproveitadas
 
-A conta ficou com 0 créditos no meio da geração. Ficaram **sem voz** (só legenda): a 3ª reclamação do Colecionador (usa a 2ª no lugar), a Sorridente inteira e o Proprietário no pedido final (Última Batida). Quando houver créditos:
+A conta da ElevenLabs ficou com 0 créditos no meio da geração. Felipe (11/12/2026): "nao vou colcar a voz, apenas reutilize vozes existentes, ninguem vai notar. coloque espacado". Reaproveitadas de quem fica longe na noite:
 
-```sh
-node art/audio/textos_clientes.mjs > art/audio/falas_clientes.json
-ELEVENLABS_API_KEY="$(grep '^ELEVENLABS_API_KEY=' ~/Documents/GitHub/cidadedasideias/.env | cut -d= -f2-)" \
-  python3 art/audio/gerar_falas_clientes.py --so black_russian_hand daiquiri_teeth last_beat_heart
-```
+- **Sorridente** (cliente 15) usa as falas da **Turista** (cliente 2).
+- **Proprietário** no pedido final (16) usa as falas dele da introdução (mesma voz): o pedido é "Seu posto é aqui..." + "E não deixe ninguém esperando"; as reclamações são "E não deixe ninguém esperando", "Assina logo, assina logo!" e "Os clientes desta casa são... exigentes" (na língua inventada ninguém entende as palavras).
+- **Colecionador**: a 3ª reclamação repete a 2ª.
+
+Se um dia houver créditos, `gerar_falas_clientes.py --so daiquiri_teeth last_beat_heart black_russian_hand` gera as próprias.
 
 Arquivos: `public/audio/clientes/<pedido>_<fala>.ogg` (`pedido`, `pergunta`, `reclama1..3`), gerados por `art/audio/gerar_falas_clientes.py` a partir de `art/audio/falas_clientes.json`.
