@@ -3,7 +3,7 @@ import { QUEST } from '../app/device';
 // Porta do station.js do protótipo A-Frame, com as mesmas posições em metros.
 import * as THREE from 'three';
 import { BOOK_RECIPES, GLASSES, INGREDIENTS, ORDERS } from '../domain/game.js';
-import { BOTTLE_SPACING, bottleShelves } from '../interaction/bottle-placement.js';
+import { bottleShelves, bottleX } from '../interaction/bottle-placement.js';
 import { ART_Y, mountArtBar } from './art-bar';
 import { customerCast, dressBottle, dressGlass, dressUtensils, loadUtensils } from './dress';
 import { BASE, GLASS_SHAPES } from './glass-shapes.js';
@@ -21,13 +21,18 @@ import { vesselFeedback } from './vessel-feedback';
 import { customerFlow } from './customer-flow';
 import { faceMoods } from './face-mood';
 import { glassContents } from './glass-contents';
+import { bodyPiece, playerBody, TOOL_REACH, type Side } from './body';
+import { bodyEffects } from './body-effects';
+import { isBodyPart, toolFor } from '../domain/body.js';
 
 const colors: Record<string, string> = {
   rum: '#b66e35', cola: '#74483e', lime: '#9caf57', ice: '#b2e3e4', cachaca: '#afc28d', sugar: '#f0dfc1',
   whisky: '#bd8244', lemon_juice: '#e6c979', sugar_syrup: '#c48d7b', tequila: '#c39b5c', orange_liqueur: '#cd8645',
   gin: '#749e8c', campari: '#a04e50', sweet_vermouth: '#8d5355', mint: '#38784f', soda_water: '#97b9c2',
-  dry_vermouth: '#b3b87d', vodka: '#98b5c4', ginger_beer: '#a6894d',
+  dry_vermouth: '#b3b87d', vodka: '#98b5c4', ginger_beer: '#a6894d', angostura: '#5a1f12', licor_cafe: '#2b160b',
 };
+/** Pires na bancada onde cai a parte do corpo tirada (drinks corporais). */
+const BODY_SPOT: Vec3 = [0.2, 1.085, -0.545];
 const portions: Record<string, Vec3> = { lime: [0.39, 1.19, -0.7], mint: [0.64, 1.19, -0.7], ice: [-0.97, 1.17, 0.01] };
 
 export interface StationCallbacks {
@@ -246,7 +251,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   fill.visible = false;
   let utensil: ((name: string) => THREE.Object3D | null) | null = null;
   const BUG_MODEL: Record<string, string> = { cockroach: 'barata', spider: 'aranha', slug_slime: 'gosma' };
-  const drinkView = glassContents(glass, (id) => utensil?.(BUG_MODEL[id]) ?? null);
+  const drinkView = glassContents(glass, (id) => (isBodyPart(id) ? bodyPiece(id) : utensil?.(BUG_MODEL[id]) ?? null));
   customers = customerFlow({
     stage: root,
     person,
@@ -300,12 +305,14 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   spoonSugar.name = 'sugar-dose';
   spoonSugar.visible = false;
 
-  for (const [id, data] of Object.entries(INGREDIENTS) as [string, { name: string; kind: string; special?: boolean }][]) {
+  for (const [id, data] of Object.entries(INGREDIENTS) as [string, { name: string; kind: string; special?: boolean; body?: boolean; outOfStock?: boolean }][]) {
+    // Suco de tomate: só existe no livro (acabou). Partes do corpo: montadas mais abaixo.
+    if (data.outOfStock || data.body) continue;
     const shelf = bottleShelves.find((row) => row.stock.includes(id));
     let home: Vec3 = [0, 0, 0];
     if (shelf) {
-      const { stock, top, z } = shelf;
-      const x = ((stock.length - 1) / 2 - stock.indexOf(id)) * BOTTLE_SPACING;
+      const { top, z } = shelf;
+      const x = bottleX(shelf, id);
       home = [x, top + 0.0965, z];
       // Base para guardar a garrafa (desktop): aro de latão em volta do lugar e plaqueta com o nome.
       const slot = target('slot-' + id, 'Guardar ' + data.name, [x, top + 0.004, z]);
@@ -366,6 +373,33 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       cylinder(el, [0.011, 0.054, 0], 0.004, 0.011, '#587241', 6);
     } else box(el, [0, 0.003, 0], [0.072, 0.065, 0.063], colors[id]);
   }
+
+  // ---- Drinks corporais (protótipo do João Guilherme, src/corporais/, 10/12/2026) ----
+  // Cada parte é um ingrediente especial como a barata: o item que vai na mão e no copo, e
+  // uma "fonte" no pires da bancada (event-<parte>) que aparece depois de tirada do corpo.
+  const saucer = group(root, BODY_SPOT);
+  cylinder(saucer, [0, 0.004, 0], 0.075, 0.008, '#d8caa4', 24);
+  cylinder(saucer, [0, 0.0095, 0], 0.05, 0.003, '#c4b38c', 24);
+  const bodySources = new Map<string, THREE.Object3D>();
+  for (const [id, data] of Object.entries(INGREDIENTS) as [string, { name: string; body?: boolean }][]) {
+    if (!data.body) continue;
+    const piece = target(id, data.name, [BODY_SPOT[0], BODY_SPOT[1] + 0.04, BODY_SPOT[2]], true);
+    piece.add(bodyPiece(id));
+    piece.visible = false;
+    const source = target('event-' + id, data.name + ' na bancada', [BODY_SPOT[0], BODY_SPOT[1] + 0.04, BODY_SPOT[2]]);
+    source.add(bodyPiece(id));
+    source.visible = false;
+    bodySources.set(id, source);
+  }
+  const bodyRest = new THREE.Vector3(BODY_SPOT[0], BODY_SPOT[1] + 0.04, BODY_SPOT[2]);
+  /** Parte recém-tirada caindo do corpo até o pires (posição na estação). */
+  let landing: { id: string; at: THREE.Vector3 } | null = null;
+  // A resposta da Dama Pálida: placa de latão sob a legenda dela (gatilho ou clique).
+  const replyTarget = target('reply', 'Responder', [0.64, 1.47, -1.38]);
+  rotate(replyTarget, '0 -20 0');
+  const replyPlaque = engraved(replyTarget, [0, 0, 0], 0.6, 0.075, [0, 0, 0], 'Estamos sem suco de tomate');
+  replyTarget.visible = false;
+  void replyPlaque;
 
   // Medalhões de latão num pequeno atril de nogueira à esquerda da bancada.
   const controlsStand = group(root, [-1.0, 1.084, -0.8]);
@@ -444,7 +478,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     if (['shaker', 'lid', 'spoon', 'pliers', 'tweezers', 'knife', 'tray', 'ginger_beer'].includes(id)) return 'metal';
     if (id === 'pestle' || id === 'drawer') return 'wood';
     if (id.startsWith('bin-') || id === 'sugar' || id === 'tip-jar') return 'ceramic';
-    if (['lime', 'mint', 'cockroach', 'spider', 'slug_slime', 'soda_water'].includes(id)) return 'soft';
+    if (['lime', 'mint', 'cockroach', 'spider', 'slug_slime', 'soda_water'].includes(id) || isBodyPart(id)) return 'soft';
     return 'clink'; // vidro: copo e garrafas
   }
   const feedback = (message: string) => {
@@ -525,6 +559,11 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     }
     if (id === 'height') {
       recenter();
+      return true;
+    }
+    if (id === 'reply') {
+      foley.play('button', items.get(id)?.obj ?? null, 0.6);
+      act({ type: 'reply' });
       return true;
     }
     if (id === 'previous-page' || id === 'next-page') {
@@ -658,8 +697,56 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       if (step && kind !== 'shake') foley.play(kind, where, 0.8);
     },
   });
+  // Corpo do bartender no VR e as consequências que ficam nele (drinks corporais).
+  const player = playerBody(scene);
+  const bodyFx = bodyEffects(scene, gl, listener);
+  const toolTip = new THREE.Vector3();
+  const chestAt = new THREE.Vector3();
+  function updateBody(dt: number) {
+    const st = session.state;
+    const event = st.event;
+    const live = st.phase === 'playing' && !st.paused && !cutscene;
+    const xr = gl.xr.isPresenting;
+    for (const [id, source] of bodySources) {
+      source.visible = Boolean(live && event?.body && event.ingredient === id && event.extracted && event.status === 'available');
+      if (!source.visible && landing?.id === id) landing = null;
+    }
+    // O coração fica no peito aberto (no VR); no computador, no pires.
+    const heart = bodySources.get('heart')!;
+    if (xr && heart.visible && !cutscene) heart.position.copy(root.worldToLocal(player.chestPosition(chestAt)));
+    else heart.position.copy(bodyRest);
+    if (landing) {
+      const source = bodySources.get(landing.id)!;
+      landing.at.lerp(bodyRest, 1 - Math.exp(-dt * 11));
+      source.position.copy(landing.at);
+      if (landing.at.distanceTo(bodyRest) < 0.01) {
+        source.position.copy(bodyRest);
+        landing = null;
+      }
+    }
+    const camera = xr ? gl.xr.getCamera() : ctx.camera();
+    bodyFx.frame(dt, camera);
+    if (!xr || cutscene || st.phase === 'menu') {
+      player.hide();
+      return;
+    }
+    const hands = { left: controls.handObject('left'), right: controls.handObject('right') };
+    const part: string = live && event?.body && st.replied && !event.extracted ? event.ingredient : '';
+    const tool = part ? toolFor(part) : null;
+    const toolHand = tool ? (['left', 'right'] as Side[]).find((s) => hands[s] && controls.heldBy(s) === tool) : undefined;
+    const fx = st.body.effects;
+    const side = player.frame({ head: camera, hands, part, toolHand, dt, stained: Boolean(fx.blood), chestOpen: Boolean(fx.heart) });
+    if (!side || !toolHand || !part) return;
+    const tip = root.worldToLocal(hands[toolHand]!.localToWorld(toolTip.copy(TOOL_REACH)));
+    const result = act({ type: 'extract', part, side: side === 'center' ? 'left' : side, tool, hand: toolHand });
+    if (!result.ok) return;
+    if (part === 'blood') controls.holdInHand(toolHand, 'blood', true);
+    else if (part !== 'heart') landing = { id: part, at: tip.clone() };
+  }
   function render(state: any) {
     showTips(state.tips);
+    bodyFx.sync({ effects: state.body.effects, dead: state.dead });
+    controls.setLostHand(state.body.effects.hand ?? null);
     const changed = previousOrder !== state.orderIndex || previousPhase !== state.phase;
     const pausedChange = previousPause !== state.paused;
     const newSession = lastState && lastState !== state;
@@ -702,7 +789,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         number: state.orderIndex + 1,
         time: session.time,
         customer: order.customer,
-        drink: order.name,
+        // Antes da resposta, a Dama Pálida pediu só um Bloody Mary.
+        drink: !state.replied && order.recipeName ? order.recipeName : order.name,
         glass: GLASSES[order.glass as keyof typeof GLASSES],
         stamp: state.complaint ? 'Devolvido' : undefined,
         notes: state.complaint ? state.notes : undefined,
@@ -715,7 +803,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         drink: '',
         glass: '',
         idle:
-          state.phase === 'finished'
+          state.phase === 'finished' && state.dead
+            ? { title: 'Você morreu', line: 'O Proprietário bebeu a Última Batida. Toque no medalhão para reabrir.' }
+            : state.phase === 'finished'
             ? { title: 'Casa fechada', line: 'Toque no medalhão para servir de novo.' }
             : { title: 'O bar vai abrir', line: 'Toque no medalhão de latão para começar o turno.' },
       });
@@ -724,7 +814,11 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       state.paused
         ? { line: 'Turno em pausa', tone: 'system' }
         : order
-          ? { speaker: order.customer, line: state.complaint || order.dialogue, tone: state.complaint ? 'complaint' : 'normal' }
+          ? {
+              speaker: order.customer,
+              line: state.complaint || (!state.replied && order.conversation ? order.conversation.ask : order.dialogue),
+              tone: state.complaint ? 'complaint' : 'normal',
+            }
           : { line: '' },
     );
     toggle.draw(
@@ -837,7 +931,10 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       // a fala do pedido só aparece quando o cliente chega ao balcão
       const st = session.state;
       speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
+      replyTarget.visible =
+        !cutscene && st.phase === 'playing' && !st.paused && !st.replied && Boolean(customers?.isHere(st.orderIndex));
       controls.frame(time, dt, xrFrame);
+      updateBody(dt / 1000);
     },
     confirmPreparation: contents.confirmPreparation,
     selectPage,
@@ -867,6 +964,31 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       for (const l of [...art.bar.pendantLights]) l.castShadow = false;
     },
     debugHands: () => controls.debugHands(),
+    /** O objeto e todos os pais estão visíveis (ensaios). */
+    isShown(id: string) {
+      for (let o: THREE.Object3D | null = items.get(id)?.obj ?? null; o; o = o.parent) if (!o.visible) return false;
+      return Boolean(items.get(id));
+    },
+    /** Drinks corporais (ensaios de VR): onde encostar para tirar a parte, em coordenadas da estação. */
+    bodyTarget(part: string) {
+      const p = new THREE.Vector3();
+      const kind = player.target(part, p);
+      root.worldToLocal(p);
+      return { x: p.x, y: p.y, z: p.z, kind };
+    },
+    /** Ponta do utensílio na mão do VR, em coordenadas da estação. */
+    toolTip(side: 'left' | 'right') {
+      const hand = controls.handObject(side);
+      if (!hand) return null;
+      const p = root.worldToLocal(hand.localToWorld(new THREE.Vector3().copy(TOOL_REACH)));
+      return { x: p.x, y: p.y, z: p.z };
+    },
+    gripOf(side: 'left' | 'right') {
+      const hand = controls.handObject(side);
+      if (!hand) return null;
+      const p = root.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
+      return { x: p.x, y: p.y, z: p.z };
+    },
     /** Ponto (0, y, 0) do objeto em coordenadas da estação. Usado pelos testes de VR para mirar. */
     pointOf(id: string, y: number) {
       const p = root.worldToLocal(items.get(id)!.obj.localToWorld(new THREE.Vector3(0, y, 0)));
@@ -896,7 +1018,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         case 'add': {
           const id = action.ingredient ?? '';
           if (id === 'ice') foley.play('ice', vessel);
-          else if (['lime', 'mint', 'sugar', 'cockroach', 'spider', 'slug_slime'].includes(id)) foley.play('drop', vessel);
+          else if (['lime', 'mint', 'sugar', 'cockroach', 'spider', 'slug_slime'].includes(id) || isBodyPart(id)) foley.play('drop', vessel);
           else if (!vr) foley.play('pour', vessel, 0.7);
           break;
         }
@@ -907,6 +1029,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         case 'transfer': foley.play('pour', glassObj, 0.8); break;
         case 'rinse': foley.play('water', vessel); break;
         case 'deliver': foley.play('deliver', glassObj); break;
+        case 'extract': foley.play('squish', null, 0.9); break;
         case 'selectGlass': foley.play('pick', glassObj, 0.8); break;
         default: break;
       }
@@ -1055,6 +1178,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       listener.removeFromParent();
       controls.destroy();
       contents.destroy();
+      bodyFx.dispose();
+      player.root.removeFromParent();
       for (const p of panels) p.dispose();
       root.removeFromParent();
     },

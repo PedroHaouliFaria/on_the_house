@@ -1,8 +1,9 @@
-// Gaveta de utensílios sob a bancada da direita (alicate, pinça, faca).
+// Gaveta de utensílios sob a bancada da direita (alicate, pinça, faca e a seringa dos drinks corporais).
 // Porta do tool-drawer.js do protótipo A-Frame (PR #1 da equipe), mesmas medidas.
 import * as THREE from 'three';
 import { box, cylinder, solid } from './blockout';
 import type { Item, Target } from './types';
+import { syringeModel } from './body';
 
 const CLOSED_X = 0.7;
 const EXTENSION = 0.32;
@@ -42,8 +43,10 @@ export function toolDrawer(target: Target, items: Map<string, Item>) {
     box(pliers, [0.092, 0.005, -side * 0.012], [0.028, 0.011, 0.009], steel).rotation.z = 0.35;
   }
   cylinder(pliers, [0.014, 0.006, 0], 0.012, 0.012, '#75817e');
-  const tweezers = tool('tweezers', 'Pinça', 0);
+  // Pinça e seringa dividem o compartimento do meio.
+  const tweezers = tool('tweezers', 'Pinça', -0.045);
   for (const side of [-1, 1]) box(tweezers, [0, 0, side * 0.006], [0.153, 0.009, 0.005], steel).rotation.y = -side * 0.078;
+  syringeModel(tool('syringe', 'Seringa', 0.035));
   const knife = tool('knife', 'Faca', 0.16);
   box(knife, [-0.058, 0, 0], [0.09, 0.016, 0.022], '#51382b');
   box(knife, [0.024, 0, 0], [0.076, 0.006, 0.032], steel);

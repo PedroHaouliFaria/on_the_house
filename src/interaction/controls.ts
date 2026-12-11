@@ -734,6 +734,8 @@ export function bindControls(o: ControlsOptions) {
   }
   let xrSession: XRSession | null = null;
   let xrEvents: AbortController | undefined;
+  /** Mão perdida no Black Russian do Colecionador: some e não age mais (drinks corporais). */
+  let lostHand: XRHandedness | null = null;
   // A introdução esconde as mãos e bloqueia os controles.
   let watching = false;
   function input(event: XRInputSourceEvent) {
@@ -744,7 +746,7 @@ export function bindControls(o: ControlsOptions) {
     setButton(hand, grip ? 'grip' : 'select', event.type.endsWith('start'));
   }
   function setButton(hand: Hand, button: 'grip' | 'select', pressed: boolean) {
-    if (watching) return;
+    if (watching || hand.side === lostHand) return;
     const key = button === 'grip' ? 'gripPressed' : 'selectPressed';
     if (Boolean(hand[key]) === pressed) return;
     hand[key] = pressed;
@@ -831,7 +833,11 @@ export function bindControls(o: ControlsOptions) {
         hand.rawGrip = hand.rawSelect = undefined;
         if (!hand.held) hand.gripPressed = hand.selectPressed = false;
       }
-      hand.el.visible = hand.aim.visible = Boolean(pose);
+      hand.el.visible = hand.aim.visible = Boolean(pose) && hand.side !== lostHand;
+      if (hand.side === lostHand) {
+        if (hand.held) resetItem(hand);
+        continue;
+      }
       if (!pose) {
         hand.sampled = false;
         hand.velocity.set(0, 0, 0);
@@ -954,6 +960,52 @@ export function bindControls(o: ControlsOptions) {
       hands.map((h) => ({ side: h.side, visible: h.el.visible, held: h.held?.id ?? null, speed: h.velocity.length(), motion: { ...h.motion }, pos: h.el.position.toArray() })),
     releaseAll,
     restoreThrown,
+    /** Mão do VR que existe e está rastreada agora (para o corpo e os gestos corporais). */
+    handObject(side: 'left' | 'right') {
+      const hand = hands.find((h) => h.side === side);
+      return hand && hand.el.visible && side !== lostHand ? hand.el : undefined;
+    },
+    /** O que cada mão do VR segura (id do item). */
+    heldBy(side: 'left' | 'right') {
+      return hands.find((h) => h.side === side)?.held?.id ?? null;
+    },
+    /** A mão perdida some e para de agir; null devolve as duas (reinício). */
+    setLostHand(side: 'left' | 'right' | null) {
+      if (side === lostHand) return;
+      lostHand = side;
+      const hand = hands.find((h) => h.side === side);
+      if (hand) {
+        resetItem(hand);
+        hand.el.visible = hand.aim.visible = hand.cursor.visible = false;
+        hand.gripPressed = hand.selectPressed = false;
+      }
+    },
+    /**
+     * Troca o que a mão segura por outro item (a seringa vazia volta à gaveta e a mão fica com
+     * a seringa de sangue). `special` marca o item como ingrediente especial coletado.
+     */
+    holdInHand(side: 'left' | 'right', id: string, special = false) {
+      const hand = hands.find((h) => h.side === side);
+      const item = items.get(id);
+      if (!hand || !item) return;
+      const previous = hand.held;
+      if (previous) {
+        physics.remove(previous);
+        previous.obj.position.copy(previous.home);
+        previous.obj.quaternion.copy(previous.homeQuaternion ?? quaternion.identity());
+        previous.stow?.();
+        hand.held = null;
+      }
+      physics.remove(item);
+      item.obj.visible = true;
+      hand.held = item;
+      hand.trackedSpecial = special;
+      hand.triggerItem = null;
+      hand.motion = newMotion();
+      hand.sampled = false;
+      follow(hand);
+      o.onSound?.('pick', item);
+    },
     /** Troca as mãos de bloco pela mão de porcelana (estilo Máscara): dedos para a frente,
      *  palma voltada para dentro, punho da manga para trás. A esquerda é o espelho da direita. */
     dressHands(model: THREE.Object3D | null) {

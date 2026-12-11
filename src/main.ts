@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App, xrStore } from './app/App';
 import { createAudio } from "./audio.js";
 import { BOOK_RECIPES, createGame, GLASSES, INGREDIENTS, ORDERS } from './domain/game.js';
+import { TOOL_NAME, toolFor } from './domain/body.js';
 import { initPhysics } from './interaction/throw-physics';
 import { QUEST } from './app/device';
 import { INTRO_ENABLED, playIntro, prepareIntro, setWaitingForVRIntro, skipIntro, unlockIntroAudio } from './intro/intro-controller';
@@ -100,8 +101,10 @@ function render() {
     byId('order-no').textContent =
       'Atendimento ' + String(state.orderIndex + 1).padStart(2, '0') + ' / ' + String(ORDERS.length).padStart(2, '0');
     byId('customer').textContent = order.customer;
-    byId('dialogue').textContent = '“' + (state.complaint || order.dialogue) + '”';
-    byId('drink').textContent = order.name;
+    const asking = !state.replied && order.conversation;
+    byId('dialogue').textContent = '“' + (state.complaint || (asking ? order.conversation.ask : order.dialogue)) + '”';
+    byId('drink').textContent = asking ? order.recipeName : order.name;
+    byId('reply').hidden = !asking;
     const stock = !state.glass.type
       ? 'Sem copo'
       : 'Copo ' +
@@ -134,10 +137,19 @@ function render() {
     ))
       control.disabled = state.paused;
     const event = state.event;
-    byId('event-tools').hidden = !event || event.status === 'used';
+    byId('event-tools').hidden = !event || event.status === 'used' || !state.replied;
     if (event) {
       const held = event.status === 'collected';
       const name = ingredientName(event.ingredient);
+      // Drinks corporais: primeiro tirar a parte (com o utensílio dela, de um lado do corpo).
+      const extract = Boolean(event.body && !event.extracted);
+      const tool = extract ? TOOL_NAME[toolFor(event.ingredient) as keyof typeof TOOL_NAME] : '';
+      const heart = event.ingredient === 'heart';
+      byId('event-left').hidden = !extract;
+      byId('event-right').hidden = !extract || heart;
+      byId('event-left').textContent = heart ? tool + ' no peito · ' + name : tool + ' · ' + name + ' do lado esquerdo';
+      byId('event-right').textContent = tool + ' · ' + name + ' do lado direito';
+      byId('event-action').hidden = extract;
       byId('event-action').textContent = (held ? 'Adicionar ao recipiente · ' : 'Coletar · ') + name;
       byId('event-return').hidden = !held;
     }
@@ -215,9 +227,19 @@ byId('event-action').onclick = () => {
       : { type: 'add', ingredient: event.ingredient, target: select('target').value },
   );
 };
-for (const [id, info] of Object.entries(INGREDIENTS) as [string, { name: string; special?: boolean }][]) {
-  if (!info.special) select('ingredient').add(option(id, info.name));
+for (const [id, info] of Object.entries(INGREDIENTS) as [string, { name: string; special?: boolean; outOfStock?: boolean }][]) {
+  if (!info.special && !info.outOfStock) select('ingredient').add(option(id, info.name));
 }
+/** Caderno: tira a parte do corpo pedida. A mão que segura o utensílio é a que ainda existe. */
+function extractFromNotebook(side: 'left' | 'right') {
+  const event = game.state.event as { ingredient: string } | null;
+  if (!event) return;
+  const lost = (game.state as any).body.effects.hand;
+  const hand = lost === 'right' ? 'left' : lost === 'left' ? 'right' : side === 'left' ? 'right' : 'left';
+  act({ type: 'extract', part: event.ingredient, side, hand, tool: toolFor(event.ingredient) });
+}
+byId('event-left').onclick = () => extractFromNotebook('left');
+byId('event-right').onclick = () => extractFromNotebook('right');
 for (const [id, label] of Object.entries(GLASSES)) select('glass-type').add(option(id, label));
 byId('turn-control').onclick = () =>
   act({ type: game.state.paused ? 'togglePause' : game.state.phase === 'finished' ? 'restart' : 'start' });

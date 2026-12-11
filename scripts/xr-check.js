@@ -1,7 +1,9 @@
 // Ensaio de VR sem headset: simula um Meta Quest 3 (IWER) no Chrome, entra na
-// sessão WebXR e joga os 9 pedidos só com gestos dos controles: pegar o copo na
+// sessão WebXR e joga os 15 pedidos só com gestos dos controles: pegar o copo na
 // prateleira, inclinar garrafas, soltar porções, colherada de açúcar, macerar,
-// mexer, tampar, agitar, despejar da coqueteleira, coletar bichos e servir na mão.
+// mexer, tampar, agitar, despejar da coqueteleira, coletar bichos, servir na mão e,
+// nos drinks corporais, responder à Dama Pálida, abrir a gaveta, encostar o utensílio
+// no marcador do corpo virtual e levar a parte até o copo.
 // Uso: npm run test:xr  (não substitui o teste no Quest físico)
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -256,7 +258,7 @@ try {
     await back([-0.28, 1.093 + 0.01, -0.72], slow(300));
     await release();
   }
-  async function special(id) {
+  async function special(id, into = 'glass') {
     // A aranha só fica ao alcance no fim da descida (~2 m): espera ela descer.
     if (id === 'spider') await page.waitForFunction(() => window.__barman.station.where('event-spider').y < 2.1, {}, { timeout: 40000, polling: 100 });
     await page.evaluate(
@@ -272,10 +274,63 @@ try {
     await wait(slow(200));
     assert.match(await feedback(), /em mãos/, 'coletou ' + id);
     const to = await handle(id, 0);
+    const g = into === 'glass' ? await glassAt() : await where('shaker');
+    await to([g.x, g.y + (into === 'glass' ? await rim() : 0.112) + 0.04, g.z], slow(250));
+    await release();
+    assert.match(await feedback(), /no copo|na coqueteleira/, id + ' no recipiente: ' + (await feedback()));
+  }
+  // ---- Drinks corporais ----
+  const TOOL = { blood: 'syringe', eye: 'tweezers', ear: 'knife', hand: 'knife', teeth: 'pliers', heart: 'knife' };
+  let drawerOpen = false;
+  async function replyToLady() {
+    await page.waitForFunction(() => window.__barman.station.isShown('reply'), {}, { timeout: 90000, polling: 200 });
+    const p = await where('reply');
+    await pose(R, [p.x, p.y, p.z + 0.05]);
+    await wait(slow(250));
+    await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 1));
+    await wait(slow(250));
+    await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 0));
+    await wait(slow(200));
+    assert.equal((await state()).replied, true, 'respondeu à Dama Pálida: ' + (await feedback()));
+  }
+  /** Pega o utensílio na gaveta e encosta a ponta dele no marcador do corpo até a parte sair. */
+  async function extract(part) {
+    if (!drawerOpen) {
+      await grab('drawer');
+      await grip(R, 0);
+      await wait(slow(300));
+      drawerOpen = true;
+    }
+    const tool = TOOL[part];
+    await grab(tool);
+    assert.match(await feedback(), /em mãos/, 'pegou ' + tool + ': ' + (await feedback()));
+    if (part === 'hand') {
+      // a mão esquerda fica estendida: o marcador é ela
+      await pose('left', [-0.25, 1.25, -0.4]);
+      await wait(slow(250));
+    }
+    for (let i = 0; i < 30 && !(await state()).event.extracted; i++) {
+      const goal = await page.evaluate((k) => window.__barman.station.bodyTarget(k), part);
+      const now = await page.evaluate((k) => (k === 'grip' ? window.__barman.station.gripOf('right') : window.__barman.station.toolTip('right')), goal.kind);
+      const c = await controller();
+      await pose(R, [c[0] + goal.x - now.x, c[1] + goal.y - now.y, c[2] + goal.z - now.z]);
+      await wait(slow(120));
+    }
+    const st = await state();
+    assert.equal(st.event.extracted, true, part + ' tirado do corpo: ' + (await feedback()));
+    console.log('VR · ' + part + ' tirado do lado ' + st.body.effects[part]);
+    if (part === 'blood') return; // a mão já segura a seringa cheia
+    // solta o utensílio na bancada da direita, devagar
+    await moveTo([0.95, 1.2, -0.2]);
+    await release();
+    await wait(slow(400));
+  }
+  async function bloodIntoGlass() {
+    const to = await handle('blood', 0);
     const g = await glassAt();
     await to([g.x, g.y + (await rim()) + 0.04, g.z], slow(250));
     await release();
-    assert.match(await feedback(), /no copo/, id + ' no copo: ' + (await feedback()));
+    assert.match(await feedback(), /Sangue no copo/, 'sangue no copo: ' + (await feedback()));
   }
   async function serveGlass(name) {
     await grab('glass');
@@ -350,7 +405,16 @@ try {
   await portion('ice');
   await special('slug_slime');
   await serveGlass('Moscow Mule com gosma');
-  // 9 Martini com aranha
+  // 9 Bloody Mary com sangue: responde, monta e tira o sangue com a seringa
+  await replyToLady();
+  await chooseGlass('highball');
+  await pour('vodka');
+  await pour('lemon_juice');
+  await portion('ice');
+  await extract('blood');
+  await bloodIntoGlass();
+  await serveGlass('Bloody Mary com sangue');
+  // 10 Martini com aranha
   await chooseGlass('coupe');
   await pour('gin');
   await pour('dry_vermouth');
@@ -358,9 +422,67 @@ try {
   await special('spider');
   await stir();
   await serveGlass('Martini com aranha');
-  assert.equal((await state()).phase, 'finished');
+  // 12 Dry Martini com olho (pinça)
+  await chooseGlass('coupe');
+  await pour('gin');
+  await pour('dry_vermouth');
+  await portion('ice');
+  await extract('eye');
+  await special('eye');
+  await stir();
+  await serveGlass('Dry Martini com olho');
+  // 13 Old Fashioned com orelha (faca ao lado da cabeça)
+  await chooseGlass('rocks');
+  await pour('whisky');
+  await sugar();
+  await pour('angostura');
+  await portion('ice');
+  await extract('ear');
+  await special('ear');
+  await stir();
+  await serveGlass('Old Fashioned com orelha');
+  // 14 Black Russian com mão inteira (a faca na direita corta a esquerda)
+  await chooseGlass('rocks');
+  await pour('vodka');
+  await pour('licor_cafe');
+  await portion('ice');
+  await extract('hand');
+  assert.equal((await state()).body.effects.hand, 'left', 'perdeu a mão esquerda');
+  assert.equal((await page.evaluate(() => window.__barman.station.debugHands()))[0].visible, false, 'a mão esquerda sumiu');
+  await special('hand');
+  await serveGlass('Black Russian com mão inteira');
+  // 15 Daiquiri com dentes (alicate na boca)
+  await chooseGlass('coupe');
+  for (const b of ['rum', 'lemon_juice', 'sugar_syrup']) await pour(b, 'shaker');
+  await portion('ice', 'shaker');
+  await extract('teeth');
+  await special('teeth', 'shaker');
+  await closeLid();
+  await shake();
+  await openLid();
+  await transfer();
+  await serveGlass('Daiquiri com dentes');
+  // 16 Última Batida com coração (faca no peito; o coração fica no peito aberto)
+  await chooseGlass('rocks');
+  await pour('rum');
+  await pour('licor_cafe');
+  await portion('ice');
+  await extract('heart');
+  await special('heart');
+  await grab('glass');
+  {
+    const to = await handle('glass', 0);
+    const hand = await where('receiving-hand');
+    await to([hand.x, hand.y + 0.06, hand.z], slow(250));
+    await release();
+  }
+  assert.match(await feedback(), /Você morreu/, 'a Última Batida: ' + (await feedback()));
+  const end = await state();
+  assert.equal(end.phase, 'finished');
+  assert.equal(end.dead, true);
+  assert.deepEqual(Object.keys(end.body.effects).sort(), ['blood', 'ear', 'eye', 'hand', 'heart', 'teeth']);
   assert.deepEqual(errors, [], 'Sem erros no console');
-  console.log('Ensaio de VR (simulado): os 9 pedidos por gestos aprovados.');
+  console.log('Ensaio de VR (simulado): os 15 pedidos por gestos aprovados.');
 } finally {
   await browser?.close();
   server?.kill();

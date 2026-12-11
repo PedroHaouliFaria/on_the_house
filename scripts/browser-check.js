@@ -1,6 +1,7 @@
 // Ensaio de navegador da v2 (React Three Fiber): serve o jogo com Vite, joga os
-// 9 pedidos pelos objetos 3D, testa o arremesso com Rapier, reinicia e joga os
-// 9 de novo pelo Caderno. Uso: npm run test:browser
+// 15 pedidos pelos objetos 3D (os drinks corporais tiram a parte do corpo pelo Caderno,
+// porque o gesto no corpo é do VR), testa o arremesso com Rapier, reinicia e joga os
+// 15 de novo pelo Caderno. Uso: npm run test:browser
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -131,6 +132,26 @@ try {
     await expect(/transferido/);
     await clickEmpty();
   };
+  // Drinks corporais no computador: o gesto no corpo é do VR; aqui a parte sai pelo Caderno.
+  const extractByNotebook = async () => {
+    await click('open-notebook');
+    await page.locator('[data-page="bench"]').click();
+    await click('event-left');
+    await expect(/na bancada|na seringa|peito está aberto/, 'parte tirada do corpo');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+  };
+  const bodyPart = async (id, into = 'glass') => {
+    await extractByNotebook();
+    await page.waitForFunction((key) => window.__barman.station.locate('event-' + key), id, { timeout: 5000 });
+    await special(id, into);
+  };
+  // Sem GPU a Dama demora a atravessar o salão; a placa só aparece quando ela chega ao balcão.
+  const replyToLady = async () => {
+    await page.waitForFunction(() => window.__barman.station.isShown('reply'), {}, { timeout: 240000, polling: 500 });
+    await clickItem('reply');
+    await expect(/sangue no lugar do suco de tomate/, 'a Dama Pálida troca o tomate pelo sangue');
+  };
   const serve3d = async (name) => {
     await clickItem('glass');
     await clickItem('receiving-hand');
@@ -195,15 +216,69 @@ try {
   await portion('ice', 'glass');
   await special('slug_slime');
   await serve3d('Moscow Mule com gosma');
-  // 9 Martini com aranha
+  // 9 Bloody Mary com sangue (conversa, seringa)
+  await replyToLady();
+  await chooseGlass('highball');
+  for (const bottle of ['vodka', 'lemon_juice']) await pour(bottle, 'glass');
+  await portion('ice', 'glass');
+  await extractByNotebook();
+  assert.equal((await state()).event.status, 'collected', 'sangue na seringa');
+  await click('open-notebook');
+  await page.selectOption('#target', 'glass');
+  await click('event-action');
+  await expect(/Sangue no copo/);
+  await page.keyboard.press('Escape');
+  await serve3d('Bloody Mary com sangue');
+  // 10 Martini com aranha
   await chooseGlass('coupe');
   for (const bottle of ['gin', 'dry_vermouth']) await pour(bottle, 'glass');
   await portion('ice', 'glass');
   await special('spider');
   await stir();
   await serve3d('Martini com aranha');
-  assert.equal((await state()).phase, 'finished');
-  console.log('Os 9 pedidos pelos objetos 3D: ok');
+  // 12 Dry Martini com olho
+  await chooseGlass('coupe');
+  for (const bottle of ['gin', 'dry_vermouth']) await pour(bottle, 'glass');
+  await portion('ice', 'glass');
+  await bodyPart('eye');
+  await stir();
+  await serve3d('Dry Martini com olho');
+  // 13 Old Fashioned com orelha
+  await chooseGlass('rocks');
+  await pour('whisky', 'glass');
+  await sugar('glass');
+  await pour('angostura', 'glass');
+  await portion('ice', 'glass');
+  await bodyPart('ear');
+  await stir();
+  await serve3d('Old Fashioned com orelha');
+  // 14 Black Russian com mão inteira
+  await chooseGlass('rocks');
+  for (const bottle of ['vodka', 'licor_cafe']) await pour(bottle, 'glass');
+  await portion('ice', 'glass');
+  await bodyPart('hand');
+  await serve3d('Black Russian com mão inteira');
+  // 15 Daiquiri com dentes
+  await chooseGlass('coupe');
+  for (const bottle of ['rum', 'lemon_juice', 'sugar_syrup']) await pour(bottle, 'shaker');
+  await portion('ice', 'shaker');
+  await bodyPart('teeth', 'shaker');
+  await shakeAndTransfer();
+  await serve3d('Daiquiri com dentes');
+  // 16 Última Batida com coração: o bartender morre
+  await chooseGlass('rocks');
+  for (const bottle of ['rum', 'licor_cafe']) await pour(bottle, 'glass');
+  await portion('ice', 'glass');
+  await bodyPart('heart');
+  await clickItem('glass');
+  await clickItem('receiving-hand');
+  await expect(/Você morreu/, 'a Última Batida encerra o turno');
+  await shot('3d-ultima-batida');
+  const end = await state();
+  assert.equal(end.phase, 'finished');
+  assert.equal(end.dead, true);
+  assert.deepEqual(Object.keys(end.body.effects).sort(), ['blood', 'ear', 'eye', 'hand', 'heart', 'teeth']);
+  console.log('Os 15 pedidos pelos objetos 3D: ok');
   await click('turn-control');
   assert.equal((await state()).phase, 'playing');
   await chooseGlass('highball');
@@ -236,7 +311,7 @@ try {
   assert.ok(dist(rest, still) < 0.01, 'A colher repousou');
   console.log('Arremesso: ok');
 
-  // ---- Pedidos 1 a 9 pelo Caderno (preparo assistido), depois de reiniciar ----
+  // ---- Pedidos 1 a 16 pelo Caderno (preparo assistido), depois de reiniciar ----
   await click('open-notebook');
   const tab = (name) => page.locator('[data-page="' + name + '"]').click();
   const command = (name) => page.locator('[data-command="' + name + '"]').click();
@@ -245,6 +320,13 @@ try {
     for (const id of ids) {
       if (id === 'special') {
         await click('event-action');
+        await click('event-action');
+        continue;
+      }
+      if (id === 'body') {
+        // tira a parte do corpo e põe no recipiente (o sangue já sai na seringa)
+        await click('event-left');
+        if ((await state()).event.status !== 'collected') await click('event-action');
         await click('event-action');
         continue;
       }
@@ -312,15 +394,52 @@ try {
   await glass('mug');
   await add('glass', 'vodka', 'ginger_beer', 'lemon_juice', 'ice', 'special');
   await deliver('Moscow Mule com gosma');
-  // 9 Martini com aranha
+  // 9 Bloody Mary com sangue
+  await tab('order');
+  await click('reply');
+  await tab('bench');
+  await glass('highball');
+  await add('glass', 'vodka', 'lemon_juice', 'ice', 'body');
+  await deliver('Bloody Mary com sangue');
+  // 10 Martini com aranha
   await tab('bench');
   await glass('coupe');
   await add('glass', 'gin', 'dry_vermouth', 'ice', 'special');
   await command('stir');
   await deliver('Martini com aranha');
+  // 12 Dry Martini com olho
+  await tab('bench');
+  await glass('coupe');
+  await add('glass', 'gin', 'dry_vermouth', 'ice', 'body');
+  await command('stir');
+  await deliver('Dry Martini com olho');
+  // 13 Old Fashioned com orelha
+  await tab('bench');
+  await glass('rocks');
+  await add('glass', 'whisky', 'sugar', 'angostura', 'ice', 'body');
+  await command('stir');
+  await deliver('Old Fashioned com orelha');
+  // 14 Black Russian com mão inteira
+  await tab('bench');
+  await glass('rocks');
+  await add('glass', 'vodka', 'licor_cafe', 'ice', 'body');
+  await deliver('Black Russian com mão inteira');
+  // 15 Daiquiri com dentes
+  await tab('bench');
+  await glass('coupe');
+  await add('shaker', 'rum', 'lemon_juice', 'sugar_syrup', 'ice', 'body');
+  await shake();
+  await deliver('Daiquiri com dentes');
+  // 16 Última Batida com coração
+  await tab('bench');
+  await glass('rocks');
+  await add('glass', 'rum', 'licor_cafe', 'ice', 'body');
+  await tab('order');
+  await command('deliver');
+  assert.match(await feedback(), /Você morreu/);
   assert.equal(await page.evaluate(() => window.__barman.game.state.phase), 'finished');
   assert.ok(await page.locator('#end').isVisible());
-  console.log('Os 9 pedidos pelo Caderno: ok');
+  console.log('Os 15 pedidos pelo Caderno: ok');
   await command('restart');
   assert.equal(await page.evaluate(() => window.__barman.game.state.orderIndex), 0);
   console.log('Reinício: ok');

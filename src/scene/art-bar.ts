@@ -44,7 +44,16 @@ export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; s
   { file: 'mascara_universitario', seated: true, table: 2, standing: 'mascara_universitario_em_pe' },
   { file: 'mascara_detetive', seated: false },
   { file: 'mascara_encharcado', seated: false },
+  { file: 'mascara_dama', seated: false },
   { file: 'mascara_alongado', seated: false },
+  // Drinks corporais (pedidos 12 a 16)
+  { file: 'mascara_cego', seated: false },
+  { file: 'mascara_semrosto', seated: false },
+  // Colecionador: personagem novo do João, ainda sem máscara aprovada. Provisório: o modelo do
+  // Executivo até o Felipe aprovar o visual dele.
+  { file: 'mascara_executivo', seated: false },
+  { file: 'mascara_sorridente', seated: false },
+  { file: 'mascara_proprietario', seated: false },
 ];
 
 export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBottles: (x: number, worldZ: number, y: number) => boolean) {

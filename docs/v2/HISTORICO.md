@@ -266,3 +266,10 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **09/12/2026:** "voltou a demorar muito em preparando o bar"
 → O build passa a compartilhar texturas idênticas que vinham repetidas dentro dos modelos. Os arquivos-fonte e o conteúdo visual são preservados.
+
+## 11/12/2026 · mecânicas do João no jogo (branch `feat/mecanicas-no-jogo`)
+
+**Felipe (11/12/2026):** "o meu colega fez alterações de mecânicas. Ele adicionou novas mecânicas, todas no jogo do rascunho, e agora nossa função vai ser pegar. Ele ainda não fez o merge. Tem dois PRs abertos, pelo que eu vi, cada um com o outro. Tem que trazer todos para main, aí depois criar uma branch nossa a partir dessa dele, pegar todas as mecânicas que ele fez pro jogo do rascunho e trazer pro jogo verdadeiro."
+→ Os "dois PRs" eram duas branches do João Guilherme sem PR: `fix/abertura-e-desempenho-quest` (09/12, abertura e desempenho no Quest) e `feat/prototipo-drinks-corporais` (10/12, a bancada `/corporais.html`). Viraram os PRs #10 e #11, ambos mesclados na `main` (o único conflito, a lista de páginas do `vite.config.ts`, ficou com as quatro páginas; a introdução do PR #8 continua igual). A branch do João não foi alterada: o PR #11 saiu de `chore/integrar-drinks-corporais`.
+→ Branch `feat/mecanicas-no-jogo` a partir da `main` mesclada. O "jogo do rascunho" é a bancada dos drinks corporais; todas as mecânicas dela foram para o jogo verdadeiro: pedidos 9, 12, 13, 14, 15 e 16, conversa da Dama Pálida, seringa, corpo virtual com marcadores, extração por gesto, as seis consequências (véu de sangue, olho escuro, ouvido mudo, mão perdida, bordas com os dentes, morte na Última Batida). Lista completa e onde está cada uma em [drinks_corporais_v1.md](drinks_corporais_v1.md).
+

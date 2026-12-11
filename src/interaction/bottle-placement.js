@@ -4,13 +4,20 @@
 // complementos na frente do tampo do armário de trás, uma fileira de alcoólicos
 // atrás deles e outra na primeira prateleira, todas a até ~0,85 m do jogador.
 export const bottleShelves = [
-  { top: 1.052, z: 0.5, width: 1.2, stock: ['cola', 'soda_water', 'ginger_beer', 'lemon_juice', 'sugar_syrup'] },
-  { top: 1.052, z: 0.74, width: 1.2, stock: ['vodka', 'orange_liqueur', 'campari', 'sweet_vermouth', 'dry_vermouth'] },
+  // Angostura e licor de café (drinks corporais, 11/12/2026): seis por fileira, 18 cm entre
+  // elas, para as das pontas continuarem a menos de 0,97 m da cabeça.
+  { top: 1.052, z: 0.5, width: 1.2, spacing: 0.18, stock: ['cola', 'soda_water', 'ginger_beer', 'lemon_juice', 'sugar_syrup', 'angostura'] },
+  { top: 1.052, z: 0.74, width: 1.2, spacing: 0.18, stock: ['vodka', 'orange_liqueur', 'campari', 'sweet_vermouth', 'dry_vermouth', 'licor_cafe'] },
   { top: 1.492, z: 0.83, width: 1.2, stock: ['rum', 'cachaca', 'whisky', 'tequila', 'gin'] },
 ];
 
-/** Espaço entre garrafas vizinhas na mesma fileira. */
+/** Espaço entre garrafas vizinhas na mesma fileira (padrão; a fileira pode ter o seu). */
 export const BOTTLE_SPACING = 0.2;
+
+/** Posição x da garrafa `id` na fileira (centrada no meio do armário). */
+export function bottleX(row, id) {
+  return ((row.stock.length - 1) / 2 - row.stock.indexOf(id)) * (row.spacing ?? BOTTLE_SPACING);
+}
 
 const surfaces = [
   { xMin: -1.22, xMax: 1.22, zMin: -1.18, zMax: -0.5, y: 1.083 },

@@ -12,6 +12,7 @@
 | [introducao_cutscene_v1.md](introducao_cutscene_v1.md) | A introdução inteira como cutscene com som (`/introducao.html`): tempo a tempo, arquivos e o que é provisório |
 | [introducao_cutscene_v2.md](introducao_cutscene_v2.md) | A introdução dentro do jogo (Abrir o bar): mais curta, bar já pronto, cidade pela porta, o turno começa sem corte |
 | [introducao_vr_v1.md](introducao_vr_v1.md) | A introdução feita para o VR (o jogo é só VR): mundo que muda de lugar nas piscadas, leveza medida igual à do jogo, `npm run test:xr-intro` |
+| [drinks_corporais_v1.md](drinks_corporais_v1.md) | Os drinks corporais do João (sangue, olho, orelha, mão inteira, dentes, coração) trazidos do rascunho `/corporais.html` para o jogo: mecânica por mecânica, onde está, pendências |
 | [ASSETS.md](ASSETS.md) | Catálogo de todos os modelos `.glb` e o script que gera cada um |
 | [estilos/](estilos/) | Capturas de tela de cada rodada (nada é apagado; versões `_v1`, `_v2`…) e prints de referência do Felipe |
 | [../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md](../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md) | Especificação original do jogo (roteiro, mecânicas, epílogo). A stack de lá (A-Frame) foi substituída |
