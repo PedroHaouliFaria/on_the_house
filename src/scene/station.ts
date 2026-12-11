@@ -14,6 +14,7 @@ import { buildEvents, specimen } from './environment';
 import { createPianist } from '../audio/piano';
 import { createMurmurs } from '../audio/room';
 import { createCustomerVoices, type VoiceLine } from '../audio/voices';
+import { spiderSwarm } from './spider-swarm';
 import { createFoley, type FoleyName } from '../audio/foley';
 import { tipJar } from './tip-jar';
 import { loadModels } from '../lab/assets';
@@ -113,6 +114,31 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     if (key === lastVoiceKey) return;
     lastVoiceKey = key;
     if (soundOn) voices.say(order.id, line);
+  }
+  // ---- O piano reage ao que acontece (Felipe, 11/12/2026: "Ele não está reagindo ao que realmente
+  // acontece"). Pedido estranho no balcão: a música fica estranha enquanto ele está ali. Reclamação:
+  // acorde azedo. Drink aceito: a frase resolve. Arrancar uma parte do corpo ou o Detetive virando
+  // de costas: um "bram" e o pianista para.
+  const STRANGE_ORDER = (o: (typeof ORDERS)[number]) =>
+    Boolean(o.event) || Object.keys(o.ingredients).some((id) => (INGREDIENTS as Record<string, { body?: boolean; special?: boolean }>)[id]?.special);
+  const swarm = spiderSwarm(root, () => utensil?.('aranha') ?? null);
+  let musicHere = -1;
+  let musicComplaint = '';
+  let musicDone = 0;
+  function updateMusic() {
+    const st = session.state;
+    const order = session.order;
+    const here = order && st.phase === 'playing' && !cutscene && customers?.isHere(st.orderIndex) ? st.orderIndex : -1;
+    pianist.setStrange(Boolean(order && here >= 0 && STRANGE_ORDER(order)));
+    swarm.set(Boolean(order && here >= 0 && order.event === 'spider'));
+    if (here !== musicHere) {
+      if (here >= 0 && order && STRANGE_ORDER(order)) pianist.sting(order.customer === 'Proprietário' ? 'bram' : 'creep');
+      musicHere = here;
+    }
+    if (st.complaint && st.complaint !== musicComplaint) pianist.sting('sour');
+    musicComplaint = st.complaint;
+    if (st.completed > musicDone) pianist.sting('resolve');
+    musicDone = st.completed;
   }
   let soundOn = true;
   const illuminate = (act: number) => {
@@ -299,6 +325,11 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     person,
     cast,
     tablePeople: art.tablePeople,
+    seats: art.bar.seats,
+    // Felipe: "quando o detetive vira e tem a cara no verso dele, deve ter [...] um bram no piano"
+    onTurnAway: (index) => {
+      if (ORDERS[index]?.customer === 'Detetive') pianist.sting('bram');
+    },
     foley,
     door: art.bar.door,
     doorAnchor: art.bar.doorAnchor,
@@ -422,6 +453,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const saucer = group(root, BODY_SPOT);
   cylinder(saucer, [0, 0.004, 0], 0.075, 0.008, '#d8caa4', 24);
   cylinder(saucer, [0, 0.0095, 0], 0.05, 0.003, '#c4b38c', 24);
+  // Felipe (11/12/2026): "tire aquilo da mesa redondo estranho que eu nao sei o que e". O pires
+  // ficava sempre no balcão sem explicação; a parte tirada do corpo pousa direto na madeira.
+  saucer.visible = false;
   const bodySources = new Map<string, THREE.Object3D>();
   for (const [id, data] of Object.entries(INGREDIENTS) as [string, { name: string; body?: boolean }][]) {
     if (!data.body) continue;
@@ -563,9 +597,13 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     if (['lime', 'mint', 'cockroach', 'spider', 'slug_slime', 'soda_water'].includes(id) || isBodyPart(id)) return 'soft';
     return 'clink'; // vidro: copo e garrafas
   }
+  // Felipe (11/12/2026): "aqueles textos que aparecem na tela, tipo "drink aceito", estão muito
+  // ruins [...] Deixa o diálogo como texto que aparece na tela. Não quero essas coisinhas."
+  // No VR fica só a fala do cliente; os avisos do sistema saem (o retorno é som, vibração e o objeto).
+  const VR_TOASTS = false;
   const feedback = (message: string) => {
     callbacks.onFeedback?.(message);
-    if (gl.xr.isPresenting && message) {
+    if (VR_TOASTS && gl.xr.isPresenting && message) {
       toast.draw({ line: message, tone: 'system' });
       toastUntil = performance.now() + 3200;
     }
@@ -689,7 +727,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       actors: events.actors,
       keep: new Set([shakerSurface, gauge]),
     });
-    controls.dressHands(get('mao_cliente'));
+    // Mão do jogador (Felipe, 11/12/2026: "tire isso do preto tipo punho [...] o modelo da mao ta meio
+    // quebrado"): porcelana fechada no controle, sem manga preta. A mão do cliente fica para os clientes.
+    controls.dressHands(get('mao_jogador') ?? get('mao_cliente'));
     if (bodyModel) player.dress(bodyModel);
     render(session.state);
     root.visible = true;
@@ -823,7 +863,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     const camera = xr ? gl.xr.getCamera() : ctx.camera();
     bodyFx.frame(dt, camera);
     recipeBook.frame(dt);
-    if (!xr || cutscene || st.phase === 'menu') {
+    // Felipe (11/12/2026): "faca com que o corpo exista desde o comeco, nao so quando comeca o jogo".
+    // No VR o corpo aparece sempre: na introdução, no menu e no turno.
+    if (!xr) {
       player.hide();
       return;
     }
@@ -1015,6 +1057,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       const st = session.state;
       if (Boolean(session.order && customers?.isHere(st.orderIndex)) !== slipHere) drawSlip();
       updateVoice();
+      updateMusic();
+      swarm.update(dt);
       speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
       replyTarget.visible =
         !cutscene && st.phase === 'playing' && !st.paused && !st.replied && Boolean(customers?.isHere(st.orderIndex));
@@ -1079,6 +1123,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     heldIn: (side: 'left' | 'right') => controls.heldBy(side),
     /** Ensaios: a última fala de cliente tocada (pedido:fala:reclamação). */
     voiceDebug: () => lastVoiceKey,
+    /** Ensaios: clientes servidos sentados no salão. */
+    seatedDebug: () => customers?.seated() ?? [],
     bookAtRest: () => recipeBook.atRest(),
     /** Ensaios: a receita aberta no livro. */
     bookPage: () => pageIndex,
@@ -1091,7 +1137,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     /** Diagnóstico: malhas visíveis por grupo de topo e luzes visíveis por tipo. */
     /** Mostra no VR o resultado de uma ação (o HTML some no óculos). */
     say(message: string) {
-      if (gl.xr.isPresenting && message) {
+      if (VR_TOASTS && gl.xr.isPresenting && message) {
         toast.draw({ line: message, tone: 'system' });
         toastUntil = performance.now() + 3200;
       }
@@ -1123,7 +1169,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         case 'transfer': foley.play('pour', glassObj, 0.8); break;
         case 'rinse': foley.play('water', vessel); break;
         case 'deliver': foley.play('deliver', glassObj); break;
-        case 'extract': foley.play('squish', null, 0.9); break;
+        case 'extract': foley.play('squish', null, 0.9); pianist.sting('bram'); break;
         case 'selectGlass': foley.play('pick', glassObj, 0.8); break;
         default: break;
       }

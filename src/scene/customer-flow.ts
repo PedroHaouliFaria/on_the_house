@@ -34,6 +34,10 @@ interface FlowOptions {
   doorAnchor: THREE.Object3D;
   /** cópia do copo servido (com o drink) para o cliente levar */
   drink: () => THREE.Object3D | null;
+  /** lugares do salão (bar.seats): quem entra pela porta, servido, senta e fica */
+  seats?: { anchor: THREE.Object3D; out: THREE.Object3D; booth: boolean }[];
+  /** o cliente deu as costas para ir embora ou para a mesa (o piano reage ao Detetive) */
+  onTurnAway?: (index: number) => void;
 }
 
 export function customerFlow(o: FlowOptions) {
@@ -78,7 +82,51 @@ export function customerFlow(o: FlowOptions) {
     o.foley.play('bell', o.doorAnchor, 0.8);
   }
 
+  // ---- Quem foi servido senta a uma mesa e fica (Felipe, 11/12/2026: "Ele deve sentar na mesa e,
+  // de lá, ficar [...] depois todos que entrarem sentam nas mesas").
+  const seatOf = new Map<number, number>(); // cliente → lugar
+  const seatedHere: THREE.Object3D[] = []; // quem já está sentado (e o copo na mesa)
+  /** Lugares livres, do mais perto do balcão para o mais longe (o jogador vê o salão encher). */
+  function freeSeat(): number {
+    const seats = o.seats ?? [];
+    const busy = new Set(seatOf.values());
+    const people = o.tablePeople.map(stagePoint);
+    let best = -1;
+    let bestD = Infinity;
+    seats.forEach((st, i) => {
+      if (busy.has(i)) return;
+      const at = stagePoint(st.anchor);
+      if (people.some((q) => Math.hypot(q[0] - at[0], q[1] - at[1]) < 0.2)) return;
+      const d = Math.hypot(at[0], at[1] + 1.5);
+      if (d < bestD) (bestD = d), (best = i);
+    });
+    return best;
+  }
+  /** Do balcão ao lugar: pelo corredor da esquerda e pelos vãos entre as fileiras de mesas. */
+  function seatPath(i: number): Point[] {
+    const st = o.seats![i];
+    const seat = stagePoint(st.anchor);
+    const out = stagePoint(st.out);
+    const c = counter();
+    if (st.booth) return [c, [-1.0, -2.1], [-2.5, -3.05], [-3.05, out[1]], out, seat];
+    const gaps = [-2.9, -5.5, -8.3];
+    const gap = gaps.reduce((a, b) => (Math.abs(b - out[1]) < Math.abs(a - out[1]) ? b : a));
+    if (gap === -2.9) return [c, [-0.35, -1.95], [out[0], gap], out, seat];
+    return [c, [-1.0, -2.1], [-2.5, -3.05], [-3.05, gap], [out[0], gap], out, seat];
+  }
+  /** Para onde a pessoa sentada olha (a mesa), como ângulo do andador. */
+  function seatYaw(anchor: THREE.Object3D) {
+    const q = anchor.getWorldQuaternion(new THREE.Quaternion());
+    const d = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+    const s = o.stage.getWorldQuaternion(new THREE.Quaternion()).invert();
+    d.applyQuaternion(s);
+    return Math.atan2(d.x, d.z);
+  }
+
   function hideAll() {
+    for (const m of seatedHere) m.removeFromParent();
+    seatedHere.length = 0;
+    seatOf.clear();
     walkers.clear();
     for (const m of [...o.cast.models, ...o.cast.standing]) {
       if (!m) continue;
@@ -148,8 +196,14 @@ export function customerFlow(o: FlowOptions) {
     const seated = o.cast.models[index];
     if (!body || !seated) return;
     const fromTable = def.table !== undefined;
-    const path = (fromTable ? tablePath(index) : doorPath()).reverse();
+    // quem entrou pela porta vai sentar (se tiver lugar e a versão sentada); senão, sai pela porta
+    const seatIndex = !fromTable && def.sit && o.seats?.length ? freeSeat() : -1;
+    if (seatIndex >= 0) seatOf.set(index, seatIndex);
+    if (seatIndex >= 0) void o.cast.loadSit(index);
+    const path = seatIndex >= 0 ? seatPath(seatIndex) : (fromTable ? tablePath(index) : doorPath()).reverse();
     const start = () => {
+      o.onTurnAway?.(index);
+      if (seatIndex >= 0) return goSit(index, body, seated, path, seatIndex, carry);
       seated.visible = false;
       body.visible = true;
       away.add(body);
@@ -185,6 +239,49 @@ export function customerFlow(o: FlowOptions) {
     } else start();
   }
 
+  function goSit(index: number, body: THREE.Object3D, counterModel: THREE.Object3D, path: Point[], seatIndex: number, carry: boolean) {
+    const st = o.seats![seatIndex];
+    counterModel.visible = false;
+    body.visible = true;
+    away.add(body);
+    let glass: THREE.Object3D | null = null;
+    const rig = walkers.walk(body, path, {
+      endYaw: seatYaw(st.anchor),
+      onStep: step,
+      onDone: () => {
+        away.delete(body);
+        body.visible = false;
+        o.person.add(body);
+        body.position.set(0, body.userData.baseY ?? 0, 0);
+        rig.removeFromParent();
+        void o.cast.loadSit(index).then((sitter) => {
+          if (seatOf.get(index) !== seatIndex) return; // reinício no meio
+          if (!sitter) return;
+          st.anchor.add(sitter);
+          sitter.position.set(0, 0.16, 0);
+          sitter.rotation.set(0, 0, 0);
+          sitter.visible = true;
+          seatedHere.push(sitter);
+          settles.push({ body: sitter, from: 0.16, to: 0, t: 0 });
+          // o copo fica na mesa, à frente dele
+          if (glass) {
+            st.anchor.add(glass);
+            glass.position.set(0.1, st.booth ? 0.767 : 0.772, st.booth ? -0.32 : -0.4);
+            glass.rotation.set(0, 0, 0);
+            seatedHere.push(glass);
+          }
+        });
+      },
+    });
+    if (carry) {
+      glass = o.drink();
+      if (glass) {
+        glass.position.set(0.22, 1.0, 0.16);
+        rig.add(glass);
+      }
+    }
+  }
+
   return {
     /**
      * Pedido atual mudou: quem estava vai embora (com o drink, se foi servido) e o próximo vem.
@@ -215,6 +312,9 @@ export function customerFlow(o: FlowOptions) {
         });
       }
     },
+    /** Ensaios: quem já sentou (cliente → lugar e posição no salão). */
+    seated: () =>
+      [...seatOf.entries()].map(([who, seat]) => ({ who, seat, at: stagePoint(o.seats![seat].anchor), shown: seatedHere.some((m) => m.parent === o.seats![seat].anchor && m.visible) })),
     /** O cliente do pedido já está no balcão (a fala aparece). */
     isHere: (index: number) => arrived === index,
     update(dt: number) {

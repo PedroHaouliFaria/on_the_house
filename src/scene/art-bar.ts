@@ -35,26 +35,27 @@ export const BAKED = (() => {
  * tablePeople) e levanta na sua vez; `standing` = a versão em pé que anda até o balcão.
  * Quem não tem mesa entra pela porta dos fundos.
  */
-export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; standing?: string }[] = [
-  { file: 'mascara_executivo', seated: false },
+/** `sit`: versão sentada de quem entra pela porta (servido, senta a uma mesa e fica; 11/12/2026). */
+export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; standing?: string; sit?: string }[] = [
+  { file: 'mascara_executivo', seated: false, sit: 'mascara_executivo_sentado' },
   { file: 'mascara_turista', seated: true, table: 0, standing: 'mascara_turista_em_pe' },
   { file: 'mascara_aposentado', seated: true, table: 1, standing: 'mascara_aposentado_em_pe' },
-  { file: 'mascara_festeira', seated: false },
-  { file: 'mascara_cavalheiro', seated: false },
+  { file: 'mascara_festeira', seated: false, sit: 'mascara_festeira_sentado' },
+  { file: 'mascara_cavalheiro', seated: false, sit: 'mascara_cavalheiro_sentado' },
   { file: 'mascara_universitario', seated: true, table: 2, standing: 'mascara_universitario_em_pe' },
-  { file: 'mascara_detetive', seated: false },
-  { file: 'mascara_encharcado', seated: false },
-  { file: 'mascara_dama', seated: false },
-  { file: 'mascara_alongado', seated: false },
+  { file: 'mascara_detetive', seated: false, sit: 'mascara_detetive_sentado' },
+  { file: 'mascara_encharcado', seated: false, sit: 'mascara_encharcado_sentado' },
+  { file: 'mascara_dama', seated: false, sit: 'mascara_dama_sentado' },
+  { file: 'mascara_alongado', seated: false, sit: 'mascara_alongado_sentado' },
   // cliente 11: Desavisada (modelo pronto desde a rua da introdução)
-  { file: 'mascara_desavisada', seated: false },
+  { file: 'mascara_desavisada', seated: false, sit: 'mascara_desavisada_sentado' },
   // Drinks corporais (pedidos 12 a 16)
-  { file: 'mascara_cego', seated: false },
-  { file: 'mascara_semrosto', seated: false },
+  { file: 'mascara_cego', seated: false, sit: 'mascara_cego_sentado' },
+  { file: 'mascara_semrosto', seated: false, sit: 'mascara_semrosto_sentado' },
   // Colecionador: personagem novo do João, ainda sem máscara aprovada. Provisório: o modelo do
   // Executivo até o Felipe aprovar o visual dele.
-  { file: 'mascara_executivo', seated: false },
-  { file: 'mascara_sorridente', seated: false },
+  { file: 'mascara_executivo', seated: false, sit: 'mascara_executivo_sentado' },
+  { file: 'mascara_sorridente', seated: false, sit: 'mascara_sorridente_sentado' },
   { file: 'mascara_proprietario', seated: false },
 ];
 

@@ -173,6 +173,10 @@ try {
     const pre = await page.evaluate((b) => ({ obj: window.__barman.station.where(b), h: window.__barman.station.debugHands()[1] }), bottle);
     await release();
     const said = await feedback();
+    // dá tempo da garrafa assentar (no simulador a física anda a poucos quadros por segundo)
+    await page
+      .waitForFunction(([b, y]) => Math.abs(window.__barman.station.where(b).y - y) < 0.02, [bottle, home.y], { timeout: slow(3000) })
+      .catch(() => {});
     const rest = await where(bottle);
     assert.ok(Math.hypot(rest.x - home.x, rest.z - home.z) < 0.1 && Math.abs(rest.y - home.y) < 0.02, bottle + ' de volta à estante: ' + JSON.stringify({ rest, home, said, pre: pre.obj, speed: pre.h.speed }));
   }

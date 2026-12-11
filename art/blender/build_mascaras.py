@@ -1229,6 +1229,12 @@ def build_person(key, p):
 for _k in ('turista', 'aposentado', 'universitario'):
     PEOPLE[_k + '_em_pe'] = dict(PEOPLE[_k], seated=False)
 
+# Versões sentadas de quem entra pela porta: servido, o cliente vai sentar a uma mesa e fica no bar
+# (Felipe, 11/12/2026: "Ele deve sentar na mesa e, de lá, ficar").
+for _k in ('executivo', 'festeira', 'cavalheiro', 'detetive', 'encharcado', 'dama', 'alongado',
+           'desavisada', 'cego', 'semrosto', 'sorridente'):
+    PEOPLE[_k + '_sentado'] = dict(PEOPLE[_k], seated=True)
+
 lib.reset()
 only = sys.argv[sys.argv.index('--') + 2:] if '--' in sys.argv and len(sys.argv) > sys.argv.index('--') + 2 else []
 for key, p in PEOPLE.items():

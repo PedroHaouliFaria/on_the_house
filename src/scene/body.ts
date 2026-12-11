@@ -104,6 +104,10 @@ const UPPER = 0.29;
 const FORE = 0.26;
 /** Punho em relação ao controle: a mão de porcelana tem o punho 5,5 cm atrás da pegada (1 cm de encaixe). */
 const WRIST = new THREE.Vector3(0, 0, 0.045);
+/** Grossura dos braços em relação ao modelo (art/blender/build_corpo.py). */
+const ARM_THIN = { upper: 0.6, fore: 0.68 };
+/** Pescoço em relação aos olhos: y para baixo, z para trás (eixos da cabeça). */
+const NECK = new THREE.Vector3(0, 0.1, 0.1);
 /** Ombro em relação à cabeça (eixos do tronco; +Z para trás). */
 const SHOULDER = new THREE.Vector3(0.165, -0.235, 0.075);
 
@@ -163,6 +167,8 @@ export function playerBody(scene: THREE.Scene) {
     delta = new THREE.Vector3(),
     ear = new THREE.Vector3();
   const down = new THREE.Vector3(0, -1, 0);
+  const eyeCenter = new THREE.Vector3();
+  const neck = new THREE.Vector3();
   const armLine = new THREE.Line3();
   const chest = new THREE.Box3(new THREE.Vector3(-0.17, -0.605, -0.03), new THREE.Vector3(0.17, -0.175, 0.16));
   const waist = new THREE.Box3(new THREE.Vector3(-0.155, -0.76, -0.015), new THREE.Vector3(0.155, -0.58, 0.165));
@@ -199,7 +205,10 @@ export function playerBody(scene: THREE.Scene) {
     obj.position.copy(from);
     delta.subVectors(to, from);
     const d = delta.length();
-    obj.scale.set(1, Math.max(0.001, d / length), 1);
+    // Braços mais finos (Felipe, 11/12/2026: "olha pra baixo da o corpo inteiro nao da pra ver nada
+    // direito"): na grossura do modelo, o braço de cima passava colado ao rosto e tapava o balcão.
+    const thin = length === UPPER ? ARM_THIN.upper : ARM_THIN.fore;
+    obj.scale.set(thin, Math.max(0.001, d / length), thin);
     if (d > 1e-6) obj.quaternion.setFromUnitVectors(down, delta.divideScalar(d));
   }
   /** IK de dois ossos: cotovelo para baixo, para fora e um pouco para trás. */
@@ -245,12 +254,18 @@ export function playerBody(scene: THREE.Scene) {
     // No VR a câmera é um par de olhos: o centro da cabeça fica entre os dois.
     const eyes = (head as THREE.ArrayCamera).isArrayCamera ? (head as THREE.ArrayCamera).cameras : [];
     if (eyes.length === 2) {
-      eyes[0].getWorldPosition(torso.position);
+      eyes[0].getWorldPosition(eyeCenter);
       eyes[1].getWorldPosition(sample);
-      torso.position.add(sample).multiplyScalar(0.5);
-    } else head.getWorldPosition(torso.position);
+      eyeCenter.add(sample).multiplyScalar(0.5);
+    } else head.getWorldPosition(eyeCenter);
     head.getWorldQuaternion(orientation);
     yaw.setFromQuaternion(orientation, 'YXZ');
+    // Felipe (11/12/2026): "olha pra baixo da o corpo inteiro nao da pra ver nada direito". O tronco
+    // pendurava nos olhos: ao baixar a cabeça ele vinha junto para a frente e tapava o balcão. Agora
+    // ele pende do pescoço (10 cm abaixo e 10 cm atrás dos olhos, girando com a cabeça) e fica
+    // 10 cm mais para trás: olhando para baixo se vê o peito e a barriga, e o balcão continua à vista.
+    neck.set(0, -NECK.y, NECK.z).applyQuaternion(orientation).add(eyeCenter);
+    torso.position.set(0, NECK.y, 0).add(neck);
     // O tronco segue o olhar com atraso e no máximo 35° de diferença (o pescoço gira primeiro).
     if (bodyYaw === null) bodyYaw = yaw.y;
     let diff = Math.atan2(Math.sin(yaw.y - bodyYaw), Math.cos(yaw.y - bodyYaw));
@@ -323,7 +338,7 @@ export function playerBody(scene: THREE.Scene) {
       else {
         const x = part === 'eye' ? 0.13 : 0.08;
         const y = part === 'teeth' ? -0.16 : -0.015;
-        mark.position.set(sign * x, y, -0.32).applyQuaternion(orientation).add(torso.position);
+        mark.position.set(sign * x, y, -0.32).applyQuaternion(orientation).add(eyeCenter);
       }
       const d = point?.distanceTo(mark.position) ?? Infinity;
       if (d < distance) {
@@ -333,7 +348,7 @@ export function playerBody(scene: THREE.Scene) {
     });
     if (part === 'ear' && grip) {
       // Posição da mão em relação à cabeça: girar o pulso ou inclinar a cabeça não muda o lado.
-      grip.getWorldPosition(ear).sub(torso.position).applyAxisAngle(up, -yaw.y);
+      grip.getWorldPosition(ear).sub(eyeCenter).applyAxisAngle(up, -yaw.y);
       const lateral = Math.abs(ear.x);
       if (lateral >= 0.18 && lateral <= 0.47 && ear.y >= -0.23 && ear.y <= 0.14 && ear.z >= -0.24 && ear.z <= 0.22)
         closest = ear.x < 0 ? 'left' : 'right';
@@ -365,7 +380,7 @@ export function playerBody(scene: THREE.Scene) {
       return 'tip';
     }
     if (part === 'ear') {
-      out.set(-0.3, -0.04, 0).applyAxisAngle(up, yaw.y).add(torso.position);
+      out.set(-0.3, -0.04, 0).applyAxisAngle(up, yaw.y).add(eyeCenter);
       return 'grip';
     }
     out.copy(marks[0].visible ? marks[0].position : marks[1].position);

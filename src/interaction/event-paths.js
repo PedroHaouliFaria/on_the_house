@@ -7,10 +7,14 @@ export const EVENT_SOURCES = {
     clue: 'Barata no balcão',
     hint: 'Olhe para baixo, na face interna do balcão.',
   },
+  // Felipe (11/12/2026): "Está impossível a gente pegar a lezma [...] porque a gente não consegue
+  // abaixar tanto". Ela saiu do chão: agora rasteja na lateral do armário da esquerda, na altura da
+  // cintura, de frente para o jogador (o trajeto fica no plano vertical da madeira; ver `face`).
   slug_slime: {
-    position: [0, -0.009, 0.2],
-    clue: 'Há um rastro no chão, junto ao armário das garrafas.',
-    hint: 'Atrás de você, no chão junto ao armário das garrafas: aponte para a lesma e use o gatilho (ou clique) para colher a gosma.',
+    position: [-0.698, 0.8, -0.22],
+    face: 'left-cabinet',
+    clue: 'Há um rastro na lateral do armário, à sua esquerda.',
+    hint: 'À sua esquerda, na lateral do armário: estenda a mão até a lesma e use o gatilho (ou clique) para colher a gosma.',
   },
   spider: {
     position: [0, 1.98, -0.12],
@@ -19,8 +23,8 @@ export const EVENT_SOURCES = {
   },
 };
 
-const slugStraight = 0.82;
-const slugRadius = 0.16;
+const slugStraight = 0.42;
+const slugRadius = 0.09;
 const slugBend = Math.PI * slugRadius;
 const slugLap = 2 * (slugStraight + slugBend);
 const slugSpeed = 0.000095; // meters per millisecond of animation

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { INGREDIENTS } from '../domain/game.js';
 import { group, sphere } from '../scene/blockout';
 import type { Action, Item, Result } from '../scene/types';
-import { muddleStep, newMotion, pourStep, resetShake, shakeStep, stirStep } from './motion.js';
+import { muddleStep, newMotion, pourStep, stirStep } from './motion.js';
 import { throwPhysics } from './throw-physics';
 import { GESTURE_SLACK, glassShape } from '../scene/glass-shapes.js';
 import { restingSurfaceAt, settleHeight } from './bottle-placement.js';
@@ -644,9 +644,34 @@ export function bindControls(o: ControlsOptions) {
     if (!prev) return;
     const now = performance.now();
     if (prev.dot(v) < 0 && prev.length() > 0.45 && now - (rattleAt.get(hand) ?? 0) > 70) {
+      const since = now - (rattleAt.get(hand) ?? 0);
       rattleAt.set(hand, now);
       o.onRattle?.(item, Math.min(1, prev.length() / 2.2));
+      if (item.id === 'shaker') shakeBeat(hand, item, since);
     }
+  }
+  // Felipe (11/12/2026): "Só faça com que, pegando e jogando, mexendo pra cima, pra baixo, ou mexendo
+  // em qualquer direção, ou seja, quando faz o barulho de mexer, essas três vezes já contam como
+  // batida e mostra isso claramente". Cada barulho do gelo é uma batida, em qualquer direção e
+  // posição; na terceira está batido. Parar mais de 3 s recomeça a contagem.
+  const SHAKES_NEEDED = 3;
+  const shakeCount = new Map<Hand, number>();
+  function shakeBeat(hand: Hand, item: Item, since: number) {
+    const sh = session.state.shaker;
+    if (!Object.keys(sh.ingredients).length || sh.shaken) return shakeCount.delete(hand);
+    const n = (since > 3000 ? 0 : shakeCount.get(hand) ?? 0) + 1;
+    shakeCount.set(hand, n);
+    // a tampa encaixa sozinha na primeira batida
+    if (!session.state.shaker.closed) act({ type: 'toggleLid' });
+    if (n < SHAKES_NEEDED) {
+      buzz(hand, 0.5, 40);
+      o.onGesture?.('shake', n / SHAKES_NEEDED, true, item.obj);
+      return;
+    }
+    shakeCount.delete(hand);
+    buzz(hand, 1, 220);
+    o.onGesture?.('shake', 1, true, item.obj);
+    act({ type: 'shake' });
   }
   function updateHand(hand: Hand, dt: number) {
     const item = hand.held;
@@ -683,28 +708,6 @@ export function bindControls(o: ControlsOptions) {
         }
         o.onPour?.(target.obj);
       }
-    }
-    if (isShaker) {
-      item.obj.getWorldPosition(point);
-      delta.subVectors(point, hand.previous);
-      hand.previous.copy(point);
-      const sh = session.state.shaker;
-      if (Object.keys(sh.ingredients).length > 0 && !sh.shaken && axis.set(0, 1, 0).applyQuaternion(item.obj.quaternion).y > 0.3) {
-        const turns = hand.motion.turns;
-        const shaken = shakeStep(hand.motion, delta.x, delta.y, delta.z, dt);
-        if (hand.motion.turns > turns) {
-          // Começou a chacoalhar com a coqueteleira aberta: a tampa encaixa sozinha.
-          if (!session.state.shaker.closed) act({ type: 'toggleLid' });
-          // cada troca de direção é o gelo batendo no metal: som, vibração e o progresso
-          buzz(hand, 0.35, 30);
-          o.onGesture?.('shake', shaken ? 1 : hand.motion.turns / 3, true, item.obj);
-        }
-        if (shaken) {
-          buzz(hand, 1, 160);
-          o.onGesture?.('shake', 1, true, item.obj);
-          act({ type: 'shake' });
-        }
-      } else resetShake(hand.motion);
     }
   }
 

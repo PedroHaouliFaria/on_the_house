@@ -525,9 +525,42 @@ def customer_hand():
     return join([hand, cuff], 'mao_cliente')
 
 
+# ------------------------------------------------------------------ mão do jogador (v1, 11/12/2026)
+def player_hand():
+    """Mão de porcelana do bartender, fechada em volta do controle.
+
+    Felipe (11/12/2026): "e a mao so tire isso do preto tipo punho que ta ruim, melhore isso. e o
+    modelo da mao ta meio quebrado, corrija". A mão do cliente (palma aberta, feita por Skin) com a
+    manga preta continua para os clientes; esta é só do jogador: palma, quatro dedos dobrados em
+    três falanges, polegar por cima e o pulso de porcelana que encaixa no antebraço. Mesma
+    convenção da mão do cliente (palma para cima, dedos em +Z, polegar em -X).
+    """
+    parts = [
+        ellipsoid('maoj_palma', (0.038, 0.015, 0.044), (0.0, 0.0, 0.004), porcelain, 24, 14),
+        ellipsoid('maoj_base_polegar', (0.016, 0.013, 0.022), (-0.024, 0.006, -0.006), porcelain, 16, 10),
+        tube('maoj_pulso', [(0.0, -0.002, -0.032), (0.0, -0.004, -0.06), (0.0, -0.006, -0.085)], 0.022, porcelain, 20),
+    ]
+    for k in range(4):
+        x = -0.025 + k * 0.0165
+        length = (0.92, 1.0, 0.97, 0.8)[k]
+        r = (0.0088, 0.0092, 0.0088, 0.0078)[k]
+        base = (x, 0.004, 0.04)
+        knuckle = (x * 1.02, 0.012, 0.04 + 0.026 * length)
+        middle = (x * 1.04, 0.032, 0.04 + 0.036 * length)
+        tip = (x * 1.05, 0.046, 0.04 + 0.026 * length)
+        parts.append(tube(f'maoj_dedo{k}', [base, knuckle, middle, tip], r, porcelain, 12))
+        parts.append(ellipsoid(f'maoj_junta{k}', (r * 1.05, r * 1.05, r * 1.05), knuckle, porcelain, 12, 8))
+        parts.append(ellipsoid(f'maoj_ponta{k}', (r * 0.98, r * 0.98, r * 0.98), tip, porcelain, 12, 8))
+    thumb = [(-0.03, 0.008, 0.0), (-0.04, 0.024, 0.026), (-0.032, 0.04, 0.046), (-0.022, 0.048, 0.058)]
+    parts.append(tube('maoj_polegar', thumb, 0.0098, porcelain, 12))
+    parts.append(ellipsoid('maoj_polegar_ponta', (0.0096, 0.0096, 0.0096), thumb[-1], porcelain, 12, 8))
+    return join(parts, 'mao_jogador')
+
+
 # ------------------------------------------------------------------ montagem
 BUILDERS = [shaker, shaker_lid, spoon, pestle, jar, jar_contents, portions, ice_bin, sink, tray, glass_rack, lectern,
-            book, drawer, pliers, tweezers, knife, cockroach, spider_body, slug_body, slime_pool, customer_hand]
+            book, drawer, pliers, tweezers, knife, cockroach, spider_body, slug_body, slime_pool, customer_hand,
+            player_hand]
 
 nodes = []
 for build in BUILDERS:
@@ -540,7 +573,8 @@ for n in nodes:
     everything.append(n)
     everything += list(n.children)
 # v2 (11/12/2026): alça e carretel do livro de receitas; a v1 continua em public/models/props/utensilios.glb
-lib.export(everything, os.path.join(OUT, 'utensilios_v2.glb'))
+# v3 (11/12/2026): + mão do jogador (mao_jogador); a v2 continua em public/models/props/utensilios_v2.glb
+lib.export(everything, os.path.join(OUT, 'utensilios_v3.glb'))
 
 # Relatório: caixa de cada nó em coordenadas do jogo (Y para cima).
 bpy.context.view_layer.update()

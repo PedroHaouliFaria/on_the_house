@@ -84,6 +84,18 @@ const ACTS: Record<number, ActStyle> = {
   4: { bpm: 44, drift: 30, wrong: 0.18, lowpass: 1700, rubato: 0.22, silence: 0.3, wet: 0.55, cluster: 0.35 },
 };
 
+/** Felipe (11/12/2026): "quando aparece um pedido estranho [...] a música fique estranha". */
+const STRANGE: ActStyle = { bpm: 40, drift: 42, wrong: 0.35, lowpass: 3200, rubato: 0.25, silence: 0.22, wet: 0.6, cluster: 0.7 };
+/** bordão grave do modo estranho: Ré e Lá bemol (trítono) */
+const DRONE = [26, 32, 38];
+/** Felipe: "quando o detetive vira e tem a cara no verso dele, deve ter [...] um bram no piano". */
+const STINGS = {
+  bram: [26, 27, 38, 44, 50, 51, 56, 62],
+  sour: [38, 50, 53, 56, 59, 61],
+  resolve: [38, 50, 57, 62, 65, 69, 74],
+  creep: [85, 86, 91, 90, 84],
+};
+
 // ---------------------------------------------------------------- síntese de uma nota
 
 async function renderNote(sampleRate: number, midi: number): Promise<AudioBuffer> {
@@ -180,6 +192,17 @@ export interface Pianist {
   finale(): void;
   /** volta a tocar depois do fim (novo turno) */
   resume(): void;
+  /**
+   * Pedido estranho no balcão (barata, aranha, sangue, partes do corpo): a balada vira outra coisa
+   * enquanto o cliente está ali (lenta, desafinada, acordes que não resolvem, um bordão grave).
+   */
+  setStrange(on: boolean): void;
+  /**
+   * O pianista reage na hora: 'bram' (susto: acorde grave e dissonante, a música para um compasso),
+   * 'sour' (reclamação: acorde azedo), 'resolve' (drink aceito: a frase resolve), 'creep' (algo
+   * estranho apareceu: notas agudas que se arrastam).
+   */
+  sting(kind: 'bram' | 'sour' | 'resolve' | 'creep'): void;
   /** diagnóstico: notas prontas e tocadas, pico do último compasso */
   stats(): { rendered: number; played: number; peak: number; state: string };
   dispose(): void;
@@ -204,6 +227,7 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
   for (const c of CHORDS) [c.bass, c.bass + 12, ...c.voicing, ...c.voicing.map((m) => m + 1)].forEach((m) => needed.add(m));
   for (const bar of MELODY) for (const [, m] of bar) [m - 1, m, m + 1].forEach((x) => needed.add(x));
   for (const m of [26, 38, 53, 56, 61]) needed.add(m);
+  for (const m of [...STINGS.bram, ...STINGS.sour, ...STINGS.resolve, ...STINGS.creep, ...DRONE]) needed.add(m);
   let warm: Promise<unknown> = Promise.resolve();
   for (const m of needed) warm = warm.then(() => load(m));
 
@@ -237,6 +261,7 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
   let nextBarAt = 0;
   let timer = 0;
   let wowPhase = 0;
+  let strange = false;
 
   function applyStyle(when = ctx.currentTime) {
     muffle.frequency.setTargetAtTime(style.lowpass, when, 1.5);
@@ -284,6 +309,7 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
   }
 
   function scheduleBar(at: number) {
+    if (strange) return strangeBar(at);
     const beat = (60 / style.bpm) * (1 + (Math.random() - 0.5) * 2 * style.rubato);
     const chord = CHORDS[bar % CHORDS.length];
     const phrase = MELODY[bar % MELODY.length];
@@ -314,6 +340,32 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
     // Ato IV: às vezes o pianista para no meio da música.
     const rest = act >= 4 && Math.random() < 0.25 ? beat * 4 : 0;
     return at + beat * 4 + rest;
+  }
+
+  /** Um compasso do modo estranho: bordão em trítono, acorde preso e a melodia torta e esparsa. */
+  function strangeBar(at: number) {
+    const st = STRANGE;
+    const beat = (60 / st.bpm) * (1 + (Math.random() - 0.5) * 2 * st.rubato);
+    const chord = CHORDS[bar % CHORDS.length];
+    const phrase = MELODY[bar % MELODY.length];
+    play({ midi: DRONE[bar % 2], at, velocity: 0.5, length: beat * 4, hand: 0 });
+    if (Math.random() < 0.5) play({ midi: DRONE[2], at: at + beat * 2, velocity: 0.3, length: beat * 2, hand: 0 });
+    // acorde em cluster, uma vez, deixado soar
+    chord.voicing.forEach((m, i) =>
+      play({ midi: m + (i % 2 ? 1 : 0) - (Math.random() < 0.3 ? 1 : 0), at: at + beat + i * 0.03, velocity: 0.2, length: beat * 3, hand: 0 }),
+    );
+    // melodia: um trítono abaixo, notas faltando, às vezes duas teclas vizinhas juntas
+    for (const [t, m, dur] of phrase) {
+      if (Math.random() < st.silence + 0.2) continue;
+      const note = m - 6 + (Math.random() < st.wrong ? (Math.random() < 0.5 ? -1 : 1) : 0);
+      const when = at + beat * t * (1 + Math.random() * 0.15);
+      play({ midi: note, at: when, velocity: 0.34, length: beat * dur * 1.4, hand: 1 });
+      if (Math.random() < 0.3) play({ midi: note + 1, at: when + 0.02, velocity: 0.22, length: beat * dur, hand: 1 });
+    }
+    // uma nota bem aguda, sozinha, de vez em quando
+    if (Math.random() < 0.45) play({ midi: 84 + Math.floor(Math.random() * 8), at: at + beat * (2 + Math.random() * 2), velocity: 0.18, length: beat * 2, hand: 1 });
+    bar++;
+    return at + beat * 4 + (Math.random() < 0.3 ? beat * 2 : 0);
   }
 
   function tick() {
@@ -353,6 +405,32 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
       ended = true;
       const at = Math.max(nextBarAt, ctx.currentTime + 0.4);
       for (const m of [26, 38, 53, 56, 61]) play({ midi: m, at, velocity: 0.5, length: 6, hand: 0 });
+    },
+    setStrange(on: boolean) {
+      if (on === strange) return;
+      strange = on;
+      // o salão fica mais "longe" e com mais eco enquanto dura
+      const when = ctx.currentTime;
+      muffle.frequency.setTargetAtTime(on ? STRANGE.lowpass : style.lowpass, when, 1.2);
+      send.gain.setTargetAtTime(on ? STRANGE.wet : style.wet, when, 1.2);
+    },
+    sting(kind) {
+      if (!playing || !enabled) return;
+      const at = ctx.currentTime + 0.03;
+      const notes = STINGS[kind];
+      if (kind === 'bram') {
+        notes.forEach((m, i) => play({ midi: m, at: at + i * 0.004, velocity: m < 40 ? 1 : 0.85, length: 4.5, hand: (i % 2) as 0 | 1 }));
+        // o pianista para: um compasso de silêncio depois do susto
+        nextBarAt = Math.max(nextBarAt, at + 3.2);
+      } else if (kind === 'sour') {
+        notes.forEach((m, i) => play({ midi: m, at: at + i * 0.02, velocity: 0.55, length: 2.4, hand: 0 }));
+        nextBarAt = Math.max(nextBarAt, at + 1.6);
+      } else if (kind === 'resolve') {
+        notes.forEach((m, i) => play({ midi: m, at: at + i * 0.09, velocity: 0.45, length: 3, hand: i < 2 ? 0 : 1 }));
+        nextBarAt = Math.max(nextBarAt, at + 2.2);
+      } else {
+        notes.forEach((m, i) => play({ midi: m, at: at + i * 0.45, velocity: 0.28, length: 1.6, hand: 1 }));
+      }
     },
     stats() {
       meter.getFloatTimeDomainData(samples);

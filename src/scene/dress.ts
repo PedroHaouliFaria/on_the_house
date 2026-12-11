@@ -3,7 +3,7 @@
 // só a malha visível muda. Utensílios sem modelo seguem com o greybox até existirem.
 import * as THREE from 'three';
 import { loadModels, type BarAssets } from '../lab/assets';
-import { CUSTOMER_MODELS } from './art-bar';
+import { CUSTOMER_MODELS, LIGHT_PEOPLE } from './art-bar';
 import { BASE, GLASS_SCALE } from './glass-shapes.js';
 import type { Item } from './types';
 
@@ -79,6 +79,28 @@ export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D
     return loading;
   }
 
+  /** Versão sentada (leve: fica longe do balcão) de quem vai sentar a uma mesa depois de servido. */
+  const sitting: (THREE.Object3D | null)[] = CUSTOMER_MODELS.map(() => null);
+  const sitPending = new Map<number, Promise<THREE.Object3D | null>>();
+  function loadSit(index: number): Promise<THREE.Object3D | null> {
+    const def = CUSTOMER_MODELS[index];
+    if (!def?.sit) return Promise.resolve(null);
+    if (sitting[index]) return Promise.resolve(sitting[index]);
+    let p = sitPending.get(index);
+    if (!p) {
+      p = loadModels([LIGHT_PEOPLE ? def.sit + '_leve' : def.sit])
+        .then(([model]) => {
+          model.userData.dynamic = true;
+          model.visible = false;
+          sitting[index] = model;
+          return model;
+        })
+        .catch(() => null);
+      sitPending.set(index, p);
+    }
+    return p;
+  }
+
   function mountSeat() {
     const seat = stool();
     if (!seat) return;
@@ -86,13 +108,13 @@ export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D
     person.add(seat);
   }
 
-  return { models, standing, load, mountSeat };
+  return { models, standing, sitting, load, loadSit, mountSeat };
 }
 export type CustomerCast = ReturnType<typeof customerCast>;
 
-/** Objetos de jogo modelados no Blender (public/models/props/utensilios_v2.glb). */
+/** Objetos de jogo modelados no Blender (public/models/props/utensilios_v3.glb: a v2 + a mão do jogador). */
 export async function loadUtensils() {
-  const [root] = await loadModels(['props/utensilios_v2']);
+  const [root] = await loadModels(['props/utensilios_v3']);
   return (name: string) => {
     const node = root.getObjectByName(name);
     if (!node) return null;

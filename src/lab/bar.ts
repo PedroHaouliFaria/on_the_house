@@ -25,6 +25,12 @@ export interface BarScene {
   frontCustomer: THREE.Object3D;
   /** manequins sentados nas mesas, na ordem das mesas */
   tableFigures: THREE.Object3D[];
+  /**
+   * Lugares onde um cliente pode sentar (cadeiras das mesas e bancos das cabines): `anchor` fica
+   * onde a pessoa senta, de frente para a mesa; `out` é o ponto do salão de onde ela chega ao lugar.
+   * `taken`: já tem gente no começo da noite.
+   */
+  seats: { anchor: THREE.Object3D; out: THREE.Object3D; taken: boolean; booth: boolean }[];
   /** pianista provisório (de costas, no banco do piano) */
   pianistFigure: THREE.Object3D;
   /** garrafas decorativas da estante (o jogo esconde as que ficam onde estão as garrafas jogáveis) */
@@ -184,6 +190,13 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
   // ---------------- salão: mesas, cadeiras, cabines ----------------
   const murmurAnchors: THREE.Object3D[] = [];
   const tableFigures: THREE.Object3D[] = [];
+  const seats: BarScene['seats'] = [];
+  function seat(parent: THREE.Object3D, at: V3, rotY: number, out: V3, taken: boolean, booth: boolean) {
+    const anchor = add(parent, new THREE.Object3D(), at, rotY);
+    const exit = add(parent, new THREE.Object3D(), out);
+    anchor.name = exit.name = 'lugar';
+    seats.push({ anchor, out: exit, taken, booth });
+  }
   function chair(p: THREE.Object3D, at: V3, rotY: number) {
     const c = group(p, at, rotY);
     box(c, [0.42, 0.05, 0.42], [0, 0.46, 0], 'wood');
@@ -192,7 +205,7 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
     slots.models.push({ holder: c, key: 'cadeira', placeholders: [...c.children] });
     return c;
   }
-  function table(at: V3, seats: number[], people: { seat: number; look: number; outfit: number; hat?: boolean }[]) {
+  function table(at: V3, angles: number[], people: { seat: number; look: number; outfit: number; hat?: boolean }[]) {
     const t = group(root, at);
     const t0 = t.children.length;
     mesh(t, cyl(0.42, 0.42, 0.04, 28), 'tableTop', [0, 0.75, 0]);
@@ -207,11 +220,12 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
     l.position.set(0, 0.93, 0);
     t.add(l);
     flickers.push({ light: l, base: l.intensity, seed: at[0] * 5 + at[2] * 3 });
-    for (const a of seats) {
+    for (const [i, a] of angles.entries()) {
       chair(t, [Math.sin(a) * 0.72, 0, Math.cos(a) * 0.72], a);
+      seat(t, [Math.sin(a) * 0.68, 0, Math.cos(a) * 0.68], a, [Math.sin(a) * 1.2, 0, Math.cos(a) * 1.2], people.some((p) => p.seat === i), false);
     }
     for (const p of people) {
-      const a = seats[p.seat];
+      const a = angles[p.seat];
       const f = figure(style, { seated: true, outfit: p.outfit, hat: p.hat });
       add(t, f.root, [Math.sin(a) * 0.68, 0, Math.cos(a) * 0.68], a);
       f.root.userData.look = p.look;
@@ -244,13 +258,21 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
     // arandela
     mesh(b, new THREE.SphereGeometry(0.06, 12, 8), 'glow', [-0.5, 1.85, 0]);
     slots.models.push({ holder: b, key: 'cabine', placeholders: since(b, b0) });
+    b.userData.booth = true;
     const sc = new THREE.PointLight(style.light.sconce[0], style.light.sconce[1], 3, 2);
     sc.position.set(-0.3, 1.8, 0);
     b.add(sc);
     flickers.push({ light: sc, base: sc.intensity, seed: z });
   }
-  // casal numa cabine
-  {
+  // casal numa cabine (só no laboratório; no jogo, Felipe 11/12/2026: "na mesa da esquerda do fundo,
+  // tem uns clientes, e eles não devem estar lá [...] Só faça com que todos os clientes sejam
+  // clientes que realmente peçam drinks". No jogo as cabines ficam livres para quem foi servido.)
+  if (options.game) {
+    for (const booth of root.children.filter((c) => c.userData.booth)) {
+      for (const dz of [-0.55, 0.55]) seat(booth, [0, 0, dz], dz < 0 ? Math.PI : 0, [0.85, 0, dz], false, true);
+    }
+    murmurAnchors.push(root.children.filter((c) => c.userData.booth).at(-1)!);
+  } else {
     const b = root.children.at(-1)!; // última cabine (fundo)
     const a = figure(style, { seated: true, outfit: 4 });
     add(b, a.root, [0, 0, -0.55], Math.PI);
@@ -498,6 +520,7 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
     root,
     frontCustomer,
     tableFigures,
+    seats,
     pianistFigure: pianist.root,
     shelfBottles: slots.shelf,
     pendantLights: slots.pendants.map((p) => p.light),

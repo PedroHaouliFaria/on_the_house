@@ -105,6 +105,12 @@ export function buildEvents({
     actors.set(id, { object: actor, elapsed: 0, respawnAt: 0, collectedAt: 0 });
   }
   const slugSource = actors.get('slug_slime')!.object;
+  // A lesma anda na lateral do armário: o "chão" dela (XZ local) vira a parede vertical virada para
+  // o jogador. Local x → mundo z (ao longo do armário), local y → mundo +x (para fora da madeira),
+  // local z → mundo y (para cima e para baixo).
+  const slugFace = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0));
+  slugSource.quaternion.setFromRotationMatrix(slugFace);
+  const onFace = new THREE.Vector3();
   const updateTrail = slugTrail(slugSource);
   const slug = group(slugSource, [0, 0.024, 0]);
   sphere(slug, [0, 0, 0], 0.044, '#737c53').scale.set(1.55, 0.55, 0.8);
@@ -119,7 +125,10 @@ export function buildEvents({
     const { position } = EVENT_SOURCES[id];
     const pose = eventPose(id, actor.elapsed) as { x: number; y: number; z: number; angle?: number };
     const obj = actor.object;
-    obj.position.set(position[0] + pose.x, position[1] + pose.y, position[2] + pose.z);
+    if (id === 'slug_slime') {
+      onFace.set(pose.x, pose.y, pose.z).applyMatrix4(slugFace);
+      obj.position.set(position[0] + onFace.x, position[1] + onFace.y, position[2] + onFace.z);
+    } else obj.position.set(position[0] + pose.x, position[1] + pose.y, position[2] + pose.z);
     if (id === 'cockroach') {
       const phase = actor.elapsed / 3500;
       obj.rotation.order = 'ZXY';
