@@ -588,7 +588,9 @@ export async function createGameIntro(opts: {
   // vez que ele fala "assina". Eu já posso pegar a caneta na mão"): a caneta fica na folha desde que
   // o contrato chega e já pode ser pega e usada no primeiro "Assina aqui" (SIGN_OPEN); o tempo só
   // para no último "Assina." se o jogador ainda não tiver assinado.
-  const SIGN_OPEN = 30.8;
+  // v3 (Felipe, 11/12/2026: "logo quando aparece a caneta, o player ja deve conseguir pega-la e
+  // assinar"): abre no instante em que a caneta pousa na folha (penIn, 25,8–26,3 s).
+  const SIGN_OPEN = 26.3;
   const SIGN_AT = 38.4;
   const SIGN_END = 41.4;
   const SIGN_ENOUGH = 1.1; // larguras da linha de tinta para valer como assinatura

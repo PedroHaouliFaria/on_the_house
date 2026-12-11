@@ -267,7 +267,8 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
     muffle.frequency.setTargetAtTime(style.lowpass, when, 1.5);
     dry.gain.setTargetAtTime(1 - style.wet * 0.5, when, 1.5);
     send.gain.setTargetAtTime(style.wet, when, 1.5);
-    const target = !enabled ? 0 : paused ? 0.25 : 0.9;
+    // Felipe (11/12/2026): "aumente um pouco o som do piano": 0,9 → 1,2 (≈ +2,5 dB)
+    const target = !enabled ? 0 : paused ? 0.33 : 1.2;
     volume.gain.setTargetAtTime(target, when, 0.6);
   }
 

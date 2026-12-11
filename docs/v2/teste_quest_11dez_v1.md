@@ -50,3 +50,15 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 ## Braço liso (v2 do modelo)
 "e o braco ta extremamente ruim, corrija ele ta com bolas. antes tava bom so queria tirar aquilo preto. deixe um braco normal em que nos so mexemos a mao igual antes"
 - As bolas vinham da dobra da manga (uma esfera) e do afinamento por escala. O braço novo é feito de tubos lisos no torno: a manga reta até o cotovelo e a porcelana afinando até o pulso. O afinamento por escala saiu (`corpo_bartender_v2.glb`, `build_corpo.py --v2`; a v1 continua no arquivo antigo). O braço segue a mão como antes: [imagens/corpo_v3_braco_liso.png](imagens/corpo_v3_braco_liso.png).
+
+## Mão e braço na introdução, caneta desde o começo
+"a mao nao ta aparecendo e os bracos nao estao respondendo as movimentacoes do controle. e logo quando aparece a caneta, o player ja deve conseguir pega-la e assinar"
+- Na introdução os controles ficavam em modo "assistindo": as mãos sumiam e a pose deixava de ser lida, então o braço congelava. Agora as mãos seguem os controles a introdução inteira (o braço junto); só os botões continuam bloqueados, sem laser nem cursor (`setWatching`/`frame` em `controls.ts`).
+- A assinatura abre no instante em que a caneta pousa na folha (`SIGN_OPEN` 30,8 s → 26,3 s em `game-intro.ts`), antes mesmo do primeiro "Assina aqui".
+
+## Mão do cliente, piano, porta e vulto
+"quando o jogador pega o copo vazio, o cliente ja bota a mao para pegar. faca ele colocar a mao somente quando o copo ja estiver alguma coisa dentro. alem disso aumente um pouco o som do piano. alem disso, pare de abrir a porta quando ninguem vai entrar/sair, ela so deve abrir quando alguem efetivamente for passar por ela e somente quando ele estiver perto. tire tambem a silhueta preta que fica do lado de fora da porta"
+- O cliente estende a mão só com o copo na mão do jogador e alguma coisa dentro (regra por quadro em `controls.ts`).
+- Piano mais alto: volume de 0,9 para 1,2 (≈ +2,5 dB), e na pausa de 0,25 para 0,33 (`piano.ts`).
+- A porta não abre mais sozinha a cada 22 s: abre só com alguém (entrando ou saindo) a menos de 1,8 m dela, e o sino toca nessa hora (`updateDoor` em `customer-flow.ts`; `autoDoor: false` no bar do jogo). Conferido no navegador: abre para o Executivo entrar e fica fechada quando o Turista levanta da mesa.
+- O vulto preto lá fora saiu do jogo (só aparecia no ciclo automático; o laboratório de arte mantém).

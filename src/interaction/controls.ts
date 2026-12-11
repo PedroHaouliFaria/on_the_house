@@ -330,7 +330,6 @@ export function bindControls(o: ControlsOptions) {
     holder.held = item;
     if (item.stow) item.stowed = false;
     if (portions.has(item.id)) item.obj.visible = true;
-    if (item.id === 'glass') items.get('receiving-hand')!.obj.visible = true;
     holder.motion = newMotion();
     follow(holder);
     item.obj.getWorldPosition(holder.previous);
@@ -795,7 +794,7 @@ export function bindControls(o: ControlsOptions) {
   let xrEvents: AbortController | undefined;
   /** Mão perdida no Black Russian do Colecionador: some e não age mais (drinks corporais). */
   let lostHand: XRHandedness | null = null;
-  // A introdução esconde as mãos e bloqueia os controles.
+  // A introdução bloqueia os botões; as mãos continuam seguindo os controles.
   let watching = false;
   function input(event: XRInputSourceEvent) {
     if (watching) return;
@@ -989,7 +988,16 @@ export function bindControls(o: ControlsOptions) {
     }
     desktop.el = o.camera();
     flow.visible = false;
-    if (watching) return;
+    if (watching) {
+      // Felipe (11/12/2026): "a mao nao ta aparecendo e os bracos nao estao respondendo as
+      // movimentacoes do controle". Na introdução as mãos seguem o controle (e o braço junto), mas
+      // sem laser, sem cursor e sem pegar nada do bar: os botões continuam bloqueados (setButton).
+      if (immersive) {
+        trackHands(dt, xrFrame);
+        for (const hand of hands) hand.aim.visible = hand.cursor.visible = false;
+      }
+      return;
+    }
     if (!session.state.paused) o.tickEnvironment(dt);
     if (live()) {
       physics.step(dt);
@@ -1012,6 +1020,11 @@ export function bindControls(o: ControlsOptions) {
       }
     }
     o.updateVesselPanels(allHolders);
+    // Felipe (11/12/2026): "quando o jogador pega o copo vazio, o cliente ja bota a mao para pegar.
+    // faca ele colocar a mao somente quando o copo ja estiver alguma coisa dentro". O cliente estende
+    // a mão só com o copo na mão do jogador e alguma coisa dentro.
+    const glassHeld = holders().some((h) => h.held?.id === 'glass');
+    items.get('receiving-hand')!.obj.visible = glassHeld && Object.keys(session.state.glass.ingredients).length > 0;
   }
 
   return {

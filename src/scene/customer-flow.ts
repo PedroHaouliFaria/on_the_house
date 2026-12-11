@@ -78,6 +78,26 @@ export function customerFlow(o: FlowOptions) {
     o.foley.play('step', where, 0.55);
   }
 
+  // Felipe (11/12/2026): "pare de abrir a porta quando ninguem vai entrar/sair, ela so deve abrir
+  // quando alguem efetivamente for passar por ela e somente quando ele estiver perto". Quem anda pela
+  // porta fica nesta lista; a porta só abre (e o sino toca) com alguém a menos de DOOR_NEAR dela.
+  const DOOR_NEAR = 1.8;
+  const doorUsers = new Set<THREE.Object3D>();
+  const doorAt = new THREE.Vector3();
+  const userAt = new THREE.Vector3();
+  let doorWasOpen = false;
+  function updateDoor() {
+    o.doorAnchor.getWorldPosition(doorAt);
+    let near = false;
+    for (const body of doorUsers) {
+      body.getWorldPosition(userAt);
+      if (body.visible !== false && Math.hypot(userAt.x - doorAt.x, userAt.z - doorAt.z) < DOOR_NEAR) near = true;
+    }
+    if (near) o.door.hold = Math.max(o.door.hold, 0.6);
+    if (near && !doorWasOpen) bell();
+    doorWasOpen = near;
+  }
+
   function bell() {
     o.foley.play('bell', o.doorAnchor, 0.8);
   }
@@ -127,6 +147,7 @@ export function customerFlow(o: FlowOptions) {
     for (const m of seatedHere) m.removeFromParent();
     seatedHere.length = 0;
     seatOf.clear();
+    doorUsers.clear();
     walkers.clear();
     for (const m of [...o.cast.models, ...o.cast.standing]) {
       if (!m) continue;
@@ -163,10 +184,7 @@ export function customerFlow(o: FlowOptions) {
       endYaw: 0,
       onStart: () => {
         if (fromTable) o.tablePeople[def.table!].visible = false;
-        else {
-          o.door.hold = 7;
-          bell();
-        }
+        else doorUsers.add(body);
       },
       onStep: step,
       onDone: () => {
@@ -210,7 +228,7 @@ export function customerFlow(o: FlowOptions) {
       const rig = walkers.walk(body, path, {
         endYaw: fromTable ? Math.atan2(path.at(-2)![0] - path.at(-1)![0], path.at(-2)![1] - path.at(-1)![1]) + Math.PI : Math.PI,
         onStart: () => {
-          if (!fromTable) o.door.hold = 12;
+          if (!fromTable) doorUsers.add(body);
         },
         onStep: step,
         onDone: () => {
@@ -220,8 +238,8 @@ export function customerFlow(o: FlowOptions) {
           body.position.set(0, body.userData.baseY ?? 0, 0);
           for (const c of [...rig.children]) if (c !== body) c.removeFromParent();
           rig.removeFromParent();
+          doorUsers.delete(body);
           if (fromTable) o.tablePeople[def.table!].visible = true;
-          else bell();
         },
       });
       if (carry) {
@@ -319,6 +337,7 @@ export function customerFlow(o: FlowOptions) {
     isHere: (index: number) => arrived === index,
     update(dt: number) {
       walkers.update(dt);
+      updateDoor();
       for (const s of [...settles]) {
         s.t = Math.min(1, s.t + dt / 0.35);
         const k = s.t * s.t * (3 - 2 * s.t);

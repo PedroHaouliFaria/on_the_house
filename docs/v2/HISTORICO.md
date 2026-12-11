@@ -322,3 +322,12 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "e o braco ta extremamente ruim, corrija ele ta com bolas. antes tava bom so queria tirar aquilo preto. deixe um braco normal em que nos so mexemos a mao igual antes"
 → Braço liso novo (`corpo_bartender_v2.glb`), sem a esfera da manga nem o afinamento por escala. Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).
+
+**Felipe (11/12/2026):** "a mao nao ta aparecendo e os bracos nao estao respondendo as movimentacoes do controle. e logo quando aparece a caneta, o player ja deve conseguir pega-la e assinar"
+→ Mãos e braços seguem os controles na introdução; a caneta pode ser pega e usada assim que pousa na folha. Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).
+
+**Felipe (11/12/2026):** "quando o jogador pega o copo vazio, o cliente ja bota a mao para pegar. faca ele colocar a mao somente quando o copo ja estiver alguma coisa dentro. alem disso aumente um pouco o som do piano. alem disso, pare de abrir a porta quando ninguem vai entrar/sair, ela so deve abrir quando alguem efetivamente for passar por ela e somente quando ele estiver perto. tire tambem a silhueta preta que fica do lado de fora da porta"
+→ Mão do cliente só com bebida no copo, piano ≈ +2,5 dB, porta só com alguém a 1,8 m, vulto tirado. Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).
+
+**Felipe (11/12/2026):** "ao mexer a coqueteleira, ao ficar batido ela sai da mao do jogador e fica travada no ar"
+→ Em investigação: no simulador (1 quadro por segundo) não dá para chacoalhar de verdade, e batendo pelo código ela continua na mão.

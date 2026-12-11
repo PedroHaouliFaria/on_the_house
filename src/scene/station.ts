@@ -1018,7 +1018,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
           cutscene = on;
           if (QUEST && !on && session.state.phase === 'playing') prefetchCustomer(session.state.orderIndex + 1);
           controls.setWatching(on);
-          art.bar.door.auto = !on;
+          art.bar.door.auto = false; // a porta só abre quando alguém passa (customer-flow)
           toast.mesh.visible = false;
         },
       };
@@ -1125,6 +1125,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     voiceDebug: () => lastVoiceKey,
     /** Ensaios: clientes servidos sentados no salão. */
     seatedDebug: () => customers?.seated() ?? [],
+    /** Ensaios: quanto a porta está aberta (0 a 1). */
+    doorDebug: () => Math.round(art.bar.door.openness * 100) / 100,
     bookAtRest: () => recipeBook.atRest(),
     /** Ensaios: a receita aberta no livro. */
     bookPage: () => pageIndex,

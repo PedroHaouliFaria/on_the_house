@@ -60,7 +60,7 @@ export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; s
 ];
 
 export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBottles: (x: number, worldZ: number, y: number) => boolean) {
-  const bar = buildBar(style, { game: true, shelfShift: SHELF_SHIFT });
+  const bar = buildBar(style, { game: true, shelfShift: SHELF_SHIFT, autoDoor: false }); // a porta só abre quando alguém passa por ela
   bar.root.position.y = ART_Y;
   root.add(bar.root);
   // Mesmas luzes de base do laboratório.

@@ -89,11 +89,11 @@ try {
     };
     s.requestAnimationFrame(tick);
   });
-  // A assinatura é de verdade (11/12/2026): a caneta já escreve no primeiro "Assina aqui" (30,8 s)
+  // A assinatura é de verdade (11/12/2026): a caneta já escreve assim que pousa na folha (26,3 s; Felipe: "logo quando aparece a caneta, o player ja deve conseguir pega-la e assinar")
   // e, se ninguém assinar, o tempo para no último "Assina." (38,4 s).
   await page.waitForFunction(() => window.__intro.signing.active, {}, { timeout: 150000 });
   const signAt = await page.evaluate(() => window.__intro.t);
-  assert.ok(signAt >= 30.8 && signAt < 33, 'a caneta deveria valer desde o primeiro "Assina aqui" (30,8 s): ' + signAt);
+  assert.ok(signAt >= 26.3 && signAt < 28, 'a caneta deveria valer assim que pousa na folha (26,3 s): ' + signAt);
   // Um quadro por pose: o simulador sem GPU roda a ~1 quadro por segundo.
   const frameDone = async () => {
     const w = await page.evaluate(() => window.__intro.signing.waited);
@@ -129,7 +129,7 @@ try {
   const signed = await page.evaluate(() => ({ ...window.__intro.signing, t: window.__intro.t }));
   assert.equal(signed.mode, 'own', 'o jogador deveria ter assinado com a própria mão: ' + JSON.stringify(signed));
   assert.ok(signed.t >= 41.4, 'assinado, a cena segue do fim da assinatura (41,4 s): ' + signed.t);
-  console.log(`Assinatura de verdade: ok (${signed.inked.toFixed(2)} larguras de tinta, ${signed.waited.toFixed(1)} s depois do primeiro "Assina aqui")`);
+  console.log(`Assinatura de verdade: ok (${signed.inked.toFixed(2)} larguras de tinta, ${signed.waited.toFixed(1)} s depois de a caneta pousar)`);
   await page.waitForFunction(() => window.__intro.done, {}, { timeout: 150000 });
   await page.waitForTimeout(2500);
   const log = await page.evaluate(() => ((window.__stop = true), window.__log));
@@ -144,7 +144,9 @@ try {
   assert.ok(after.yesAt >= 21.2 && after.yesAt < 22, 'a resposta Sim deve aparecer automaticamente');
   assert.deepEqual(after.startViews, ['oculto'], 'o bar não deve piscar antes da introdução');
   assert.equal(after.handsVisible, true, 'as mãos devem voltar depois da introdução');
-  assert.ok(log.filter((e) => !e.done).every((e) => !e.handsVisible), 'mãos ocultas durante toda a introdução');
+  // Felipe (11/12/2026): "a mao nao ta aparecendo e os bracos nao estao respondendo as movimentacoes
+  // do controle": na introdução as mãos seguem os controles (só os botões ficam bloqueados).
+  assert.ok(log.filter((e) => !e.done).some((e) => e.handsVisible), 'mãos visíveis seguindo os controles na introdução');
   assert.equal(after.phase, 'playing', 'o turno deveria ter começado no fim da introdução');
   assert.equal(after.rotation, 0, 'o bar deveria voltar sem giro (o posto do jogo)');
 

@@ -432,7 +432,8 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
     hinge.rotation.y = -door.openness * 1.35;
     doorLight.intensity = door.openness * style.light.door[1];
     // a silhueta lá fora só aparece quando a porta abre sozinha (não quando é um cliente)
-    outsider.root.visible = !visitor && door.openness > 0.25;
+    // (no jogo não há vulto: Felipe, 11/12/2026, "tire tambem a silhueta preta que fica do lado de fora da porta")
+    outsider.root.visible = door.auto && !visitor && door.openness > 0.25;
     // fechada: escuro; aberta: a rua aparece, com a chuva descendo
     nightMat.color.setScalar(0.06 + 0.94 * door.openness);
     rainMat.opacity = door.openness * 0.8;
