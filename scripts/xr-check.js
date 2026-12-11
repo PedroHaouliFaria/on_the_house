@@ -87,6 +87,7 @@ try {
   const R = 'right';
   // A mão segura o objeto 4,5 cm à frente (−Z local do controle).
   const holdAt = (p, q = UPRIGHT) => [p[0], p[1], p[2] + (q === UPSIDE_DOWN ? 0.045 : 0.045)];
+  let glowChecked = false;
   async function grab(id, side = R) {
     const p = await where(id);
     await pose(side, [p.x, p.y + 0.01, p.z + 0.03]);
@@ -98,6 +99,14 @@ try {
     if (hand) {
       await pose(side, [c[0] + p.x - hand[0], c[1] + p.y + 0.01 - hand[1], c[2] + p.z - hand[2]]);
       await wait(slow(200));
+    }
+    // brilho de "dá para pegar" no item ao alcance (Felipe, 11/12/2026), conferido nas garrafas
+    if (!glowChecked && /^(rum|gin|vodka|cachaca|tequila|whiskey|campari)$/.test(id)) {
+      await page.waitForFunction(([s, k]) => window.__barman.station.debugGlow().some((g) => g.side === s && g.id === k), [side, id], { timeout: slow(2000) }).catch(() => {});
+      const glow = await page.evaluate(() => window.__barman.station.debugGlow());
+      assert.ok(glow.some((g) => g.side === side && g.id === id), id + ' brilha ao alcance da mão: ' + JSON.stringify(glow));
+      console.log('VR · brilho ao alcance da mão: ok');
+      glowChecked = true;
     }
     await grip(side, 1);
     await wait(200);

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { INGREDIENTS } from '../domain/game.js';
 import { group, sphere } from '../scene/blockout';
 import type { Action, Item, Result } from '../scene/types';
-import { muddleStep, newMotion, pourStep, stirStep } from './motion.js';
+import { muddleStep, newMotion, pourStep, STIR_NEEDED, stirStep } from './motion.js';
 import { throwPhysics } from './throw-physics';
 import { GESTURE_SLACK, glassShape } from '../scene/glass-shapes.js';
 import { restingSurfaceAt, settleHeight } from './bottle-placement.js';
@@ -165,11 +165,20 @@ export function bindControls(o: ControlsOptions) {
     for (const item of items.values()) {
       if (!item.obj.visible || item.id.startsWith('slot-') || !canTarget(hand, item)) continue;
       item.obj.getWorldPosition(point);
-      const d = here.distanceTo(point);
+      // a colher é fina: conta a distância até o cabo inteiro, não só até o centro dela
+      // (Felipe, 11/12/2026: "as vezes ta dificil de pegar a colher")
+      const d = here.distanceTo(point) - (item.id === 'spoon' ? 0.05 : 0);
       if (d < distance) {
         result = item;
         distance = d;
       }
+    }
+    // A frente da gaveta (o puxador) vence os utensílios lá dentro: com a mão vazia no puxador,
+    // apertar fecha a gaveta em vez de pegar a ferramenta mais perto.
+    const drawer = items.get('drawer');
+    if (drawer?.obj.visible && !hand.held && result && result !== drawer) {
+      drawer.obj.getWorldPosition(point);
+      if (here.distanceTo(point) < 0.1) return drawer;
     }
     if (result) return result;
     hand.aim.getWorldPosition(here);
@@ -253,24 +262,55 @@ export function bindControls(o: ControlsOptions) {
       item.stow?.();
     }
   }
+  /** Copos largados (cópias paradas do copo antigo), até 8; somem com o próximo cliente. */
+  const leftovers: THREE.Object3D[] = [];
+  function leaveGlass(glass: Item) {
+    const holder = holders().find((h) => h.held === glass);
+    glass.obj.updateMatrixWorld(true);
+    const copy = glass.obj.clone(true);
+    glass.obj.getWorldPosition(point);
+    root.worldToLocal(point);
+    const yaw = new THREE.Euler().setFromQuaternion(glass.obj.getWorldQuaternion(quaternion), 'YXZ').y;
+    if (holder) {
+      // estava na mão: pousa em pé na bancada logo abaixo (ou some, se não há bancada embaixo)
+      const base = 0.082;
+      const surface = restingSurfaceAt({ x: point.x, y: point.y - base, z: point.z });
+      if (surface === null || surface < 0.5) return releaseGlassHolder(holder);
+      point.y = surface + base + 0.002;
+      releaseGlassHolder(holder);
+    }
+    copy.position.copy(point);
+    copy.quaternion.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+    copy.scale.copy(glass.obj.scale);
+    copy.traverse((child) => {
+      if (child.userData.glowShell) child.visible = false;
+      child.raycast = () => {};
+      child.userData = { leftover: true };
+    });
+    root.add(copy);
+    leftovers.push(copy);
+    while (leftovers.length > 8) leftovers.shift()!.removeFromParent();
+  }
+  function releaseGlassHolder(holder: Holder) {
+    holder.held = null;
+    holder.triggerItem = null;
+    holder.motion = newMotion();
+    items.get('receiving-hand')!.obj.visible = false;
+  }
   function pick(holder: Holder, target: Item | null) {
     let item = target;
     // Os modelos na estante são a fonte do copo: pegar um deles põe esse copo vazio na mão.
     if (item?.id.startsWith('choose-')) {
       if (session.state.phase === 'menu') act({ type: 'start' });
       const glass = items.get('glass')!;
-      if (holders().some((h) => h.held === glass)) {
-        feedback('Você já está com o copo na mão. Use este, ou lave-o na pia para trocar.');
-        return;
-      }
+      // Felipe (11/12/2026): "poder pegar infinitos copos, nao so recuperar aquele". Cada pega na
+      // estante é um copo novo e vazio; o anterior, se estava em uso, fica largado onde estava
+      // (uma cópia parada, que some com o próximo cliente). O preparo continua no copo novo.
+      if (!live()) return;
       const current = session.state.glass;
-      if (live() && current.type && (Object.keys(current.ingredients).length || current.returned)) {
-        // Um copo por vez: o usado não some nem é jogado fora, ele vai para a pia.
-        feedback('Esse copo ainda está sujo. Leve-o até a pia para lavar antes de pegar outro.');
-        o.onDirtyGlass?.();
-        return;
-      }
-      if (!live() || !act({ type: 'selectGlass', glass: item.id.slice(7) }).ok) return;
+      const used = Boolean(current.type) && (Object.keys(current.ingredients).length > 0 || holders().some((h) => h.held === glass));
+      if (!act({ type: 'selectGlass', glass: item.id.slice(7), fresh: true }).ok) return;
+      if (used) leaveGlass(glass);
       physics.remove(glass);
       if (holder.isMouse) {
         // No desktop o copo escolhido vai direto para o lugar dele na bancada.
@@ -358,9 +398,57 @@ export function bindControls(o: ControlsOptions) {
     }
     obj.updateMatrixWorld(true);
   }
-  function mark(item: Item | null, cursorRing: THREE.Object3D) {
-    cursorRing.visible = Boolean(item);
-    if (!item) return;
+  // Felipe (11/12/2026): "deve ficar mais claro quando chega perto do item e vai pegar ele, mostra
+  // um glow ou alguma coisa indicando que da pra segurar aquilo". O que está ao alcance da mão vazia
+  // ganha um contorno quente que pulsa (uma casca por trás do próprio modelo, sem mexer no material
+  // dele); placas e páginas continuam com o anel.
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: '#ffcf7a',
+    transparent: true,
+    opacity: 0.4,
+    side: THREE.BackSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const glowShells = new Map<Item, THREE.Object3D[]>();
+  const glowing = new Map<Holder, Item>();
+  function shellsOf(item: Item) {
+    let shells = glowShells.get(item);
+    if (shells) return shells;
+    shells = [];
+    const meshes: THREE.Mesh[] = [];
+    item.obj.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m.visible && !m.userData.glowShell) meshes.push(m);
+    });
+    for (const m of meshes.slice(0, 24)) {
+      const shell = new THREE.Mesh(m.geometry, glowMat);
+      shell.userData.glowShell = true;
+      shell.scale.setScalar(1.09);
+      shell.raycast = () => {};
+      shell.renderOrder = 5;
+      shell.visible = false;
+      m.add(shell);
+      shells.push(shell);
+    }
+    glowShells.set(item, shells);
+    return shells;
+  }
+  function glow(holder: Holder, item: Item | null) {
+    const before = glowing.get(holder);
+    if (before === item) return;
+    if (before && ![...glowing.entries()].some(([h, it]) => h !== holder && it === before))
+      for (const sh of shellsOf(before)) sh.visible = false;
+    if (item) {
+      glowing.set(holder, item);
+      for (const sh of shellsOf(item)) sh.visible = true;
+    } else glowing.delete(holder);
+  }
+  function mark(item: Item | null, cursorRing: THREE.Object3D, holder?: Holder) {
+    const canGrab = Boolean(item && holder && !holder.held && !holder.isMouse && grabbable(item));
+    if (holder && !holder.isMouse) glow(holder, canGrab ? item : null);
+    cursorRing.visible = Boolean(item) && !canGrab;
+    if (!item || canGrab) return;
     item.obj.getWorldPosition(cursorRing.position);
     root.worldToLocal(cursorRing.position);
     if (item.held) cursorRing.position.y -= 0.035;
@@ -518,7 +606,32 @@ export function bindControls(o: ControlsOptions) {
     else if (id === 'glass') target = closeTarget(hand, ['receiving-hand', 'tray', 'sink'], 0, 0.19);
     else if (id === 'shaker') target = closeTarget(hand, ['sink'], 0, 0.19);
     if (target) operate(hand, target, true);
+    else if (id === 'blood') restSyringe(hand);
     else if (!setDown(hand)) throwItem(hand, hand.velocity, hand.spin);
+  }
+  /**
+   * Seringa cheia solta fora do copo: deita na bancada onde foi solta (ou, longe de uma bancada,
+   * no lugar das partes tiradas), nunca no chão. Felipe (11/12/2026): "a seringa e a unica que
+   * nao deve teletransportar pro chao, apenas os outros".
+   */
+  function restSyringe(hand: Hand) {
+    const item = hand.held!;
+    item.obj.getWorldPosition(point);
+    root.worldToLocal(point);
+    const surface = restingSurfaceAt({ x: point.x, y: point.y - 0.016, z: point.z });
+    if (surface !== null && surface > 0.5 && point.y - surface < 0.3) item.obj.position.set(point.x, surface + 0.016 + 0.002, point.z);
+    else item.obj.position.copy(item.home);
+    const yaw = new THREE.Euler().setFromQuaternion(item.obj.quaternion, 'YXZ').y;
+    item.obj.quaternion.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+    physics.remove(item);
+    item.obj.visible = true;
+    hand.held = null;
+    hand.trackedSpecial = false;
+    hand.triggerItem = null;
+    hand.motion = newMotion();
+    hand.sampled = false;
+    feedback('Seringa com sangue na bancada.');
+    o.onSound?.('place', item);
   }
   /**
    * Assistência de pouso (boa prática de VR): soltar devagar um recipiente ou garrafa
@@ -614,8 +727,8 @@ export function bindControls(o: ControlsOptions) {
     const now = Math.abs(hand.motion.stirTravel);
     // um "tim" da colher no vidro a cada quarto de volta
     if (stirred || Math.floor(now / (Math.PI / 2)) > Math.floor(travel / (Math.PI / 2)))
-      o.onGesture?.('stir', stirred ? 1 : now / (1.9 * Math.PI), true, items.get('glass')!.obj);
-    else if (now > 0) o.onGesture?.('stir', now / (1.9 * Math.PI), false, items.get('glass')!.obj);
+      o.onGesture?.('stir', stirred ? 1 : now / STIR_NEEDED, true, items.get('glass')!.obj);
+    else if (now > 0) o.onGesture?.('stir', now / STIR_NEEDED, false, items.get('glass')!.obj);
     if (stirred) act({ type: 'stir' });
   }
   // Chacoalhar: cada troca brusca de direção da mão é uma batida do conteúdo
@@ -679,17 +792,19 @@ export function bindControls(o: ControlsOptions) {
     if (item.id === 'spoon' || item.id === 'pestle') return updateUtensil(hand);
     const kind = kindOf(item.id);
     const isShaker = item.id === 'shaker';
-    if (kind === 'liquid' || isShaker) {
+    // copo com bebida: inclinado sobre a coqueteleira, despeja tudo nela (copo → coqueteleira)
+    const isGlass = item.id === 'glass' && Object.keys(session.state.glass.ingredients).length > 0;
+    if (kind === 'liquid' || isShaker || isGlass) {
       const { glass, shaker } = session.state;
-      const mouth = isShaker ? 0.112 : item.mouth ?? 0.135;
+      const mouth = isShaker ? 0.112 : isGlass ? glassShape(glass.type).rim : item.mouth ?? 0.135;
       // A coqueteleira despeja mesmo fechada: a tampa sai sozinha na hora de despejar (Felipe,
       // 11/12/2026: "no livro, diz para fechar a coqueteira, mas eu não descobri como fecha").
       const ready = !isShaker || (Object.keys(shaker.ingredients).length > 0 && Object.keys(glass.ingredients).length === 0);
-      const target = ready ? closeTarget(hand, isShaker ? ['glass'] : ['glass', 'shaker'], mouth, 0.135) : null;
+      const target = ready ? closeTarget(hand, isShaker ? ['glass'] : isGlass ? ['shaker'] : ['glass', 'shaker'], mouth, 0.135) : null;
       axis.set(0, 1, 0).applyQuaternion(item.obj.quaternion);
       if (pourStep(hand.motion, target?.id || null, axis.y, dt)) {
         if (isShaker && session.state.shaker.closed) act({ type: 'toggleLid' });
-        act(isShaker ? { type: 'transfer' } : { type: 'add', ingredient: item.id, target: target!.id });
+        act(isShaker ? { type: 'transfer' } : isGlass ? { type: 'pourIntoShaker' } : { type: 'add', ingredient: item.id, target: target!.id });
       }
       if (target && axis.y <= 0.1 && !hand.motion.poured) {
         point.set(0, mouth, 0);
@@ -782,6 +897,9 @@ export function bindControls(o: ControlsOptions) {
       new THREE.LineBasicMaterial({ color: '#efce92', transparent: true, opacity: 0.65 }),
     );
     aim.add(line);
+    // Felipe (11/12/2026): "remover a linha das maos, parece que ta pra pegar de longe mas so da pra
+    // pegar com a mao". O raio continua (placas e páginas longe), mas a linha não aparece.
+    line.visible = false;
     el.visible = aim.visible = false;
     const hand: Hand = {
       side, el, aim, source: null, held: null, motion: newMotion(), previous: vec(),
@@ -1032,7 +1150,7 @@ export function bindControls(o: ControlsOptions) {
       trackHands(dt, xrFrame);
       const refresh = time - lastHover > 70;
       for (const hand of hands) {
-        if (refresh) mark(hand.el.visible ? front(hand) : null, hand.cursor);
+        if (refresh) mark(hand.el.visible ? front(hand) : null, hand.cursor, hand);
         if (hand.el.visible && live()) updateHand(hand, dt);
       }
       if (refresh) lastHover = time;
@@ -1045,6 +1163,7 @@ export function bindControls(o: ControlsOptions) {
       }
     }
     o.updateVesselPanels(allHolders);
+    glowMat.opacity = 0.3 + 0.14 * Math.sin(time * 0.006);
     // Felipe (11/12/2026): "quando o jogador pega o copo vazio, o cliente ja bota a mao para pegar.
     // faca ele colocar a mao somente quando o copo ja estiver alguma coisa dentro". O cliente estende
     // a mão só com o copo na mão do jogador e alguma coisa dentro.
@@ -1063,12 +1182,19 @@ export function bindControls(o: ControlsOptions) {
         hand.el.visible = hand.aim.visible = hand.cursor.visible = false;
       }
       for (const cursor of cursors) cursor.visible = false;
+      for (const hand of hands) glow(hand, null);
     },
+    /** O que está brilhando ao alcance de cada mão (ensaios). */
+    debugGlow: () => [...glowing.entries()].map(([h, it]) => ({ side: (h as Hand).side, id: it.id })),
     /** Estado das mãos para diagnóstico nos ensaios. */
     debugHands: () =>
       hands.map((h) => ({ side: h.side, visible: h.el.visible, held: h.held?.id ?? null, speed: h.velocity.length(), motion: { ...h.motion }, pos: h.el.position.toArray() })),
     releaseAll,
     restoreThrown,
+    /** Tira os copos largados (próximo cliente ou turno novo). */
+    clearLeftovers() {
+      for (const copy of leftovers.splice(0)) copy.removeFromParent();
+    },
     /** Mão do VR que existe e está rastreada agora (para o corpo e os gestos corporais). */
     handObject(side: 'left' | 'right') {
       const hand = hands.find((h) => h.side === side);

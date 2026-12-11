@@ -441,3 +441,33 @@ test('DOM-15 | o cliente fica mais irritado a cada erro no mesmo pedido', () => 
   assert.notEqual(game.state.complaint, first);
   assert.match(game.state.complaint, /Até você acertar/);
 });
+
+test('copo → coqueteleira: tudo vai para a coqueteleira e o copo fica limpo (11/12/2026)', () => {
+  const game = createGame(3); // Margarita
+  perform(game, 'start');
+  perform(game, 'selectGlass', { glass: 'coupe' });
+  perform(game, 'add', { ingredient: 'tequila', target: 'glass' });
+  perform(game, 'add', { ingredient: 'orange_liqueur', target: 'shaker' });
+  perform(game, 'pourIntoShaker');
+  assert.deepEqual(game.state.shaker.ingredients, { orange_liqueur: 1, tequila: 1 });
+  assert.deepEqual(game.state.glass.ingredients, {});
+  assert.equal(command(game, 'pourIntoShaker').ok, false, 'copo vazio não despeja');
+});
+
+test('?pedido=N: o turno começa no cliente N (11/12/2026)', () => {
+  const game = createGame(4);
+  perform(game, 'start');
+  assert.equal(game.state.orderIndex, 4);
+  assert.equal(game.order.event, 'cockroach');
+});
+
+test('copo novo da estante mesmo com o usado cheio (11/12/2026)', () => {
+  const game = createGame(0);
+  perform(game, 'start');
+  perform(game, 'selectGlass', { glass: 'highball' });
+  perform(game, 'add', { ingredient: 'rum', target: 'glass' });
+  assert.equal(command(game, 'selectGlass', { glass: 'highball' }).ok, false, 'sem fresh continua pedindo para lavar');
+  perform(game, 'selectGlass', { glass: 'rocks', fresh: true });
+  assert.equal(game.state.glass.type, 'rocks');
+  assert.deepEqual(game.state.glass.ingredients, {});
+});

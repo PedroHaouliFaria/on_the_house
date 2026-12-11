@@ -977,7 +977,10 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     const changed = previousOrder !== state.orderIndex || previousPhase !== state.phase;
     const pausedChange = previousPause !== state.paused;
     const newSession = lastState && lastState !== state;
-    if (changed || newSession) puddle.visible = false; // a poça de sangue some com o próximo cliente
+    if (changed || newSession) {
+      puddle.visible = false; // a poça de sangue some com o próximo cliente
+      controls.clearLeftovers(); // e os copos largados também
+    }
     if (changed || pausedChange || newSession) {
       controls.releaseAll();
       if (newSession) controls.restoreThrown();
@@ -1172,6 +1175,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       for (const l of [...art.bar.pendantLights]) l.castShadow = false;
     },
     debugHands: () => controls.debugHands(),
+    debugGlow: () => controls.debugGlow(),
     /** O objeto e todos os pais estão visíveis (ensaios). */
     isShown(id: string) {
       for (let o: THREE.Object3D | null = items.get(id)?.obj ?? null; o; o = o.parent) if (!o.visible) return false;

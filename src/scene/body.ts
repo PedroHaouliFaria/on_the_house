@@ -45,17 +45,27 @@ export function bodyPiece(part: string): THREE.Group {
   };
   if (part === 'blood') {
     // Seringa cheia
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.1, 12), new THREE.MeshStandardMaterial({ color: '#d9e6e2', roughness: 0.15, transparent: true, opacity: 0.55, depthWrite: false }));
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.1, 12), new THREE.MeshStandardMaterial({ color: '#e6f0ec', roughness: 0.1, transparent: true, opacity: 0.3, depthWrite: false }));
     barrel.rotation.x = Math.PI / 2;
-    const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.075, 12), BLOOD);
+    // Felipe (11/12/2026): "nao ta muito claro quando a seringa ta com sangue dentro". Sangue vivo,
+    // que brilha um pouco por dentro do vidro, e o êmbolo puxado para trás.
+    const fill = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0145, 0.0145, 0.085, 12),
+      new THREE.MeshStandardMaterial({ color: '#b3101c', emissive: '#6a0008', emissiveIntensity: 0.9, roughness: 0.25 }),
+    );
     fill.rotation.x = Math.PI / 2;
-    fill.position.z = 0.008;
+    fill.position.z = 0.004;
     const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.04, 6), mat('#c8cfcc', 0.3));
     needle.rotation.x = Math.PI / 2;
     needle.position.z = -0.07;
     const plunger = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.008), mat('#9aa5a0', 0.4));
-    plunger.position.z = 0.062;
-    g.add(fill, barrel, needle, plunger);
+    plunger.position.z = 0.075;
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.03), mat('#9aa5a0', 0.4));
+    rod.position.z = 0.058;
+    // gota na ponta da agulha
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 6), fill.material);
+    drop.position.z = -0.091;
+    g.add(fill, barrel, needle, plunger, rod, drop);
   } else if (part === 'eye') {
     ball(0.03, '#e8e0d2');
     ball(0.013, '#3f5a4c', [0, 0, -0.026], [1, 1, 0.35]);
@@ -177,6 +187,8 @@ export function playerBody(scene: THREE.Scene) {
   const waist = new THREE.Box3(new THREE.Vector3(-0.155, -0.76, -0.015), new THREE.Vector3(0.155, -0.58, 0.165));
   const yaw = new THREE.Euler(0, 0, 0, 'YXZ');
   const orientation = new THREE.Quaternion();
+  const inverse = new THREE.Quaternion();
+  const face = new THREE.Vector3();
   let bodyYaw: number | null = null;
   let last = '',
     dwell = 0;
@@ -359,6 +371,19 @@ export function playerBody(scene: THREE.Scene) {
       if (lateral >= 0.18 && lateral <= 0.47 && ear.y >= -0.23 && ear.y <= 0.14 && ear.z >= -0.24 && ear.z <= 0.22)
         closest = ear.x < 0 ? 'left' : 'right';
     }
+    // Felipe (11/12/2026): "ta bugando tirar o olho, a gente coloca com a pinca e nao ta dando pra
+    // tirar ele". O ponto de encostar ficava 32 cm à frente do rosto e 13 cm para o lado (a bola
+    // branca mostrava onde); escondida a bola, ninguém o achava. Agora vale levar a ponta da pinça
+    // até o próprio olho (e o alicate até a boca): uma zona logo à frente do rosto, e o lado é o
+    // lado da cabeça onde a ponta está.
+    if ((part === 'eye' || part === 'teeth') && point) {
+      face.copy(point).sub(eyeCenter).applyQuaternion(inverse.copy(orientation).invert());
+      const eye = part === 'eye';
+      const inZone = eye
+        ? Math.abs(face.x) <= 0.12 && face.y >= -0.07 && face.y <= 0.08 && face.z >= -0.26 && face.z <= 0.02
+        : Math.abs(face.x) <= 0.1 && face.y >= -0.2 && face.y < -0.03 && face.z >= -0.26 && face.z <= 0.02;
+      closest = inZone && Math.abs(face.x) > 0.004 ? (face.x < 0 ? 'left' : 'right') : undefined;
+    }
     if (!closest || !toolHand) {
       clear();
       return undefined;
@@ -388,6 +413,11 @@ export function playerBody(scene: THREE.Scene) {
     if (part === 'ear') {
       out.set(-0.3, -0.04, 0).applyAxisAngle(up, yaw.y).add(eyeCenter);
       return 'grip';
+    }
+    if (part === 'eye' || part === 'teeth') {
+      // diante do olho esquerdo / da boca, 14 cm à frente (dentro da zona de extrair)
+      out.set(-0.04, part === 'eye' ? 0 : -0.1, -0.14).applyQuaternion(orientation).add(eyeCenter);
+      return 'tip';
     }
     out.copy(markOn[0] ? marks[0].position : marks[1].position);
     return 'tip';

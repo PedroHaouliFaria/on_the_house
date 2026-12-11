@@ -91,9 +91,25 @@ function transfer({ glass, shaker }) {
   return ok('Conteúdo da coqueteleira transferido para o copo.');
 }
 
+/**
+ * Copo → coqueteleira (Felipe, 11/12/2026: "faca tambem com que o conteudo liquido seja possivel
+ * passar do copo pra coqueteleira [...] um toque de ux bom pra facilitar"). Tudo do copo vai para a
+ * coqueteleira (somando ao que já estava) e o copo fica vazio e limpo, pronto para receber de volta.
+ */
+function pourIntoShaker({ glass, shaker }) {
+  if (Object.keys(glass.ingredients).length === 0) return fail('O copo está vazio.');
+  shaker.closed = false;
+  for (const [id, n] of Object.entries(glass.ingredients)) shaker.ingredients[id] = (shaker.ingredients[id] ?? 0) + n;
+  shaker.shaken = false;
+  glass.ingredients = {};
+  glass.muddled = glass.stirred = glass.shaken = glass.transferred = false;
+  glass.returned = false;
+  return ok('Conteúdo do copo despejado na coqueteleira.');
+}
+
 export function prepare(state, action) {
   const { glass, shaker, event } = state;
-  if (!glass.type && (['transfer', 'stir', 'muddle'].includes(action.type) ||
+  if (!glass.type && (['transfer', 'pourIntoShaker', 'stir', 'muddle'].includes(action.type) ||
       (['add', 'rinse'].includes(action.type) && action.target === 'glass'))) {
     return fail('Pegue um copo na estante.');
   }
@@ -129,6 +145,8 @@ export function prepare(state, action) {
       return ok('Batido! Agora despeje no copo.');
     case 'transfer':
       return transfer(state);
+    case 'pourIntoShaker':
+      return pourIntoShaker(state);
     case 'rinse': {
       if (action.target !== 'glass' && action.target !== 'shaker') return fail('Escolha qual recipiente lavar.');
       const restoresEvent = event?.status === 'used' && state[action.target].ingredients[event.ingredient] > 0;
@@ -143,7 +161,9 @@ export function prepare(state, action) {
     }
     case 'selectGlass':
       if (!Object.hasOwn(GLASSES, action.glass)) return fail('Tipo de copo desconhecido.');
-      if (Object.keys(glass.ingredients).length) return fail('Lave o copo antes de trocá-lo.');
+      // fresh: copo novo da estante (Felipe, 11/12/2026: "poder pegar infinitos copos"); o usado
+      // fica largado onde estava, e o preparo recomeça no copo novo.
+      if (Object.keys(glass.ingredients).length && !action.fresh) return fail('Lave o copo antes de trocá-lo.');
       state.glass = emptyGlass(action.glass);
       return ok('Copo ' + GLASSES[action.glass] + ' na bancada.');
     default:

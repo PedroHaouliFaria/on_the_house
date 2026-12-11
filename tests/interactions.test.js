@@ -29,16 +29,19 @@ test('uma pausa na execução não injeta o tempo ausente como dose', () => {
   assert.equal(pourStep(newMotion(), 'glass', 0, 1500), false);
 });
 
-test('mexer exige uma volta contínua dentro do copo em qualquer sentido', () => {
+test('mexer: três quartos de volta somados dentro do copo, indo e voltando (11/12/2026)', () => {
   for (const direction of [-1, 1]) {
     const motion = newMotion();
     const step = (angle, inside = true) =>
       stirStep(motion, { x: 0.02 * Math.cos(angle), z: 0.02 * Math.sin(angle) }, inside);
-    for (let i = 0; i < 100; i++) assert.equal(step((i % 2) * 0.1), false);
-    for (let i = 0; i < 16; i++) assert.equal(step(direction * i * Math.PI / 16), false);
+    // fora do copo não conta
+    for (let i = 0; i < 40; i++) assert.equal(step(direction * i * Math.PI / 16, false), false);
+    // meia volta, sai do copo (não zera) e volta pelo outro lado
+    for (let i = 0; i <= 8; i++) assert.equal(step(direction * i * Math.PI / 16), false);
     step(0, false);
-    for (let i = 0; i < 31; i++) assert.equal(step(direction * i * Math.PI / 16), false);
-    assert.equal(step(direction * 31 * Math.PI / 16), true);
+    // volta inteira para trás: meia volta (π/2) + volta (π) = 1,5π, mexido no último passo
+    for (let i = 16; i > 0; i--) assert.equal(step(direction * i * Math.PI / 16), false);
+    assert.equal(step(0), true);
   }
 });
 

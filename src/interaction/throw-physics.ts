@@ -67,6 +67,7 @@ export function throwPhysics(
   const bounds = new THREE.Box3();
 
   /** Move o fundo da gaveta e o que repousa nele. Fechar falha se algo passa da altura do vão. */
+  const sticking: Item[] = [];
   function moveDrawer(dx: number) {
     if (!drawerBody) return true;
     const d = drawerBody.translation();
@@ -79,9 +80,26 @@ export function throwPhysics(
       if (x < 0 || x > 0.31 || Math.abs(z) > 0.26 || y < -0.055 || y > 0.08) continue;
       if (dx > 0) {
         bounds.setFromObject(item.obj);
-        if (bounds.max.y - root.position.y > 0.997) return false;
+        // Felipe (11/12/2026): "Gaveta nao ta fechando, corrija pra dar pra fechar ela". Antes a gaveta
+        // recusava fechar com algo em pé saindo dela; agora o que sobra para fora volta ao lugar
+        // (utensílio para o compartimento dele, o resto para casa) e ela fecha.
+        if (bounds.max.y - root.position.y > 0.997) {
+          sticking.push(item);
+          continue;
+        }
       }
       occupants.push([item, body]);
+    }
+    for (const item of sticking.splice(0)) {
+      remove(item);
+      if (item.stow) {
+        item.obj.position.copy(item.home);
+        item.obj.quaternion.copy(item.homeQuaternion ?? item.obj.quaternion.identity());
+        item.stow();
+      } else {
+        item.obj.position.copy(item.home);
+        item.obj.quaternion.copy(item.homeQuaternion ?? item.obj.quaternion.identity());
+      }
     }
     drawerBody.setTranslation({ x: d.x + dx, y: d.y, z: d.z }, true);
     for (const [item, body] of occupants) {

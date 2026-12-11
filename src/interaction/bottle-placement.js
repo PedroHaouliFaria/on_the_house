@@ -27,7 +27,8 @@ const surfaces = [
   // tapete de borracha da área de preparo (mais alto que o tampo)
   { xMin: -0.33, xMax: 0.29, zMin: -0.85, zMax: -0.59, y: 1.092 },
   // tampo do armário de trás e primeira prateleira
-  { xMin: -2.6, xMax: 2.6, zMin: 0.36, zMax: 0.92, y: 1.052, back: true },
+  // zMax 0,92 → 0,96 (11/12/2026): soltar a garrafa rente à parede de trás também a assenta em pé
+  { xMin: -2.6, xMax: 2.6, zMin: 0.36, zMax: 0.96, y: 1.052, back: true },
   { xMin: -2.35, xMax: 2.35, zMin: 0.68, zMax: 0.98, y: 1.492, back: true },
 ];
 

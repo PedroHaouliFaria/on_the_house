@@ -155,7 +155,8 @@ export function buildEvents({
       const held = event?.status === 'collected' ? event.ingredient : null;
       if (held && collected !== held) api.collect(held);
       collected = held;
-      const next = event?.status === 'available' ? (event.ingredient as EventId) : null;
+      // partes do corpo não são bichos do bar: sem dica de onde achar (e sem EVENT_SOURCES)
+      const next = event?.status === 'available' && event.ingredient in EVENT_SOURCES ? (event.ingredient as EventId) : null;
       if (requested !== next) {
         requested = next;
         idle = 0;

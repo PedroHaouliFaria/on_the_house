@@ -343,3 +343,8 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "volte para como estava a visao antes, aquilo de nao conseguir ver por um olho, tava bem melhor antes. o unico problema de antes era na transmissao, que tudo bem manter o problema se for o unico jeito"
 → Desfeito: o olho perdido volta a apagar de vez. A transmissão espelha um olho do óculos, então fica escura se for esse.
+
+**Felipe (11/12/2026):** "remover a linha das maos, parece que ta pra pegar de longe mas so da pra pegar com a mao, e deve ficar mais claro quando chega perto do item e vai pegar ele, mostra um glow ou alguma coisa indicando que da pra segurar aquilo. faca tambem com que o conteudo liquido seja possivel passar do copo pra coqueteleira, do copo pra outro copo e esse tipo de coisa entendeu, um toque de ux bom pra facilitar. nao ta muito claro quando a seringa ta com sangue dentro, faca isso. a seringa e a unica que nao deve teletransportar pro chao, apenas os outros, pois agora ela pegou com a seringa e ela foi pro chao ta ruim isso. Gaveta nao ta fechando corrija pra dar pra fechar ela, pra mexer com a colher deve melhorar ta muito dificil. e as vezes ta dificil de pegar a colher"
+
+**Felipe (11/12/2026):** "poder pegar infinitos copos, nao so recuperar aquele. ta bugando tirar o olho, a gente coloca com a pinca e nao ta dando pra tirar ele, entenda porque e corrija"
+→ Os dois em [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md) (seções "Mãos sem linha…" e "Olho com a pinça e copos infinitos").

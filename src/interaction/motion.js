@@ -67,20 +67,23 @@ export function resetShake(motion) {
 }
 
 // Coordinates follow the glass so either hand can hold it during preparation.
+// Felipe (11/12/2026): "pra mexer com a colher deve melhorar, ta muito dificil". Qualquer volta da
+// ponta dentro do copo conta, nos dois sentidos (ir e voltar também mexe), e sair do copo por um
+// instante não zera o que já foi mexido. Três quartos de volta somados bastam.
+export const STIR_NEEDED = 1.5 * Math.PI;
 export function stirStep(motion, tip, inside) {
-  if (!inside || Math.hypot(tip.x, tip.z) < 0.009) {
+  if (!inside || Math.hypot(tip.x, tip.z) < 0.005) {
     motion.stirAngle = null;
-    motion.stirTravel = 0;
     return false;
   }
   const angle = Math.atan2(tip.z, tip.x);
   if (motion.stirAngle !== null) {
     const delta = angle - motion.stirAngle;
     const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
-    motion.stirTravel = Math.abs(turn) < Math.PI / 2 ? motion.stirTravel + turn : 0;
+    if (Math.abs(turn) < Math.PI / 2) motion.stirTravel += Math.abs(turn);
   }
   motion.stirAngle = angle;
-  return Math.abs(motion.stirTravel) >= 1.9 * Math.PI;
+  return motion.stirTravel >= STIR_NEEDED;
 }
 
 // Return one event per downward stroke. A small lift inside the glass is enough

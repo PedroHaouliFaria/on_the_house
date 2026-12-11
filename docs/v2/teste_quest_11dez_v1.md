@@ -82,3 +82,18 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 - Olho perdido: tentei um véu translúcido para a transmissão ver o bar, mas o Felipe preferiu como era ("volte para como estava a visao antes [...] tava bem melhor antes"): o olho perdido apaga de vez; se a transmissão espelhar esse olho, ela fica escura.
 - Olho, orelha e dentes arrancados caem da ponta do utensílio até o chão atrás do balcão, com gotas de sangue caindo junto e uma poça (2 mm acima do chão). Ao descer a mão na direção da parte, ela sobe até a mão livre e fica nela (`station.ts`, `pickInto` em `controls.ts`). A poça some com o próximo cliente.
 - Olho, orelha, dentes, mão e coração aparecem dentro do copo, boiando, do tamanho que cabe (o olho com a pupila para cima). [imagens/copo_olho_v1.jpg](imagens/copo_olho_v1.jpg)
+
+## Mãos sem linha, brilho de pegar, copo → coqueteleira, seringa, gaveta e colher
+"remover a linha das maos, parece que ta pra pegar de longe mas so da pra pegar com a mao, e deve ficar mais claro quando chega perto do item e vai pegar ele, mostra um glow ou alguma coisa indicando que da pra segurar aquilo. faca tambem com que o conteudo liquido seja possivel passar do copo pra coqueteleira, do copo pra outro copo e esse tipo de coisa entendeu, um toque de ux bom pra facilitar. nao ta muito claro quando a seringa ta com sangue dentro, faca isso. a seringa e a unica que nao deve teletransportar pro chao, apenas os outros, pois agora ela pegou com a seringa e ela foi pro chao ta ruim isso. Gaveta nao ta fechando corrija pra dar pra fechar ela, pra mexer com a colher deve melhorar ta muito dificil. e as vezes ta dificil de pegar a colher"
+- A linha das mãos sumiu (o raio continua por baixo, só para placas e páginas).
+- O que está ao alcance da mão vazia ganha um contorno âmbar que pulsa: é o sinal de "dá para pegar". Placas e páginas continuam com o anel (`glow` em `controls.ts`).
+- Copo com bebida inclinado sobre a coqueteleira despeja tudo nela (ação `pourIntoShaker`). A coqueteleira já despejava no copo. Copo para outro copo não existe, porque o jogo tem um copo em preparo por vez.
+- Seringa cheia: sangue vermelho vivo que brilha através do vidro, êmbolo puxado e uma gota na agulha. Solta fora do copo, ela deita na bancada (onde foi solta ou no lugar das partes), nunca no chão. Olho, orelha e dentes continuam caindo no chão.
+- Gaveta: fechar não é mais recusado quando algo fica para fora. O que sobra volta ao compartimento ou para casa. Com a mão vazia no puxador, apertar fecha a gaveta em vez de pegar a ferramenta mais perto.
+- Colher: o alcance conta o cabo inteiro. Mexer vale qualquer movimento da ponta em volta do copo, indo e voltando; sair do copo não zera, e bastam três quartos de volta somados.
+- Vermute seco: soltar a garrafa rente à parede de trás também a assenta em pé (tampo do armário até z 0,96).
+
+## Olho com a pinça e copos infinitos
+"poder pegar infinitos copos, nao so recuperar aquele. ta bugando tirar o olho, a gente coloca com a pinca e nao ta dando pra tirar ele, entenda porque e corrija"
+- **Por que o olho não saía:** o ponto de encostar a pinça ficava 32 cm à frente do rosto e 13 cm para o lado, no ar. A bola branca mostrava esse ponto; quando ela foi escondida a pedido, ninguém o achava mais. Os dentes tinham o mesmo problema. Agora basta levar a ponta da pinça até o próprio olho (ou o alicate até a boca): é uma zona logo à frente do rosto, e o lado é o lado da cabeça onde está a ponta (`body.ts`).
+- Copos: cada pega na estante dá um copo novo e vazio, mesmo com o anterior cheio ou na outra mão. O copo anterior fica largado onde estava (no máximo 8), e os largados somem com o próximo cliente. O preparo recomeça no copo novo (`selectGlass` com `fresh`).
