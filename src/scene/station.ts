@@ -13,6 +13,7 @@ import { bookPage, floatingWord, fontsReady, medallion, paperLabel, plaque, subt
 import { buildEvents, specimen } from './environment';
 import { createPianist } from '../audio/piano';
 import { createMurmurs } from '../audio/room';
+import { createCustomerVoices, type VoiceLine } from '../audio/voices';
 import { createFoley, type FoleyName } from '../audio/foley';
 import { tipJar } from './tip-jar';
 import { loadModels } from '../lab/assets';
@@ -86,6 +87,33 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const murmurs = createMurmurs(listener, art.bar.murmurAnchors);
   // Sons do balcão (coqueteleira, colher, pilão, líquido, passos, sino da porta).
   const foley = createFoley(listener, root);
+  // Voz dos clientes (gibberish): sai de onde fica a cabeça de quem está no balcão.
+  const voiceAnchor = new THREE.Object3D();
+  voiceAnchor.position.set(0, 1.55, -1.45);
+  root.add(voiceAnchor);
+  const voices = createCustomerVoices(listener, voiceAnchor);
+  let lastVoiceKey = '';
+  /** O cliente no balcão fala a fala que a legenda mostra (pedido, pergunta ou reclamação). */
+  function updateVoice() {
+    const st = session.state;
+    const order = session.order;
+    const here = Boolean(order && customers?.isHere(st.orderIndex));
+    if (!order || !here || cutscene || st.paused || st.phase !== 'playing') {
+      if (lastVoiceKey) voices.stop();
+      lastVoiceKey = '';
+      if (order && !here) voices.prefetch(order.id);
+      return;
+    }
+    const line = st.complaint
+      ? (('reclama' + Math.min(3, Math.max(1, st.orderMistakes))) as VoiceLine)
+      : !st.replied && order.conversation
+        ? 'pergunta'
+        : 'pedido';
+    const key = st.orderIndex + ':' + line + ':' + st.complaint;
+    if (key === lastVoiceKey) return;
+    lastVoiceKey = key;
+    if (soundOn) voices.say(order.id, line);
+  }
   let soundOn = true;
   const illuminate = (act: number) => {
     art.setAct(act);
@@ -963,6 +991,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     },
     setSound(on: boolean) {
       soundOn = on;
+      voices.setLevel(on ? 1 : 0);
       pianist.setEnabled(on);
       foley.setEnabled(on);
       illuminate(session.order?.act ?? 1);
@@ -985,6 +1014,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       // a fala do pedido só aparece quando o cliente chega ao balcão
       const st = session.state;
       if (Boolean(session.order && customers?.isHere(st.orderIndex)) !== slipHere) drawSlip();
+      updateVoice();
       speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
       replyTarget.visible =
         !cutscene && st.phase === 'playing' && !st.paused && !st.replied && Boolean(customers?.isHere(st.orderIndex));
@@ -1047,6 +1077,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     /** Ponto (0, y, 0) do objeto em coordenadas da estação. Usado pelos testes de VR para mirar. */
     /** Livro de receitas (ensaios): em qual mão está e se já voltou ao atril pelo cordão. */
     heldIn: (side: 'left' | 'right') => controls.heldBy(side),
+    /** Ensaios: a última fala de cliente tocada (pedido:fala:reclamação). */
+    voiceDebug: () => lastVoiceKey,
     bookAtRest: () => recipeBook.atRest(),
     /** Efeitos do corpo agora (ensaios): olho escuro, clarão e volume de cada ouvido. */
     bodyDebug: () => ({ ...bodyFx.debug(), arms: player.report() }),

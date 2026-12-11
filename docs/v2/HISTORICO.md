@@ -301,3 +301,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "mas no fim ele muda o tom de voz fica mais fino"
 → Medido: com a voz pouco estável, "Aproveite seu primeiro dia" e "Assina logo" subiam muito de tom (a última fala chegava a ~440 Hz contra ~70 Hz das outras), e o filtro de sussurro cortava os graves. Gibberish regerado com a voz mais estável e o sussurro sem o corte: agora todas as falas do Proprietário ficam entre 63 e 96 Hz. A versão aprovada antes está no git (commit 58c4506).
+
+**Felipe (11/12/2026), sobre dar gibberish aos clientes também:** "Yes, customers too"
+→ Os clientes falam em gibberish, cada um com uma voz estranha da ElevenLabs: o pedido quando chegam ao balcão (a Dama Pálida, a pergunta e depois o pedido) e a reclamação de cada nível de irritação. Os créditos da ElevenLabs acabaram no meio: a Sorridente, o Proprietário no pedido final e a 3ª reclamação do Colecionador ficaram só com legenda até haver créditos. Detalhes em [vozes_clientes_v1.md](vozes_clientes_v1.md).

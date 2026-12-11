@@ -1,0 +1,178 @@
+[
+  {
+    "id": "cuba_libre",
+    "customer": "Executivo",
+    "pedido": "Que dia desgraçado... Me vê um Cuba Libre, por favor.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "caipirinha",
+    "customer": "Turista",
+    "pedido": "Me disseram que aqui fazem uma ótima caipirinha!",
+    "pergunta": null,
+    "reclama": [
+      "Ai, que fofo, mas... não foi batido na coqueteleira! Eu vi no vídeo que não é assim! Tenta de novo?",
+      "Hmm... desculpa, de novo... não foi batido na coqueteleira! Eu vi no vídeo que não é assim! Eu tô tirando foto de tudo, viu.",
+      "Por que você não acerta? Não foi batido na coqueteleira! Eu vi no vídeo que não é assim! Eu tô tirando foto de você."
+    ]
+  },
+  {
+    "id": "whiskey_sour",
+    "customer": "Aposentado",
+    "pedido": "Um Whiskey Sour, meu jovem. Sem pressa.",
+    "pergunta": null,
+    "reclama": [
+      "Com todo o respeito, meu jovem... não foi batido na coqueteleira. Eu tomo isso há quarenta anos. Sem pressa.",
+      "Meu jovem, de novo... não foi batido na coqueteleira. Eu tomo isso há quarenta anos. Eu tenho todo o tempo do mundo.",
+      "Meu jovem. Não foi batido na coqueteleira. Eu tomo isso há quarenta anos. Eu tenho todo o tempo do mundo. Literalmente."
+    ]
+  },
+  {
+    "id": "margarita",
+    "customer": "Festeira",
+    "pedido": "Uma Margarita! A noite está só começando.",
+    "pergunta": null,
+    "reclama": [
+      "Querido! Não foi batido na coqueteleira! Cadê o charme? De novo, com estilo!",
+      "Querido, querido... Não foi batido na coqueteleira! Cadê o charme? A noite está passando, querido.",
+      "QUERIDO. Não foi batido na coqueteleira! Cadê o charme? A festa não acaba. Nunca acaba."
+    ]
+  },
+  {
+    "id": "negroni_cockroach",
+    "customer": "Cavalheiro",
+    "pedido": "Um Negroni, por gentileza. Com uma barata. Aquela no balcão servirá perfeitamente.",
+    "pergunta": null,
+    "reclama": [
+      "Hm. Não foi batido na coqueteleira. Perfeição não é opcional. Novamente.",
+      "Lamentável. Não foi batido na coqueteleira. Perfeição não é opcional. Novamente. Corretamente.",
+      "Inaceitável. Não foi batido na coqueteleira. Perfeição não é opcional. Eu sei onde você mora."
+    ]
+  },
+  {
+    "id": "mojito",
+    "customer": "Universitário",
+    "pedido": "E aí, chefe! Consegue fazer um Mojito?",
+    "pergunta": null,
+    "reclama": [
+      "Ô, mano... não foi batido na coqueteleira, mano. Relaxa, faz outro.",
+      "Pô, de novo, cara? Não foi batido na coqueteleira, mano. Tá ficando tarde, hein.",
+      "Cara... sério. Não foi batido na coqueteleira, mano. Por que tá ficando tão escuro aqui?"
+    ]
+  },
+  {
+    "id": "dry_martini",
+    "customer": "Detetive",
+    "pedido": "Um Dry Martini. Você começou a trabalhar aqui recentemente?",
+    "pergunta": null,
+    "reclama": [
+      "Interessante. Não foi batido na coqueteleira. Eu reparo em tudo. Tente de novo.",
+      "Suspeito. Não foi batido na coqueteleira. Eu reparo em tudo. Eu estou de olho em você.",
+      "Eu sabia. Não foi batido na coqueteleira. Eu reparo em tudo. Eu sei o que aconteceu neste bar."
+    ]
+  },
+  {
+    "id": "moscow_mule_slime",
+    "customer": "Homem Encharcado",
+    "pedido": "Um Moscow Mule. Com aquela gosma... Não seja econômico.",
+    "pergunta": null,
+    "reclama": [
+      "... não foi batido na coqueteleira... eu lembro de como era... de novo...",
+      "...ainda chovendo... não foi batido na coqueteleira... eu lembro de como era... de novo... antes que suba...",
+      "...a água sobe... não foi batido na coqueteleira... eu lembro de como era... você também está molhado."
+    ]
+  },
+  {
+    "id": "bloody_mary_blood",
+    "customer": "Dama Pálida",
+    "pedido": "Então use sangue no lugar do suco de tomate.",
+    "pergunta": "Um Bloody Mary, por favor.",
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "martini_spider",
+    "customer": "Homem Alongado",
+    "pedido": "Um Martini. Há algo no teto que gostaria que acrescentasse.",
+    "pergunta": null,
+    "reclama": [
+      "Não. Não foi batido na coqueteleira. Outra vez.",
+      "Não. Não. Não foi batido na coqueteleira. Outra vez. Outra vez.",
+      "NÃO. Não foi batido na coqueteleira. Você vai ficar aqui comigo."
+    ]
+  },
+  {
+    "id": "gin_tonic",
+    "customer": "Desavisada",
+    "pedido": "Que lugar mais simpático! Uma gin-tônica, por favor. Com bastante gelo.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "dry_martini_eye",
+    "customer": "Cego",
+    "pedido": "Você enxerga coisas demais neste lugar. Um Dry Martini. Com um de seus olhos.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "old_fashioned_ear",
+    "customer": "Sem-Rosto",
+    "pedido": "Há muito barulho aqui. Um Old Fashioned. Com uma de suas orelhas.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "black_russian_hand",
+    "customer": "Colecionador",
+    "pedido": "Eu coleciono mãos de bons bartenders. Um Black Russian. Com uma das suas, inteira.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "daiquiri_teeth",
+    "customer": "Sorridente",
+    "pedido": "Que belo sorriso você tem. Gostaria de levar uma lembrança. Um Daiquiri, por favor.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  },
+  {
+    "id": "last_beat_heart",
+    "customer": "Proprietário",
+    "pedido": "Você tem sido um excelente funcionário. Prepare-me a Última Batida com o seu coração. Depois disso, encerraremos seu expediente.",
+    "pergunta": null,
+    "reclama": [
+      "Olha só... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Faz de novo.",
+      "De novo? Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Última chance, garoto.",
+      "... Sério? Não foi batido na coqueteleira. Eu tive um dia longo demais pra isso. Eu vou ficar aqui. Até você acertar."
+    ]
+  }
+]
