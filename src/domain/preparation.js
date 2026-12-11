@@ -63,8 +63,9 @@ const fail = (message) => ({ ok: false, message });
 function addIngredient({ glass, shaker, event }, { ingredient, target }) {
   if (!Object.hasOwn(INGREDIENTS, ingredient)) return fail('Ingrediente desconhecido.');
   if (target !== 'shaker' && target !== 'glass') return fail('Escolha um recipiente.');
-  if (target === 'shaker' && shaker.closed)
-    return fail('Abra a coqueteleira para adicionar ingredientes.');
+  // A tampa sai sozinha para receber mais um ingrediente (Felipe, 11/12/2026: fechar e abrir a
+  // coqueteleira à mão era confuso; ela também fecha sozinha ao começar a chacoalhar).
+  if (target === 'shaker' && shaker.closed) shaker.closed = false;
   if (INGREDIENTS[ingredient].special) {
     if (event?.ingredient !== ingredient || event.status !== 'collected') {
       return fail('Colete o ingrediente ambiental deste pedido antes de adicioná-lo.');
@@ -79,7 +80,7 @@ function addIngredient({ glass, shaker, event }, { ingredient, target }) {
 }
 
 function transfer({ glass, shaker }) {
-  if (shaker.closed) return fail('Abra a coqueteleira antes de transferir.');
+  shaker.closed = false; // a tampa sai sozinha para despejar
   if (Object.keys(shaker.ingredients).length === 0) return fail('A coqueteleira está vazia.');
   if (Object.keys(glass.ingredients).length) return fail('Lave o copo antes de transferir a bebida.');
   glass.ingredients = shaker.ingredients;
@@ -125,7 +126,7 @@ export function prepare(state, action) {
       if (!shaker.closed) return fail('Feche a coqueteleira para agitar.');
       if (!Object.keys(shaker.ingredients).length) return fail('A coqueteleira está vazia.');
       shaker.shaken = true;
-      return ok('Mistura agitada. Abra a tampa e transfira para o copo.');
+      return ok('Batido! Agora despeje no copo.');
     case 'transfer':
       return transfer(state);
     case 'rinse': {

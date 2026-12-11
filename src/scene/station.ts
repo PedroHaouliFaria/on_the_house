@@ -456,6 +456,45 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     previousPhase = '',
     previousOrder = -1,
     previousPause = false;
+  let slipHere = false;
+  function drawSlip() {
+    const state = session.state;
+    const order = session.order;
+    // Felipe (11/12/2026): "Deve mostrar só quando ele chegar o que ele quer, isso para todos os
+    // clientes." Enquanto o cliente vem pela porta, a comanda fica em branco.
+    slipHere = Boolean(order && customers?.isHere(state.orderIndex));
+    if (order && !slipHere && state.phase === 'playing') {
+      slip.draw({ number: 0, time: '', customer: '', drink: '', glass: '', idle: { title: 'Alguém chegando', line: 'O pedido aparece quando o cliente chegar ao balcão.' } });
+      return;
+    }
+    // Comanda: o pedido atual; fora do turno, a comanda diz o que fazer.
+    if (order) {
+      slip.draw({
+        number: state.orderIndex + 1,
+        time: session.time,
+        customer: order.customer,
+        // Antes da resposta, a Dama Pálida pediu só um Bloody Mary.
+        drink: !state.replied && order.recipeName ? order.recipeName : order.name,
+        glass: GLASSES[order.glass as keyof typeof GLASSES],
+        stamp: state.complaint ? 'Devolvido' : undefined,
+        notes: state.complaint ? state.notes : undefined,
+      });
+    } else {
+      slip.draw({
+        number: 0,
+        time: '',
+        customer: '',
+        drink: '',
+        glass: '',
+        idle:
+          state.phase === 'finished' && state.dead
+            ? { title: 'Você morreu', line: 'O Proprietário bebeu a Última Batida. Toque no medalhão para reabrir.' }
+            : state.phase === 'finished'
+            ? { title: 'Casa fechada', line: 'Toque no medalhão para servir de novo.' }
+            : { title: 'O bar vai abrir', line: 'Toque no medalhão de latão para começar o turno.' },
+      });
+    }
+  }
   function writePage() {
     const recipe = BOOK_RECIPES[pageIndex];
     titlePage.draw({
@@ -722,6 +761,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       contents.progress(kind === 'shake' ? 'shaker' : 'glass', value);
       // a coqueteleira já soa pelo movimento (onRattle); aqui só mexer e macerar
       if (step && kind !== 'shake') foley.play(kind, where, 0.8);
+      // batido: um tinido forte de metal marca o fim (junto da vibração e do aviso "Batido!")
+      if (kind === 'shake' && value >= 1) foley.play('metal', where, 1);
     },
   });
   // Corpo do bartender no VR e as consequências que ficam nele (drinks corporais).
@@ -821,34 +862,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     previousPause = state.paused;
     lastState = state;
     writePage();
+    drawSlip();
     const order = session.order;
-    // Comanda: o pedido atual; fora do turno, a comanda diz o que fazer.
-    if (order) {
-      slip.draw({
-        number: state.orderIndex + 1,
-        time: session.time,
-        customer: order.customer,
-        // Antes da resposta, a Dama Pálida pediu só um Bloody Mary.
-        drink: !state.replied && order.recipeName ? order.recipeName : order.name,
-        glass: GLASSES[order.glass as keyof typeof GLASSES],
-        stamp: state.complaint ? 'Devolvido' : undefined,
-        notes: state.complaint ? state.notes : undefined,
-      });
-    } else {
-      slip.draw({
-        number: 0,
-        time: '',
-        customer: '',
-        drink: '',
-        glass: '',
-        idle:
-          state.phase === 'finished' && state.dead
-            ? { title: 'Você morreu', line: 'O Proprietário bebeu a Última Batida. Toque no medalhão para reabrir.' }
-            : state.phase === 'finished'
-            ? { title: 'Casa fechada', line: 'Toque no medalhão para servir de novo.' }
-            : { title: 'O bar vai abrir', line: 'Toque no medalhão de latão para começar o turno.' },
-      });
-    }
     speech.draw(
       state.paused
         ? { line: 'Turno em pausa', tone: 'system' }
@@ -969,6 +984,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       sinkHint(time, Boolean(g.type) && (Object.keys(g.ingredients).length > 0 || g.returned));
       // a fala do pedido só aparece quando o cliente chega ao balcão
       const st = session.state;
+      if (Boolean(session.order && customers?.isHere(st.orderIndex)) !== slipHere) drawSlip();
       speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
       replyTarget.visible =
         !cutscene && st.phase === 'playing' && !st.paused && !st.replied && Boolean(customers?.isHere(st.orderIndex));

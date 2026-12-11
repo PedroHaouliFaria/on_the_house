@@ -76,6 +76,23 @@ const XR_FADES: [number, number, number, number][] = [
   ),
 ];
 const OWNER = 'Proprietário';
+/**
+ * Vozes v2 (ElevenLabs, 11/12/2026) falam bem mais rápido que as do Mac: os silêncios entre as
+ * falas sobravam. Nestes trechos sem fala o relógio da cena anda mais rápido (o roteiro, as
+ * piscadas e o VR continuam nos mesmos tempos). Felipe: "ele tá falando muito devagar no
+ * momento inteiro [...] Tem que falar mais rápido." `?vozes=v1` volta às falas e ao ritmo antigos.
+ */
+const VOICES_V1 = new URLSearchParams(location.search).get('vozes') === 'v1';
+const FAST: [number, number, number][] = VOICES_V1
+  ? []
+  : [
+      [29.1, 30.5, 1.6], // depois do "Só assina aqui", o contrato já no balcão
+      [46.1, 47.0, 1.5],
+      [56.3, 59.8, 2.2], // depois do "Seu posto é aqui..."
+      [63.9, 65.8, 2.0],
+      [68.2, 71.3, 1.6],
+    ];
+const clockRate = (t: number) => FAST.find(([a, b]) => t >= a && t < b)?.[2] ?? 1;
 
 type Look = THREE.Vector3 | (() => THREE.Vector3);
 type Key = [number, Look, number];
@@ -449,7 +466,8 @@ export async function createGameIntro(opts: {
     contract.group.position.set(0, CY, THREE.MathUtils.lerp(-0.55, -1.0, smooth(25.3, 26.1, t)));
     contract.setProgress(smooth(38.4, 41.4, t) ** 0.9);
     contract.setDry(smooth(41.6, 43.6, t));
-    const penIn = smooth(37.8, 38.4, t) * (1 - smooth(41.5, 42.1, t));
+    // a caneta já está na folha quando o contrato chega (pode ser pega no primeiro "Assina aqui")
+    const penIn = (sign.mode === 'auto' ? smooth(37.8, 38.4, t) : smooth(25.8, 26.3, t)) * (1 - smooth(41.5, 42.1, t));
     pen.visible = contract.group.visible && penIn > 0.01;
     if (pen.visible) {
       contract.nib(pen.position);
@@ -566,16 +584,28 @@ export async function createGameIntro(opts: {
   // vai para a mão que chegar perto dela e o jogador escreve na linha encostando a ponta no papel
   // (no computador: clicar e arrastar sobre a linha). Ninguém fica preso: sem nenhuma tentativa
   // em SIGN_GIVE_UP segundos, o rabisco automático da v1 assina sozinho.
+  // v2 (Felipe, 11/12/2026: "Faz com que seja muito melhor segurar a caneta na mão desde a primeira
+  // vez que ele fala "assina". Eu já posso pegar a caneta na mão"): a caneta fica na folha desde que
+  // o contrato chega e já pode ser pega e usada no primeiro "Assina aqui" (SIGN_OPEN); o tempo só
+  // para no último "Assina." se o jogador ainda não tiver assinado.
+  const SIGN_OPEN = 30.8;
   const SIGN_AT = 38.4;
   const SIGN_END = 41.4;
   const SIGN_ENOUGH = 1.1; // larguras da linha de tinta para valer como assinatura
   const SIGN_GIVE_UP = 45;
-  /** caneta na mão: ponta 8,5 cm à frente do punho, corpo subindo para a mão */
-  const NIB_IN_GRIP = V(0, -0.015, -0.085);
-  const PEN_IN_GRIP = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(0, 0.45, 1).normalize());
+  /**
+   * Caneta na mão como se segura uma de verdade: a ponta sai 5,5 cm à frente e 3,5 cm abaixo do
+   * punho do controle (entre os dedos) e o corpo sobe inclinado para trás, por cima da mão.
+   */
+  const NIB_IN_GRIP = V(0, -0.035, -0.055);
+  const PEN_IN_GRIP = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(0, 0.75, 0.66).normalize());
+  /** a mão pega a caneta a esta distância (sem botão) */
+  const PEN_REACH = 0.2;
   const sign = {
     mode: 'wait' as 'wait' | 'own' | 'auto',
     active: false,
+    /** o tempo está parado no último "Assina." */
+    frozen: false,
     waited: 0,
     nag: 0,
     lifted: 0,
@@ -584,6 +614,8 @@ export async function createGameIntro(opts: {
     /** mouse no computador */
     mouse: null as null | { x: number; y: number; down: boolean },
   };
+  /** diagnóstico dos ensaios: o que a assinatura viu no último quadro */
+  let signDebug: Record<string, unknown> = {};
   const sv = { a: new THREE.Vector3(), b: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), inv: new THREE.Matrix4() };
   const penHome = new THREE.Vector3();
   const mouseRay = new THREE.Raycaster();
@@ -598,7 +630,7 @@ export async function createGameIntro(opts: {
   function nibsInWorld() {
     const out: { source: XRInputSource; nib: THREE.Vector3; q: THREE.Quaternion }[] = [];
     const session = renderer.xr.getSession();
-    const frame = renderer.xr.getFrame();
+    const frame = xrFrame ?? renderer.xr.getFrame();
     const ref = renderer.xr.getReferenceSpace();
     if (!session || !frame || !ref) return out;
     const parent = camera.parent?.matrixWorld;
@@ -614,34 +646,43 @@ export async function createGameIntro(opts: {
     }
     return out;
   }
+  const signHelp = () => subs.show('', xr ? 'Pegue a caneta e assine na linha acesa.' : 'Clique e arraste sobre a linha acesa para assinar.', 6);
   function beginSigning() {
     sign.active = true;
     sign.waited = 0;
     sign.nag = 0;
+    contract.nib(penHome);
     contract.setHint(1);
     audio.loop('pen', 'pen', 0, null);
-    subs.show('', xr ? 'Pegue a caneta e assine na linha acesa.' : 'Clique e arraste sobre a linha acesa para assinar.', 6);
+  }
+  /** o último "Assina." e o jogador ainda não assinou: o tempo para e a ajuda aparece */
+  function freezeSigning() {
+    sign.frozen = true;
+    sign.waited = 0;
+    sign.nag = 0;
+    signHelp();
   }
   function endSigning(mode: 'own' | 'auto') {
     sign.active = false;
+    sign.frozen = false;
     sign.mode = mode;
     sign.hand = null;
     sign.mouse = null;
     contract.setHint(0);
     audio.fade('pen', mode === 'auto' ? 0.8 : 0, 0.15);
   }
-  /** chamado com o tempo parado em SIGN_AT; devolve true quando a assinatura terminou */
+  /** chamado de SIGN_OPEN em diante (e com o tempo parado em SIGN_AT); true quando assinou */
   function updateSigning(dt: number) {
     sign.waited += dt;
     contract.setHint(contract.inked > 0 ? 0 : 0.55 + 0.45 * Math.sin(sign.waited * 4));
-    // o Proprietário insiste enquanto o jogador não escreve
-    if (contract.inked === 0 && sign.waited - sign.nag > 8) {
+    // com o tempo parado, o Proprietário insiste enquanto o jogador não escreve
+    if (sign.frozen && contract.inked === 0 && sign.waited - sign.nag > 8) {
       sign.nag = sign.waited;
       const second = Math.round(sign.waited / 8) % 2 === 0;
       if (second) say('dono_assina2', OWNER, 'Assina logo.', ownerHead);
       else say('dono_assina4', OWNER, 'Assina.', ownerHead);
     }
-    if (contract.inked === 0 && sign.waited > SIGN_GIVE_UP) {
+    if (sign.frozen && contract.inked === 0 && sign.waited > SIGN_GIVE_UP) {
       endSigning('auto');
       return true;
     }
@@ -654,9 +695,20 @@ export async function createGameIntro(opts: {
       // a caneta vai para a mão que chegar a 15 cm dela (ou fica na que já está com ela)
       const nibs = nibsInWorld();
       const penWorld = contract.group.localToWorld(sv.a.copy(penHome));
+      signDebug = {
+        frame: Boolean(xrFrame ?? renderer.xr.getFrame()),
+        sources: renderer.xr.getSession()?.inputSources.length ?? 0,
+        nibs: nibs.length,
+        nearest: nibs.length ? Math.min(...nibs.map((n) => n.nib.distanceTo(penWorld))) : null,
+        hand: sign.hand?.handedness ?? null,
+        at: nibs.map((n) => n.source.handedness + ' ' + n.nib.toArray().map((v) => v.toFixed(3)).join(',')),
+        pen: penWorld.toArray().map((v) => v.toFixed(3)).join(','),
+        /** ponta da caneta na mão que a segura (mundo), para os ensaios compensarem a pegada */
+        nib: (nibs.find((n) => n.source === sign.hand) ?? null)?.nib.toArray() ?? null,
+      };
       let use = nibs.find((n) => n.source === sign.hand) ?? null;
       if (!use) {
-        const near = nibs.filter((n) => n.nib.distanceTo(penWorld) < 0.15).sort((x, y) => x.nib.distanceTo(penWorld) - y.nib.distanceTo(penWorld))[0];
+        const near = nibs.filter((n) => n.nib.distanceTo(penWorld) < PEN_REACH).sort((x, y) => x.nib.distanceTo(penWorld) - y.nib.distanceTo(penWorld))[0];
         if (near) {
           sign.hand = near.source;
           use = near;
@@ -667,7 +719,7 @@ export async function createGameIntro(opts: {
         nibWorld = use.nib;
         penQ = use.q;
         const local = sv.b.copy(use.nib).applyMatrix4(sv.inv);
-        down = local.y < 0.022; // 2 cm de folga: no VR o papel não segura a mão
+        down = local.y < 0.03; // 3 cm de folga: no VR o papel não segura a mão
       }
     } else if (sign.mouse) {
       mouseRay.setFromCamera(new THREE.Vector2(sign.mouse.x, sign.mouse.y), camera);
@@ -707,6 +759,7 @@ export async function createGameIntro(opts: {
     return false;
   }
 
+  let xrFrame: XRFrame | null = null;
   let t = 0;
   let playing = false;
   let done = false;
@@ -847,24 +900,17 @@ export async function createGameIntro(opts: {
     },
     /** diagnóstico: a assinatura (esperando, quanto já escreveu, como terminou) */
     get signing() {
-      return { active: sign.active, mode: sign.mode, inked: contract.inked, waited: sign.waited };
+      return { active: sign.active, frozen: sign.frozen, mode: sign.mode, inked: contract.inked, waited: sign.waited, debug: signDebug };
     },
-    /**
-     * Ensaios: posições do controle (espaço de referência do XR, controle sem giro) que levam a
-     * ponta da caneta pela linha de assinatura, de `u` 0 a 1, `lift` metros acima do papel.
-     */
+    /** Ensaios: pontos (mundo) por onde a ponta da caneta passa para assinar, `lift` metros acima do papel. */
     signPath(steps = 24, lift = 0.004) {
       contract.group.updateMatrixWorld(true);
-      const parentInv = camera.parent ? camera.parent.matrixWorld.clone().invert() : new THREE.Matrix4();
-      const grip = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion());
-      const offset = NIB_IN_GRIP.clone().applyMatrix4(grip);
       const out: number[][] = [];
       for (let i = 0; i <= steps; i++) {
         const u = 0.08 + (0.84 * i) / steps;
         const v = 0.55 - Math.sin(u * Math.PI * 6) * 0.25;
         const p = contract.group.localToWorld(contract.fromLine(u, v));
         p.y += lift - 0.008;
-        p.sub(offset).applyMatrix4(parentInv);
         out.push(p.toArray());
       }
       return out;
@@ -927,7 +973,8 @@ export async function createGameIntro(opts: {
       lids.update(0);
     },
     /** chamado a cada quadro pelo jogo */
-    update(dt: number) {
+    update(dt: number, frame?: XRFrame) {
+      xrFrame = frame ?? null;
       // depois da introdução, a chuva abafada continua e entra mais forte quando a porta abre
       if (done) {
         const open = bar.door.openness;
@@ -938,26 +985,23 @@ export async function createGameIntro(opts: {
       if (!playing) return;
       const step = Math.min(dt, 0.1);
       const before = t;
-      t += step;
-      // o tempo para no "Assina." até o jogador assinar
+      t += step * clockRate(t);
+      // do primeiro "Assina aqui" em diante a caneta já escreve; no último "Assina." o tempo
+      // para até o jogador assinar
+      if (sign.mode === 'wait' && !sign.active && t >= SIGN_OPEN && t < SIGN_END) beginSigning();
       if (sign.mode === 'wait' && before <= SIGN_AT && t >= SIGN_AT) {
         t = SIGN_AT;
-        if (!sign.active) {
-          contract.nib(penHome);
-          beginSigning();
-        }
+        if (!sign.frozen) freezeSigning();
       }
       for (const [at, fn] of EVENTS) if (at > before && at <= t) fn();
       pose(t, step);
       direct(t);
-      if (sign.active && updateSigning(step)) {
-        // assinado: pula o rabisco automático (o som da caneta e o coração param em SIGN_END)
-        if (sign.mode === 'own') {
-          const from = t;
-          t = SIGN_END;
-          for (const [at, fn] of EVENTS) if (at > from && at <= t) fn();
-          direct(t);
-        }
+      if (sign.active && updateSigning(step) && sign.mode === 'own') {
+        // assinado: pula o resto da espera e o rabisco automático; as falas de insistência que
+        // faltavam não tocam, só o fim da assinatura (o som da caneta e o coração param)
+        t = SIGN_END;
+        for (const [at, fn] of EVENTS) if (at === SIGN_END) fn();
+        direct(t);
       }
       lids.set(lidOpen(t));
       lids.update(step);

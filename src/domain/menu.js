@@ -77,7 +77,7 @@ export const ORDERS = [
     ingredients: { whisky: 1, lemon_juice: 1, sugar_syrup: 1, ice: 1 },
     technique: 'shake',
     glass: 'coupe',
-    instructions: 'Coloque tudo na coqueteleira. Feche, agite, abra e transfira para a taça Coupe.',
+    instructions: 'Coloque tudo na coqueteleira. Segure e chacoalhe com força até vibrar e aparecer "Batido!"; depois despeje na taça Coupe.',
   },
   {
     id: 'margarita', number: 4, act: 1, event: null,
@@ -85,7 +85,7 @@ export const ORDERS = [
     dialogue: 'Uma Margarita! A noite está só começando.',
     ingredients: { tequila: 1, orange_liqueur: 1, lemon_juice: 1, ice: 1 },
     technique: 'shake', glass: 'coupe',
-    instructions: 'Coloque tudo na coqueteleira. Feche, agite, abra e transfira para a taça Coupe.',
+    instructions: 'Coloque tudo na coqueteleira. Segure e chacoalhe com força até vibrar e aparecer "Batido!"; depois despeje na taça Coupe.',
   },
   {
     id: 'negroni_cockroach', number: 5, act: 2, event: 'cockroach',
@@ -183,7 +183,7 @@ export const ORDERS = [
     dialogue: 'Que belo sorriso você tem. Gostaria de levar uma lembrança. Um Daiquiri, por favor.',
     ingredients: { rum: 1, lemon_juice: 1, sugar_syrup: 1, ice: 1, teeth: 1 },
     technique: 'shake', glass: 'coupe',
-    instructions: 'Coloque rum, suco de limão, xarope de açúcar e gelo na coqueteleira. Feche, agite, abra e transfira para a taça Coupe.',
+    instructions: 'Coloque rum, suco de limão, xarope de açúcar e gelo na coqueteleira. Segure e chacoalhe com força até vibrar e aparecer "Batido!"; depois despeje na taça Coupe.',
   },
   {
     id: 'last_beat_heart', number: 16, act: 4, event: 'heart',

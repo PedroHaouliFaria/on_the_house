@@ -110,6 +110,6 @@ export function introPlaying() {
 }
 
 /** A cada quadro (src/app/App.tsx). */
-export function introFrame(dt: number) {
-  intro?.update(dt);
+export function introFrame(dt: number, frame?: XRFrame) {
+  intro?.update(dt, frame);
 }

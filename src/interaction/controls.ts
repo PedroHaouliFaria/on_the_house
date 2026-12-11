@@ -450,7 +450,10 @@ export function bindControls(o: ControlsOptions) {
     else if (id === 'glass' && ['customer', 'receiving-hand', 'tray'].includes(target?.id ?? '')) {
       if (act({ type: 'deliver' }).ok) resetItem(holder);
     } else if ((id === 'glass' || id === 'shaker') && target?.id === 'sink') act({ type: 'rinse', target: id });
-    else if (id === 'shaker' && !release && session.state.shaker.closed) act({ type: 'shake' });
+    else if (id === 'shaker' && !release && Object.keys(session.state.shaker.ingredients).length > 0) {
+      if (!session.state.shaker.closed) act({ type: 'toggleLid' }); // a tampa encaixa sozinha
+      act({ type: 'shake' });
+    }
     else if (!release && target && activate(target.id)) return;
     else if (!release) feedback('Aponte para o recipiente, a pia ou a bandeja.');
     if (release || (holder.isMouse && isIngredient(id))) resetItem(holder);
@@ -620,6 +623,15 @@ export function bindControls(o: ControlsOptions) {
   const rattleVel = new Map<Hand, THREE.Vector3>();
   const rattlePos = new Map<Hand, THREE.Vector3>();
   const rattleAt = new Map<Hand, number>();
+  /** Vibração no controle da mão (o Quest ignora se não houver motor). */
+  function buzz(hand: Hand, intensity: number, ms: number) {
+    const actuator = hand.source?.gamepad?.hapticActuators?.[0] as unknown as { pulse?: (v: number, ms: number) => void } | undefined;
+    try {
+      actuator?.pulse?.(intensity, ms);
+    } catch {
+      /* sem vibração */
+    }
+  }
   function rattle(hand: Hand, item: Item, dt: number) {
     if (!(dt > 0) || dt > 120) return;
     const p = item.obj.getWorldPosition(new THREE.Vector3());
@@ -646,12 +658,13 @@ export function bindControls(o: ControlsOptions) {
     if (kind === 'liquid' || isShaker) {
       const { glass, shaker } = session.state;
       const mouth = isShaker ? 0.112 : item.mouth ?? 0.135;
-      const ready =
-        !isShaker ||
-        (!shaker.closed && Object.keys(shaker.ingredients).length > 0 && Object.keys(glass.ingredients).length === 0);
+      // A coqueteleira despeja mesmo fechada: a tampa sai sozinha na hora de despejar (Felipe,
+      // 11/12/2026: "no livro, diz para fechar a coqueteira, mas eu não descobri como fecha").
+      const ready = !isShaker || (Object.keys(shaker.ingredients).length > 0 && Object.keys(glass.ingredients).length === 0);
       const target = ready ? closeTarget(hand, isShaker ? ['glass'] : ['glass', 'shaker'], mouth, 0.135) : null;
       axis.set(0, 1, 0).applyQuaternion(item.obj.quaternion);
       if (pourStep(hand.motion, target?.id || null, axis.y, dt)) {
+        if (isShaker && session.state.shaker.closed) act({ type: 'toggleLid' });
         act(isShaker ? { type: 'transfer' } : { type: 'add', ingredient: item.id, target: target!.id });
       }
       if (target && axis.y <= 0.1 && !hand.motion.poured) {
@@ -675,12 +688,22 @@ export function bindControls(o: ControlsOptions) {
       item.obj.getWorldPosition(point);
       delta.subVectors(point, hand.previous);
       hand.previous.copy(point);
-      if (session.state.shaker.closed && !session.state.shaker.shaken) {
+      const sh = session.state.shaker;
+      if (Object.keys(sh.ingredients).length > 0 && !sh.shaken && axis.set(0, 1, 0).applyQuaternion(item.obj.quaternion).y > 0.3) {
         const turns = hand.motion.turns;
         const shaken = shakeStep(hand.motion, delta.x, delta.y, delta.z, dt);
-        // cada troca de direção é o gelo batendo no metal
-        if (shaken || hand.motion.turns > turns) o.onGesture?.('shake', shaken ? 1 : hand.motion.turns / 3, true, item.obj);
-        if (shaken) act({ type: 'shake' });
+        if (hand.motion.turns > turns) {
+          // Começou a chacoalhar com a coqueteleira aberta: a tampa encaixa sozinha.
+          if (!session.state.shaker.closed) act({ type: 'toggleLid' });
+          // cada troca de direção é o gelo batendo no metal: som, vibração e o progresso
+          buzz(hand, 0.35, 30);
+          o.onGesture?.('shake', shaken ? 1 : hand.motion.turns / 3, true, item.obj);
+        }
+        if (shaken) {
+          buzz(hand, 1, 160);
+          o.onGesture?.('shake', 1, true, item.obj);
+          act({ type: 'shake' });
+        }
       } else resetShake(hand.motion);
     }
   }
@@ -788,6 +811,10 @@ export function bindControls(o: ControlsOptions) {
     else if (hand.triggerItem && hand.held === hand.triggerItem) drop(hand);
     if (button === 'select' && !pressed) hand.triggerItem = null;
   }
+  /** Algum holder (mão do VR ou mouse) segura o item `id`? */
+  function heldAnywhere(id: string) {
+    return holders().some((h) => h.held?.id === id);
+  }
   function useHand(hand: Hand, type: string) {
     if (type === 'squeezeend') return drop(hand);
     const target = front(hand);
@@ -800,7 +827,10 @@ export function bindControls(o: ControlsOptions) {
       if (!hand.held && (target?.held || target?.id.startsWith('bin-') || target?.id.startsWith('choose-'))) pick(hand, target);
       else if (hand.held && (!target || hand.held.id === 'lid' || hand.held.stow || kindOf(hand.held.id) === 'solid')) drop(hand);
       else operate(hand, target);
-    } else if (!hand.held && (target?.held || target?.id.startsWith('bin-') || target?.id.startsWith('choose-'))) {
+    } else if (!hand.held && (target?.held || (target?.grabAs && !heldAnywhere(target.grabAs)) || target?.id.startsWith('bin-') || target?.id.startsWith('choose-'))) {
+      // Felipe (11/12/2026): "para pegar o livro, eu quero que seja no mesmo trigger [...] As pessoas
+      // só vão usar o trigger de cima." O gatilho pega o livro (pela alça ou pelas páginas); com o
+      // livro já numa mão, o gatilho da outra nas páginas vira a página.
       pick(hand, target);
       hand.triggerItem = hand.held;
     } else operate(hand, target);

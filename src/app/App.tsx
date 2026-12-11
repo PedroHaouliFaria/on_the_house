@@ -75,7 +75,7 @@ function StationMount({ game, callbacks, onReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, gl]);
   useFrame((state, delta, frame) => {
-    introFrame(delta);
+    introFrame(delta, frame as XRFrame | undefined);
     station.current?.frame(state.clock.elapsedTime * 1000, delta * 1000, frame as XRFrame | undefined);
   });
   return null;

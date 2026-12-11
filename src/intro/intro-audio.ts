@@ -390,6 +390,12 @@ const RECIPES: Record<string, { seconds: number; channels?: number; build: Build
 
 export type IntroSound = keyof typeof RECIPES;
 
+// Falas: v3 = gibberish com vozes estranhas da ElevenLabs (Felipe, 11/12/2026: "prefiro gibberish e
+// nao voz real falando coisas reais"; art/audio/gerar_falas_gibberish.py). ?vozes=v2 = ElevenLabs em
+// português; ?vozes=v1 = vozes do Mac.
+const VOICES_VERSION = new URLSearchParams(location.search).get('vozes');
+const VOICES_DIR = VOICES_VERSION === 'v1' ? 'audio/intro/' : VOICES_VERSION === 'v2' ? 'audio/intro_v2/' : 'audio/intro_v3/';
+
 export const LINES = [
   'dono_vaga', 'dono_otimo', 'dono_assina1', 'dono_assina2', 'dono_assina3', 'dono_assina4', 'dono_bemvindo',
   'dono_posto', 'dono_exigentes', 'dono_espera', 'dono_aproveite', 'executivo_pedido',
@@ -404,7 +410,7 @@ export function createIntroAudio(listener: THREE.AudioListener) {
     ...Object.entries(RECIPES).map(([k, r]) => render(ctx.sampleRate, r.seconds, r.build, r.channels ?? 1).then((b) => buffers.set(k, b))),
     ...LINES.map((id) =>
       loader
-        .loadAsync(import.meta.env.BASE_URL + 'audio/intro/' + id + '.ogg')
+        .loadAsync(import.meta.env.BASE_URL + (VOICES_DIR) + id + '.ogg')
         .then((b) => buffers.set(id, b))
         .catch((e) => console.warn('[intro] fala', id, e)),
     ),

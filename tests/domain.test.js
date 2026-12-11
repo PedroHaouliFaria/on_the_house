@@ -183,7 +183,8 @@ test('DOM-05 | macerar exige limão e açúcar e a Caipirinha exige maceração'
   assert.equal(game.state.glass.muddled, false);
 });
 
-test('DOM-06 | coqueteleira exige mistura e tampa fechada, bloqueia inserção e transferência fechada', () => {
+// Regra nova (Felipe, 11/12/2026): a tampa sai sozinha para receber ingrediente e para despejar.
+test('DOM-06 | coqueteleira exige mistura e tampa fechada para agitar; a tampa sai sozinha para inserir e transferir', () => {
   const game = openShift();
   assert.equal(command(game, 'transfer').ok, false);
   perform(game, 'toggleLid');
@@ -192,12 +193,13 @@ test('DOM-06 | coqueteleira exige mistura e tampa fechada, bloqueia inserção e
   add(game, 'shaker', 'whisky');
   assert.equal(command(game, 'shake').ok, false);
   perform(game, 'toggleLid');
-  assert.equal(command(game, 'add', { ingredient: 'ice', target: 'shaker' }).ok, false);
-  perform(game, 'shake');
-  assert.equal(command(game, 'transfer').ok, false);
-  assert.deepEqual(game.state.shaker.ingredients, { whisky: 1 });
+  perform(game, 'add', { ingredient: 'ice', target: 'shaker' });
+  assert.equal(game.state.shaker.closed, false, 'inserir abre a tampa');
+  assert.deepEqual(game.state.shaker.ingredients, { whisky: 1, ice: 1 });
   perform(game, 'toggleLid');
+  perform(game, 'shake');
   perform(game, 'transfer');
+  assert.equal(game.state.shaker.closed, false, 'despejar abre a tampa');
   assert.equal(game.state.glass.shaken, true);
 });
 
@@ -321,10 +323,7 @@ for (const [number, ingredient] of [[5, 'cockroach'], [8, 'slug_slime'], [10, 's
     perform(game, 'discardSpecial');
     assert.equal(game.state.event.status, 'available');
     perform(game, 'collect', { ingredient });
-    perform(game, 'toggleLid');
-    assert.equal(command(game, 'add', { ingredient, target: 'shaker' }).ok, false);
     assert.equal(game.state.event.status, 'collected');
-    perform(game, 'toggleLid');
     add(game, 'shaker', ingredient);
     assert.equal(game.state.event.status, 'used');
     assert.equal(command(game, 'add', { ingredient, target: 'glass' }).ok, false);
