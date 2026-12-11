@@ -22,6 +22,19 @@ export const INGREDIENTS = {
   ginger_beer: { name: 'Ginger beer', kind: 'liquid' },
   slug_slime: { name: 'Gosma de lesma', kind: 'solid', special: true },
   spider: { name: 'Aranha', kind: 'solid', special: true },
+  // Drinks corporais (protótipo do João Guilherme, 10/12/2026, src/corporais/):
+  angostura: { name: 'Angostura', kind: 'liquid' },
+  licor_cafe: { name: 'Licor de café', kind: 'liquid' },
+  /** Só no livro (Bloody Mary clássico): o bar está sem suco de tomate. */
+  tomato_juice: { name: 'Suco de tomate', kind: 'liquid', outOfStock: true },
+  // Partes do corpo do bartender: `body` marca o ingrediente que sai do próprio corpo,
+  // `tool` é o utensílio que tira essa parte (src/domain/body.js).
+  blood: { name: 'Sangue', kind: 'solid', special: true, body: true, tool: 'syringe' },
+  eye: { name: 'Olho', kind: 'solid', special: true, body: true, tool: 'tweezers' },
+  ear: { name: 'Orelha', kind: 'solid', special: true, body: true, tool: 'knife' },
+  hand: { name: 'Mão inteira', kind: 'solid', special: true, body: true, tool: 'knife' },
+  teeth: { name: 'Dentes', kind: 'solid', special: true, body: true, tool: 'pliers' },
+  heart: { name: 'Coração', kind: 'solid', special: true, body: true, tool: 'knife' },
 };
 
 export const GLASSES = {
@@ -106,12 +119,69 @@ export const ORDERS = [
     instructions: 'Monte a bebida diretamente na caneca com vodka, ginger beer, suco de limão e gelo.',
   },
   {
+    id: 'bloody_mary_blood', number: 9, act: 3, event: 'blood',
+    time: '00h00', customer: 'Dama Pálida', name: 'Bloody Mary com sangue', recipeName: 'Bloody Mary',
+    // Conversa antes do pedido (protótipo do João): ela pede o clássico, o bartender avisa que
+    // o suco de tomate acabou e ela troca o tomate pelo sangue dele.
+    conversation: {
+      ask: 'Um Bloody Mary, por favor.',
+      reply: 'Estamos sem suco de tomate.',
+    },
+    dialogue: 'Então use sangue no lugar do suco de tomate.',
+    ingredients: { vodka: 1, lemon_juice: 1, ice: 1, blood: 1 },
+    bookIngredients: { vodka: 1, tomato_juice: 1, lemon_juice: 1, ice: 1 },
+    technique: 'build', glass: 'highball',
+    instructions: 'Monte diretamente no copo Highball com vodka, suco de tomate, suco de limão e gelo.',
+  },
+  {
     id: 'martini_spider', number: 10, act: 3, event: 'spider',
     time: '00h15', customer: 'Homem Alongado', name: 'Martini com aranha', recipeName: 'Martini',
     dialogue: 'Um Martini. Há algo no teto que gostaria que acrescentasse.',
     ingredients: { gin: 1, dry_vermouth: 1, ice: 1, spider: 1 },
     technique: 'stir', glass: 'coupe',
     instructions: 'Coloque gin, vermute seco e gelo na taça Coupe. Mexa com a colher.',
+  },
+  {
+    id: 'dry_martini_eye', number: 12, act: 3, event: 'eye',
+    time: '00h45', customer: 'Cego', name: 'Dry Martini com olho', recipeName: 'Dry Martini',
+    dialogue: 'Você enxerga coisas demais neste lugar. Um Dry Martini. Com um de seus olhos.',
+    ingredients: { gin: 1, dry_vermouth: 1, ice: 1, eye: 1 },
+    technique: 'stir', glass: 'coupe',
+    instructions: 'Coloque gin, vermute seco e gelo na taça Coupe. Mexa com a colher.',
+  },
+  {
+    id: 'old_fashioned_ear', number: 13, act: 4, event: 'ear',
+    time: '01h00', customer: 'Sem-Rosto', name: 'Old Fashioned com orelha', recipeName: 'Old Fashioned',
+    dialogue: 'Há muito barulho aqui. Um Old Fashioned. Com uma de suas orelhas.',
+    ingredients: { whisky: 1, sugar: 1, angostura: 1, ice: 1, ear: 1 },
+    technique: 'stir', glass: 'rocks',
+    instructions: 'No copo Rocks, junte whisky, açúcar, Angostura e gelo. Mexa com a colher.',
+  },
+  {
+    id: 'black_russian_hand', number: 14, act: 4, event: 'hand',
+    time: '01h15', customer: 'Colecionador', name: 'Black Russian com mão inteira', recipeName: 'Black Russian',
+    // Fala provisória: o devlog ainda não tem a do Colecionador (personagem novo do João).
+    dialogue: 'Eu coleciono mãos de bons bartenders. Um Black Russian. Com uma das suas, inteira.',
+    ingredients: { vodka: 1, licor_cafe: 1, ice: 1, hand: 1 },
+    technique: 'build', glass: 'rocks',
+    instructions: 'Monte diretamente no copo Rocks com vodka, licor de café e gelo.',
+  },
+  {
+    id: 'daiquiri_teeth', number: 15, act: 4, event: 'teeth',
+    time: '01h30', customer: 'Sorridente', name: 'Daiquiri com dentes', recipeName: 'Daiquiri',
+    dialogue: 'Que belo sorriso você tem. Gostaria de levar uma lembrança. Um Daiquiri, por favor.',
+    ingredients: { rum: 1, lemon_juice: 1, sugar_syrup: 1, ice: 1, teeth: 1 },
+    technique: 'shake', glass: 'coupe',
+    instructions: 'Coloque rum, suco de limão, xarope de açúcar e gelo na coqueteleira. Feche, agite, abra e transfira para a taça Coupe.',
+  },
+  {
+    id: 'last_beat_heart', number: 16, act: 4, event: 'heart',
+    time: '01h45', customer: 'Proprietário', name: 'Última Batida com coração', recipeName: 'Última Batida',
+    dialogue: 'Você tem sido um excelente funcionário. Prepare-me a Última Batida com o seu coração. Depois disso, encerraremos seu expediente.',
+    ingredients: { rum: 1, licor_cafe: 1, ice: 1, heart: 1 },
+    technique: 'build', glass: 'rocks',
+    instructions: 'Monte diretamente no copo Rocks com rum, licor de café e gelo.',
+    final: true,
   },
 ];
 
@@ -144,11 +214,16 @@ function checkMenu() {
 
 checkMenu();
 
+// O livro traz a receita clássica (o Bloody Mary com suco de tomate, que acabou) e uma página
+// por receita: o Dry Martini do Detetive e o do Cego são a mesma página.
 export const BOOK_RECIPES = ORDERS.map(order => ({
   name: order.recipeName ?? order.name,
   glass: order.glass,
-  ingredients: Object.fromEntries(Object.entries(order.ingredients).filter(([id]) => !INGREDIENTS[id].special)),
+  ingredients: Object.fromEntries(
+    Object.entries(order.bookIngredients ?? order.ingredients).filter(([id]) => !INGREDIENTS[id].special),
+  ),
   instructions: order.instructions,
-}));
+})).filter((recipe, index, all) => all.findIndex(other => other.name === recipe.name) === index);
 
-export const SAMPLE_END_TIME = '00h30';
+/** Hora em que o turno acaba (depois da Última Batida). */
+export const SAMPLE_END_TIME = '02h00';

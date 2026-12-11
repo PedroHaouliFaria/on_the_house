@@ -1,6 +1,7 @@
 import { ORDERS, SAMPLE_END_TIME } from './menu.js';
 import { complaintFor, diagnose, ticketNotes } from './complaints.js';
 import { emptyGlass, emptyShaker, prepare, validateDrink } from './preparation.js';
+import { emptyBody, extract, isBodyPart } from './body.js';
 
 export { BOOK_RECIPES, GLASSES, INGREDIENTS, ORDERS } from './menu.js';
 
@@ -20,10 +21,24 @@ function initialState() {
     notes: [],
     orderIndex: 0,
     event: null,
+    /** partes do corpo já tiradas (persistem o turno todo) */
+    body: emptyBody(),
+    /** pedido com conversa (Dama Pálida): o bartender já respondeu? */
+    replied: true,
+    /** o coração foi servido: o bartender morreu no fim do turno */
+    dead: false,
     glass: emptyGlass(null),
     shaker: emptyShaker(),
     feedback: 'Inicie o atendimento.',
   };
+}
+
+function eventFor(order) {
+  if (!order?.event) return null;
+  // Parte do corpo: só pode ser coletada depois de extraída (body.js).
+  return isBodyPart(order.event)
+    ? { ingredient: order.event, status: 'available', body: true, extracted: false }
+    : { ingredient: order.event, status: 'available' };
 }
 
 export function createGame() {
@@ -37,6 +52,7 @@ export function createGame() {
   function deliver() {
     const order = ORDERS[state.orderIndex];
     if (!state.glass.type) return report(false, 'Pegue um copo na estante.');
+    if (!state.replied) return report(false, order.customer + ' ainda espera a sua resposta.');
     const problem = diagnose(state.glass, order);
     if (problem) {
       state.orderMistakes++;
@@ -57,9 +73,16 @@ export function createGame() {
     state.completed++;
     state.orderIndex++;
     const next = ORDERS[state.orderIndex];
-    state.event = next?.event ? { ingredient: next.event, status: 'available' } : null;
+    state.event = eventFor(next);
+    state.replied = !next?.conversation;
     state.glass = emptyGlass(null);
     state.shaker = emptyShaker();
+    if (order.final) {
+      // A Última Batida: o Proprietário bebe o coração e o turno acaba com o bartender morto.
+      state.phase = 'finished';
+      state.dead = true;
+      return report(true, 'O Proprietário bebe. Seu coração dá a última batida. Você morreu.');
+    }
     if (!next) {
       state.phase = 'finished';
       return report(true, order.name + ' aprovado. Você concluiu os ' + state.completed + ' pedidos deste protótipo.');
@@ -81,6 +104,8 @@ export function createGame() {
       if (action.type === 'restart' || (action.type === 'start' && state.phase === 'menu')) {
         state = initialState();
         state.phase = 'playing';
+        state.event = eventFor(ORDERS[0]);
+        state.replied = !ORDERS[0].conversation;
         return report(true, ORDERS[0].customer + ' aguarda atendimento.');
       }
       if (state.phase !== 'playing')
@@ -91,6 +116,16 @@ export function createGame() {
       }
       if (state.paused) return report(false, 'Retome o atendimento para continuar.');
       if (action.type === 'deliver') return deliver();
+      if (action.type === 'reply') {
+        const order = ORDERS[state.orderIndex];
+        if (!order.conversation || state.replied) return report(false, 'Não há nada a responder agora.');
+        state.replied = true;
+        return report(true, order.customer + ': “' + order.dialogue + '”');
+      }
+      if (action.type === 'extract') {
+        const result = extract(state, action);
+        return report(result.ok, result.message);
+      }
       const result = prepare(state, action);
       return report(result.ok, result.message);
     },

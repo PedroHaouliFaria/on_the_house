@@ -100,6 +100,7 @@ export function prepare(state, action) {
     case 'collect':
       if (!event || event.ingredient !== action.ingredient) return fail('Este pedido não tem esse ingrediente ambiental.');
       if (event.status !== 'available') return fail('O ingrediente deste evento já foi coletado.');
+      if (event.body && !event.extracted) return fail('Tire essa parte do seu corpo antes, com o utensílio certo.');
       event.status = 'collected';
       return ok(INGREDIENTS[event.ingredient].name + ' em mãos.');
     case 'discardSpecial':
