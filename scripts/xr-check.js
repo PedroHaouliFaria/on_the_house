@@ -91,6 +91,14 @@ try {
     const p = await where(id);
     await pose(side, [p.x, p.y + 0.01, p.z + 0.03]);
     await wait(200);
+    // A mão do jogo fica a alguns centímetros do controle: mede onde ela ficou e corrige, para a
+    // mão chegar no objeto certo (garrafas vizinhas ficam a 18 cm, e as devolvidas escorregam).
+    const hand = await page.evaluate((s) => window.__barman.station.debugHands().find((h) => h.side === s)?.pos, side);
+    const c = await page.evaluate((s) => Array.from(window.__questEmulator.controllers[s].position.vec3), side);
+    if (hand) {
+      await pose(side, [c[0] + p.x - hand[0], c[1] + p.y + 0.01 - hand[1], c[2] + p.z - hand[2]]);
+      await wait(slow(200));
+    }
     await grip(side, 1);
     await wait(200);
   }
