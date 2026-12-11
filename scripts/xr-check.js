@@ -34,6 +34,17 @@ const UPSIDE_DOWN = [0, 0, 1, 0]; // 180° em torno de Z: boca para baixo
 try {
   const url = await serve();
   browser = await chromium.launch({ executablePath: chrome, args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+  // Perfil do Quest: a luz assada precisa valer. Se o bar mudar (material novo na estante, por
+  // exemplo), o jogo cai na luz em tempo real e fica ~4x mais pesado no Quest sem dar erro.
+  {
+    const quest = await browser.newPage({ viewport: { width: 400, height: 300 } });
+    await quest.goto(url + '/?quest&semintro&semui');
+    await quest.waitForFunction(() => window.__barman?.station.ready === true, {}, { timeout: 120000 });
+    const luz = await quest.evaluate(() => window.__barman.station.perfReport().luzAssada);
+    assert.ok(luz, 'Luz assada recusada no perfil do Quest: o bar mudou depois de assar (veja o aviso [luz assada] no console).');
+    await quest.close();
+    console.log('Luz assada no perfil do Quest: ok');
+  }
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -128,7 +139,17 @@ try {
   async function pour(bottle, into = 'glass') {
     const home = await where(bottle);
     await grab(bottle);
-    assert.match(await feedback(), /em mãos/, 'pegou ' + bottle);
+    const held = await page.evaluate(() => window.__barman.station.heldIn('right'));
+    if (held !== bottle) {
+      // diagnóstico: onde estão a mão e as garrafas quando pega a errada
+      const near = await page.evaluate(() => {
+        const st = window.__barman.station;
+        const ids = ['lemon_juice', 'sweet_vermouth', 'ginger_beer', 'sugar_syrup', 'campari', 'dry_vermouth', 'vodka'];
+        return { hand: st.debugHands()[1], bottles: Object.fromEntries(ids.map((id) => [id, st.where(id)])) };
+      });
+      console.log('DEBUG pegou ' + held + ' em vez de ' + bottle + ': ' + JSON.stringify(near));
+    }
+    assert.equal(held, bottle, 'pegou ' + bottle + ' (na mão: ' + held + ')');
     const t = into === 'glass' ? await glassAt() : await where('shaker');
     const top = into === 'glass' ? await rim() : 0.112;
     const mouth = await page.evaluate((id) => window.__barman.station.mouth(id), bottle);

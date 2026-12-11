@@ -14,6 +14,8 @@
 | [introducao_vr_v1.md](introducao_vr_v1.md) | A introdução feita para o VR (o jogo é só VR): mundo que muda de lugar nas piscadas, leveza medida igual à do jogo, `npm run test:xr-intro` |
 | [drinks_corporais_v2.md](drinks_corporais_v2.md) | v2: roteiro de 16 clientes (Desavisada e água tônica), corpo do bartender visível no VR, perdas realistas (olho, orelha, mão com coto, sangue) e o livro de receitas pegável com cordão |
 | [drinks_corporais_v1.md](drinks_corporais_v1.md) | Os drinks corporais do João (sangue, olho, orelha, mão inteira, dentes, coração) trazidos do rascunho `/corporais.html` para o jogo: mecânica por mecânica, onde está, pendências |
+| [otimizacao_quest_v2.md](otimizacao_quest_v2.md) | Por que a branch dos drinks corporais travava no Quest (luz assada recusada pela garrafa nova na estante) e a trava no `npm run test:xr` (v1 em [otimizacao_quest_v1.md](otimizacao_quest_v1.md)) |
+| [introducao_assinatura_v1.md](introducao_assinatura_v1.md) | A assinatura de verdade na introdução: o tempo para no "Assina." até o jogador escrever com a caneta |
 | [ASSETS.md](ASSETS.md) | Catálogo de todos os modelos `.glb` e o script que gera cada um |
 | [estilos/](estilos/) | Capturas de tela de cada rodada (nada é apagado; versões `_v1`, `_v2`…) e prints de referência do Felipe |
 | [../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md](../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md) | Especificação original do jogo (roteiro, mecânicas, epílogo). A stack de lá (A-Frame) foi substituída |

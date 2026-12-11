@@ -89,6 +89,30 @@ try {
     };
     s.requestAnimationFrame(tick);
   });
+  // A assinatura é de verdade (11/12/2026): o tempo para no "Assina." até o controle escrever.
+  await page.waitForFunction(() => window.__intro.signing.active, {}, { timeout: 150000 });
+  const signAt = await page.evaluate(() => window.__intro.t);
+  assert.ok(Math.abs(signAt - 38.4) < 0.05, 'o tempo deveria parar no "Assina." (38,4 s): ' + signAt);
+  const moveRight = (p) => page.evaluate((p) => {
+    const c = window.__questEmulator.controllers.right;
+    c.position.set(p[0], p[1], p[2]);
+    c.quaternion.set(0, 0, 0, 1);
+  }, p);
+  // aproxima a mão da caneta (ela passa para a mão) e escreve pela linha
+  const pen = await page.evaluate(() => window.__intro.penWorld());
+  await moveRight([pen[0], pen[1] + 0.05, pen[2]]);
+  await page.waitForTimeout(600);
+  const path = await page.evaluate(() => window.__intro.signPath(24, 0.004));
+  for (const p of path) {
+    await moveRight(p);
+    await page.waitForTimeout(120);
+  }
+  // levanta a caneta: com tinta suficiente, a assinatura vale
+  await moveRight([path.at(-1)[0], path.at(-1)[1] + 0.12, path.at(-1)[2]]);
+  await page.waitForFunction(() => !window.__intro.signing.active, {}, { timeout: 15000 });
+  const signed = await page.evaluate(() => window.__intro.signing);
+  assert.equal(signed.mode, 'own', 'o jogador deveria ter assinado com a própria mão: ' + JSON.stringify(signed));
+  console.log(`Assinatura de verdade: ok (${signed.inked.toFixed(2)} larguras de tinta, ${signed.waited.toFixed(1)} s)`);
   await page.waitForFunction(() => window.__intro.done, {}, { timeout: 150000 });
   await page.waitForTimeout(2500);
   const log = await page.evaluate(() => ((window.__stop = true), window.__log));

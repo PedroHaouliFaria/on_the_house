@@ -192,38 +192,75 @@ export function createContract() {
   const path = signaturePath();
   let progress = 0;
   let dry = 0;
+  // Assinatura do próprio jogador (pedido do Felipe, 11/12/2026: "seria legal se nos realmente
+  // assinássemos"): traços livres em coordenadas da linha (u 0..1 na largura, v 0..1 na altura).
+  // Sem traço nenhum, vale o rabisco automático (`path`), que fica como reserva.
+  const strokes: [number, number][][] = [];
+  let stroke: [number, number][] | null = null;
+  let own = false;
+  let inked = 0;
+  let hint = 0;
+  const aspect = sh / sw;
   function drawSignature() {
     sg.clearRect(0, 0, sw, sh);
-    const upto = Math.floor(progress * (path.length - 1));
-    if (upto < 1) return;
+    if (hint > 0.01) {
+      // onde assinar: a linha acende em âmbar e um "x" marca o começo
+      sg.strokeStyle = `rgba(255, 176, 90, ${0.25 + 0.6 * hint})`;
+      sg.lineWidth = 3;
+      sg.lineCap = 'round';
+      sg.beginPath();
+      sg.moveTo(0.04 * sw, 0.86 * sh);
+      sg.lineTo(0.96 * sw, 0.86 * sh);
+      sg.moveTo(0.02 * sw, 0.5 * sh);
+      sg.lineTo(0.08 * sw, 0.72 * sh);
+      sg.moveTo(0.08 * sw, 0.5 * sh);
+      sg.lineTo(0.02 * sw, 0.72 * sh);
+      sg.stroke();
+    }
     const wet = new THREE.Color('#0c0b10');
     const dried = new THREE.Color('#9a140e');
     sg.strokeStyle = '#' + wet.clone().lerp(dried, dry).getHexString();
     sg.lineWidth = 5;
     sg.lineCap = 'round';
     sg.lineJoin = 'round';
-    sg.beginPath();
-    sg.moveTo(path[0][0] * sw, path[0][1] * sh);
-    for (let i = 1; i <= upto; i++) sg.lineTo(path[i][0] * sw, path[i][1] * sh);
-    sg.stroke();
+    if (own) {
+      for (const line of strokes) {
+        if (!line.length) continue;
+        sg.beginPath();
+        sg.moveTo(line[0][0] * sw, line[0][1] * sh);
+        for (const [u, v] of line.slice(1)) sg.lineTo(u * sw, v * sh);
+        if (line.length === 1) sg.lineTo(line[0][0] * sw + 0.5, line[0][1] * sh);
+        sg.stroke();
+      }
+    } else {
+      const upto = Math.floor(progress * (path.length - 1));
+      if (upto >= 1) {
+        sg.beginPath();
+        sg.moveTo(path[0][0] * sw, path[0][1] * sh);
+        for (let i = 1; i <= upto; i++) sg.lineTo(path[i][0] * sw, path[i][1] * sh);
+        sg.stroke();
+      }
+    }
     sTex.needsUpdate = true;
   }
 
-  /** ponta da caneta no espaço da prancheta, para a progressão atual */
+  /** ponta da caneta no espaço da prancheta: fim do último traço do jogador, ou do rabisco automático */
   function nib(out: THREE.Vector3) {
-    const i = Math.min(path.length - 1, Math.floor(progress * (path.length - 1)));
-    const [px, py] = path[i];
+    let px: number, py: number;
+    const last = own ? strokes[strokes.length - 1] : null;
+    if (last?.length) [px, py] = last[last.length - 1];
+    else [px, py] = path[Math.min(path.length - 1, Math.floor(progress * (path.length - 1)))];
     return out.set(sigX - lineW / 2 + px * lineW, 0.008, sigZ - lineH / 2 + py * lineH);
   }
 
   return {
     group,
-    /** 0..1: quanto da assinatura já foi escrito */
+    /** 0..1: quanto da assinatura automática já foi escrito (ignorado se o jogador assinou) */
     setProgress(k: number) {
       const v = THREE.MathUtils.clamp(k, 0, 1);
       if (v === progress) return;
       progress = v;
-      drawSignature();
+      if (!own) drawSignature();
     },
     /** 0..1: a tinta secando (preto → vermelho-escuro) */
     setDry(k: number) {
@@ -231,6 +268,49 @@ export function createContract() {
       if (Math.abs(v - dry) < 0.01) return;
       dry = v;
       drawSignature();
+    },
+    /** 0..1: destaque da linha onde assinar (some quando o jogador começa) */
+    setHint(k: number) {
+      const v = THREE.MathUtils.clamp(k, 0, 1);
+      if (Math.abs(v - hint) < 0.02) return;
+      hint = v;
+      drawSignature();
+    },
+    /** ponto da prancheta (espaço local do grupo) em coordenadas da linha de assinatura */
+    toLine(local: THREE.Vector3) {
+      return { u: (local.x - (sigX - lineW / 2)) / lineW, v: (local.z - (sigZ - lineH / 2)) / lineH, h: local.y };
+    },
+    /** ponto da linha (u, v) no espaço local do grupo, 8 mm acima da folha */
+    fromLine(u: number, v: number, out = new THREE.Vector3()) {
+      return out.set(sigX - lineW / 2 + u * lineW, 0.008, sigZ - lineH / 2 + v * lineH);
+    },
+    /**
+     * A caneta do jogador encosta (down) ou sai do papel. Devolve quanto andou de tinta, em
+     * larguras da linha. Fora da faixa da assinatura a caneta não escreve.
+     */
+    ink(u: number, v: number, down: boolean) {
+      if (!down || u < -0.1 || u > 1.1 || v < -0.6 || v > 1.4) {
+        stroke = null;
+        return 0;
+      }
+      own = true;
+      if (!stroke) {
+        stroke = [[u, v]];
+        strokes.push(stroke);
+        drawSignature();
+        return 0;
+      }
+      const [lu, lv] = stroke[stroke.length - 1];
+      const d = Math.hypot(u - lu, (v - lv) * aspect);
+      if (d < 0.004) return 0;
+      stroke.push([u, v]);
+      inked += d;
+      drawSignature();
+      return d;
+    },
+    /** quanto o jogador já escreveu (larguras da linha) */
+    get inked() {
+      return inked;
     },
     nib,
   };
