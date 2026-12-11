@@ -46,3 +46,7 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 ## Pires
 "tire aquilo da mesa redondo estranho que eu nao sei o que e"
 - Era o pires onde as partes do corpo pousavam; saiu (a parte pousa na madeira).
+
+## Braço liso (v2 do modelo)
+"e o braco ta extremamente ruim, corrija ele ta com bolas. antes tava bom so queria tirar aquilo preto. deixe um braco normal em que nos so mexemos a mao igual antes"
+- As bolas vinham da dobra da manga (uma esfera) e do afinamento por escala. O braço novo é feito de tubos lisos no torno: a manga reta até o cotovelo e a porcelana afinando até o pulso. O afinamento por escala saiu (`corpo_bartender_v2.glb`, `build_corpo.py --v2`; a v1 continua no arquivo antigo). O braço segue a mão como antes: [imagens/corpo_v3_braco_liso.png](imagens/corpo_v3_braco_liso.png).

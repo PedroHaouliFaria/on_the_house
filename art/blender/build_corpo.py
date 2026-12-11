@@ -123,6 +123,24 @@ def forearm():
     return node('corpo_antebraco', parts)
 
 
+# v2 (11/12/2026). Felipe: "o braco ta extremamente ruim, corrija ele ta com bolas. antes tava bom so
+# queria tirar aquilo preto. deixe um braco normal em que nos so mexemos a mao igual antes".
+# A v1 (skin com a dobra da manga em esfera) fazia bolas no cotovelo. Aqui: tubos lisos por torno,
+# a manga reta até o cotovelo e o antebraço de porcelana afinando até o pulso, com a ponta de cima
+# arredondada para a junta do cotovelo não abrir. A v1 continua em corpo_bartender.glb.
+def upper_arm_v2():
+    prof = [(0.0, 0.034), (0.026, 0.028), (0.039, 0.012), (0.041, 0.0), (0.041, -0.15), (0.039, -UPPER),
+            (0.0, -UPPER)]
+    return node('corpo_braco', [lathe_at('manga', prof, B(0, 0, 0), shirt, 32)])
+
+
+def forearm_v2():
+    sleeve = [(0.0, 0.03), (0.026, 0.024), (0.037, 0.01), (0.038, 0.0), (0.037, -0.05), (0.0, -0.05)]
+    arm = [(0.0, -0.045), (0.032, -0.045), (0.031, -0.12), (0.026, -0.2), (0.021, -FORE), (0.0, -FORE)]
+    return node('corpo_antebraco', [lathe_at('manga_antebraco', sleeve, B(0, 0, 0), shirt, 32),
+                                    lathe_at('antebraco', arm, B(0, 0, 0), porcelain, 32)])
+
+
 def stump():
     """Punho cortado: a ponta do antebraço vira carne viva, com os dois ossos e pingos."""
     parts = [
@@ -136,12 +154,13 @@ def stump():
     return node('corpo_coto', parts)
 
 
-nodes = [torso(), upper_arm(), forearm(), stump()]
+V2 = '--v2' in sys.argv
+nodes = [torso(), upper_arm_v2(), forearm_v2(), stump()] if V2 else [torso(), upper_arm(), forearm(), stump()]
 everything = []
 for n in nodes:
     everything.append(n)
     everything += list(n.children)
-lib.export(everything, os.path.join(OUT, 'corpo_bartender.glb'))
+lib.export(everything, os.path.join(OUT, 'corpo_bartender_v2.glb' if V2 else 'corpo_bartender.glb'))
 bpy.context.view_layer.update()
 for n in nodes:
     pts = [n.matrix_world @ Vector(c) for c in n.bound_box]

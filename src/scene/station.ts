@@ -704,7 +704,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const firstCustomers = QUEST ? cast.load(0) : Promise.all(ORDERS.map((_, index) => cast.load(index)));
   // Corpo do bartender (tronco, braços e coto): carrega junto, mas não segura o bar se faltar.
   let bodyModel: ((name: string) => THREE.Object3D | null) | null = null;
-  const bodyLoaded = loadModels(['props/corpo_bartender'])
+  const bodyLoaded = loadModels(['props/corpo_bartender_v2'])
     .then(([model]) => {
       bodyModel = (name) => {
         const copy = model.getObjectByName(name)?.clone() ?? null;

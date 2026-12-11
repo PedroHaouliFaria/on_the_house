@@ -104,8 +104,10 @@ const UPPER = 0.29;
 const FORE = 0.26;
 /** Punho em relação ao controle: a mão de porcelana tem o punho 5,5 cm atrás da pegada (1 cm de encaixe). */
 const WRIST = new THREE.Vector3(0, 0, 0.045);
-/** Grossura dos braços em relação ao modelo (art/blender/build_corpo.py). */
-const ARM_THIN = { upper: 0.6, fore: 0.68 };
+/** Grossura dos braços em relação ao modelo. Com o braço v2 (tubos lisos, art/blender/build_corpo.py
+ *  --v2) a grossura vem do modelo; o afinamento por escala deformava a junta (Felipe, 11/12/2026:
+ *  "o braco ta extremamente ruim [...] ta com bolas"). */
+const ARM_THIN = { upper: 1, fore: 1 };
 /** Pescoço em relação aos olhos: y para baixo, z para trás (eixos da cabeça). */
 const NECK = new THREE.Vector3(0, 0.1, 0.1);
 /** Ombro em relação à cabeça (eixos do tronco; +Z para trás). */
@@ -184,7 +186,7 @@ export function playerBody(scene: THREE.Scene) {
   function chestPosition(out: THREE.Vector3) {
     return torso.localToWorld(out.set(0, -0.34, -0.26));
   }
-  /** Troca os blocos pelo modelo do Blender (public/models/props/corpo_bartender.glb). */
+  /** Troca os blocos pelo modelo do Blender (public/models/props/corpo_bartender_v2.glb). */
   function dress(get: (name: string) => THREE.Object3D | null) {
     const swap = (parent: THREE.Object3D, name: string, old: THREE.Object3D[]) => {
       const model = get(name);

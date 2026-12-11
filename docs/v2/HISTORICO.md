@@ -319,3 +319,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "e tire aquilo da mesa redondo estranho que eu nao sei o que e"
 → Tudo isso em [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md): coqueteleira por barulho (3 batidas), livro simplificado, sem avisos no VR, lesma na lateral do armário, clientes servidos sentam e ficam (versões sentadas geradas no Blender do Windows), casal falso tirado, piano que reage (música estranha, "bram", azedo, resolução), aranhas no teto e nos fios no pedido da aranha, corpo pendurado no pescoço e braços finos, corpo desde a introdução, mão nova sem punho preto, pires tirado.
+
+**Felipe (11/12/2026):** "e o braco ta extremamente ruim, corrija ele ta com bolas. antes tava bom so queria tirar aquilo preto. deixe um braco normal em que nos so mexemos a mao igual antes"
+→ Braço liso novo (`corpo_bartender_v2.glb`), sem a esfera da manga nem o afinamento por escala. Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).
