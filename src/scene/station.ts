@@ -1,3 +1,4 @@
+import { QUEST } from '../app/device';
 // Monta a estação do bartender (greybox) e liga as regras do jogo à cena.
 // Porta do station.js do protótipo A-Frame, com as mesmas posições em metros.
 import * as THREE from 'three';
@@ -8,14 +9,18 @@ import { customerCast, dressBottle, dressGlass, dressUtensils, loadUtensils } fr
 import { BASE, GLASS_SHAPES } from './glass-shapes.js';
 import { bindControls } from '../interaction/controls';
 import { box, cone, customer, cylinder, group, rotate, room, sphere, torus, type Vec3 } from './blockout';
-import { bookPage, medallion, paperLabel, plaque, subtitle, ticket, type Panel } from '../ui/world-ui';
+import { bookPage, floatingWord, fontsReady, medallion, paperLabel, plaque, subtitle, ticket, type Panel } from '../ui/world-ui';
 import { buildEvents, specimen } from './environment';
 import { createPianist } from '../audio/piano';
 import { createMurmurs } from '../audio/room';
+import { createFoley, type FoleyName } from '../audio/foley';
 import { tipJar } from './tip-jar';
 import { toolDrawer } from './tool-drawer';
 import type { Action, Item, Result } from './types';
 import { vesselFeedback } from './vessel-feedback';
+import { customerFlow } from './customer-flow';
+import { faceMoods } from './face-mood';
+import { glassContents } from './glass-contents';
 
 const colors: Record<string, string> = {
   rum: '#b66e35', cola: '#74483e', lime: '#9caf57', ice: '#b2e3e4', cachaca: '#afc28d', sugar: '#f0dfc1',
@@ -72,6 +77,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   ctx.camera().add(listener);
   const pianist = createPianist(listener, art.bar.pianoAnchor, (hand) => art.bar.strike(hand));
   const murmurs = createMurmurs(listener, art.bar.murmurAnchors);
+  // Sons do balcão (coqueteleira, colher, pilão, líquido, passos, sino da porta).
+  const foley = createFoley(listener, root);
   let soundOn = true;
   const illuminate = (act: number) => {
     art.setAct(act);
@@ -82,22 +89,54 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   // ?leve: perfil do Quest também no computador (testes automáticos e máquinas fracas).
   const lightMode = typeof location !== 'undefined' && new URLSearchParams(location.search).has('leve');
   let lastMode: string | null = null;
+  /** introdução (src/intro/game-intro.ts) rodando: some a interface do mundo */
+  let cutscene = false;
   const showTips = tipJar(root, (parent, at, w, h) => keepPanel(paperLabel(parent, at, w, h, [0, 0, 0], { title: 'Gorjetas' })), ORDERS.length * 10);
   const person = target('customer', 'Cliente', [0, 0, -1.53]);
+  const faces = faceMoods();
+  let moodLevel = 0,
+    moodOrder = -1;
+  // Terceiro erro: algo estranho. O cliente se inclina devagar na direção do bartender, as
+  // luzes falham por alguns segundos e o salão se cala; depois tudo volta, menos o rosto.
+  function somethingWrong(model: THREE.Object3D | null) {
+    if (!model) return;
+    const act = session.order?.act ?? 1;
+    const start = performance.now();
+    const lean = () => {
+      const k = Math.min(1, (performance.now() - start) / 2500);
+      model.rotation.x = -0.14 * Math.sin(k * Math.PI);
+      if (k < 1) requestAnimationFrame(lean);
+      else model.rotation.x = 0;
+    };
+    requestAnimationFrame(lean);
+    let flips = 0;
+    const flicker = () => {
+      illuminate(flips % 2 ? act : 4);
+      murmurs.setLevel(0);
+      if (++flips < 9) setTimeout(flicker, 90 + Math.random() * 260);
+      else illuminate(act);
+    };
+    flicker();
+  }
   // A mão estendida fica sobre o balcão, mais perto do bartender (alcance em VR).
   const hand = target('receiving-hand', 'Entregar na mão', [0.21, 1.25, 0.72], false, person);
   const drawBlocks = customer(person, hand);
   const blockParts = person.children.filter((child) => child !== hand);
   const cast = customerCast(person, art.stool);
-  function drawCustomer(index: number, visible: boolean) {
+  function prefetchCustomer(index: number) {
+    if (!cast.models[index - 1]) return;
+    void cast.load(index).catch(() => {}); // a chegada tenta de novo se a rede falhar
+  }
+  // O cliente de blocos do protótipo nunca aparece: só o modelo Máscara (customer-flow.ts).
+  for (const part of blockParts) part.visible = false;
+  let servedType: string | null = null; // copo do último drink, para o cliente levar
+  let customers: ReturnType<typeof customerFlow> | null = null;
+  function drawCustomer(index: number, visible: boolean, served = false) {
     drawBlocks(index, visible);
     person.visible = true;
-    cast.show(index, visible);
-    // O cliente de blocos do protótipo nunca aparece: só o modelo Máscara.
     for (const part of blockParts) part.visible = false;
-    // Quem está sentado à mesa levanta para vir ao balcão na sua vez.
-    const atTable = [1, 2, 5];
-    art.tablePeople.forEach((p, i) => (p.visible = !(visible && index === atTable[i])));
+    customers?.show(index, visible, served);
+    if (QUEST && visible && !cutscene) prefetchCustomer(index + 1);
   }
   // Comanda: papel espetado num suporte de latão no balcão, inclinado para o bartender.
   const spike = group(root, [0.1, 1.084, -0.985]);
@@ -141,6 +180,31 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   cylinder(sink, [0, 0.016, 0], 0.025, 0.005, '#9aa69d');
   cylinder(sink, [-0.18, 0.11, 0], 0.015, 0.17, '#abbcb8');
   box(sink, [-0.13, 0.19, 0], [0.12, 0.023, 0.025], '#abbcb8');
+  // Pia em destaque quando o copo precisa ser lavado (devolvido pelo cliente, ou o jogador
+  // tentou pegar outro copo / jogar este fora): moldura dourada pulsando e "Lave o copo aqui".
+  const sinkGlow = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.47, 0.07, 0.33)),
+    new THREE.LineBasicMaterial({ color: new THREE.Color('#ffc766').multiplyScalar(2), transparent: true, toneMapped: false }),
+  );
+  sinkGlow.position.set(-0.97, 1.135, -0.34);
+  sinkGlow.visible = false;
+  root.add(sinkGlow);
+  const sinkWord = floatingWord(root, 0.36, 0.06);
+  sinkWord.mesh.position.set(-0.97, 1.33, -0.34);
+  sinkWord.mesh.visible = false;
+  let sinkCallUntil = 0;
+  const callSink = () => (sinkCallUntil = performance.now() + 7000);
+  function sinkHint(t: number, glassDirty: boolean) {
+    const on = glassDirty && (session.state.glass.returned || performance.now() < sinkCallUntil);
+    sinkGlow.visible = sinkWord.mesh.visible = on;
+    if (!on) return;
+    const k = 0.55 + 0.45 * Math.sin(t * 0.005);
+    (sinkGlow.material as THREE.LineBasicMaterial).opacity = k;
+    (sinkWord.mesh.material as THREE.MeshBasicMaterial).opacity = 0.6 + 0.4 * k;
+    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : ctx.camera();
+    sinkWord.mesh.lookAt(cam.getWorldPosition(new THREE.Vector3()));
+  }
+  fontsReady.then(() => sinkWord.draw({ text: 'Lave o copo aqui' }));
   const iceBin = basin('bin-ice', 'Gelo', 0.01);
   for (let i = 0; i < 15; i++) {
     const cube = box(iceBin, [((i % 5) - 2) * 0.073, 0.035, (Math.floor(i / 5) - 1) * 0.08], [0.064, 0.05, 0.064], colors.ice);
@@ -165,17 +229,42 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   const glassModels = new Map<string, THREE.Object3D>();
   const sampleModels = new Map<string, THREE.Object3D>();
   const rack = [
-    box(root, [-0.46, 1.29, -1.08], [0.89, 0.1, 0.21], '#67533e'),
-    ...[-0.86, -0.06].map((x) => box(root, [x, 1.16, -1.11], [0.05, 0.17, 0.13], '#67533e')),
+    // Suporte dos copos 18 cm mais perto do bartender (Felipe, 04/12/2026: "os copos estão
+    // muito longes (o player nao consegue pegar)"); antes ficava em z -1,08, do lado do cliente.
+    box(root, [-0.46, 1.29, -0.9], [0.89, 0.1, 0.21], '#67533e'),
+    ...[-0.86, -0.06].map((x) => box(root, [x, 1.16, -0.93], [0.05, 0.17, 0.13], '#67533e')),
   ];
   for (const [index, type] of Object.keys(GLASSES).entries()) {
     glassModels.set(type, glassModel(glass, type));
-    const sample = target('choose-' + type, GLASSES[type as keyof typeof GLASSES], [-0.77 + index * 0.21, 1.423, -1.08]);
+    const sample = target('choose-' + type, GLASSES[type as keyof typeof GLASSES], [-0.77 + index * 0.21, 1.423, -0.9]);
     sampleModels.set(type, glassModel(sample, type));
     engraved(sample, [0, -0.105, 0.108], 0.15, 0.036, [0, 0, 0], GLASSES[type as keyof typeof GLASSES]);
   }
-  // Superfície do drinque: aparece quando há algo no copo, a 70% da altura.
+  // Superfície antiga do drinque (um disco marrom): fica escondida; quem desenha o drink agora
+  // é glassContents (cor da mistura, gelo, frutas, açúcar, espuma, bichos).
   const fill = cylinder(glass, [0, 0, 0], 1, 0.004, '#c6894d');
+  fill.visible = false;
+  let utensil: ((name: string) => THREE.Object3D | null) | null = null;
+  const BUG_MODEL: Record<string, string> = { cockroach: 'barata', spider: 'aranha', slug_slime: 'gosma' };
+  const drinkView = glassContents(glass, (id) => utensil?.(BUG_MODEL[id]) ?? null);
+  customers = customerFlow({
+    stage: root,
+    person,
+    cast,
+    tablePeople: art.tablePeople,
+    foley,
+    door: art.bar.door,
+    doorAnchor: art.bar.doorAnchor,
+    drink: () => {
+      const model = servedType ? glassModels.get(servedType) : null;
+      if (!model) return null;
+      const copy = new THREE.Group();
+      const g = model.clone();
+      g.visible = true;
+      copy.add(g, drinkView.copy());
+      return copy;
+    },
+  });
   fill.material = new THREE.MeshStandardMaterial({
     color: '#b8742f',
     roughness: 0.15,
@@ -342,7 +431,74 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     writePage();
     callbacks.onPage?.(index);
   }
-  const feedback = (message: string) => callbacks.onFeedback?.(message);
+  // No VR o HTML some: os avisos ("Copo em mãos", "Longe demais...") aparecem num cartão
+  // logo abaixo da linha de visão, que acompanha a cabeça devagar e some sozinho.
+  const toast = subtitle(root, [0, 0, 0], 0.62, 0.15, [0, 0, 0]);
+  toast.mesh.visible = false;
+  toast.mesh.renderOrder = 30;
+  let toastUntil = 0;
+  const toastAt = new THREE.Vector3();
+  const toastLook = new THREE.Vector3();
+  /** Som de contato de cada objeto, pelo material dele. */
+  function materialSound(id: string): FoleyName {
+    if (['shaker', 'lid', 'spoon', 'pliers', 'tweezers', 'knife', 'tray', 'ginger_beer'].includes(id)) return 'metal';
+    if (id === 'pestle' || id === 'drawer') return 'wood';
+    if (id.startsWith('bin-') || id === 'sugar' || id === 'tip-jar') return 'ceramic';
+    if (['lime', 'mint', 'cockroach', 'spider', 'slug_slime', 'soda_water'].includes(id)) return 'soft';
+    return 'clink'; // vidro: copo e garrafas
+  }
+  const feedback = (message: string) => {
+    callbacks.onFeedback?.(message);
+    if (gl.xr.isPresenting && message) {
+      toast.draw({ line: message, tone: 'system' });
+      toastUntil = performance.now() + 3200;
+    }
+  };
+  function placeToast(dt: number) {
+    const live = gl.xr.isPresenting && performance.now() < toastUntil;
+    toast.mesh.visible = live;
+    if (!live) return;
+    const head = gl.xr.getCamera();
+    head.getWorldPosition(toastLook);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()));
+    fwd.y = 0;
+    fwd.normalize();
+    const want = toastLook.clone().addScaledVector(fwd, 0.7);
+    want.y -= 0.3;
+    root.worldToLocal(want);
+    if (toast.mesh.userData.placed !== true) {
+      toastAt.copy(want);
+      toast.mesh.userData.placed = true;
+    } else toastAt.lerp(want, Math.min(1, dt * 4));
+    toast.mesh.position.copy(toastAt);
+    toast.mesh.updateMatrixWorld();
+    toast.mesh.lookAt(toastLook); // de frente para a cabeça
+  }
+  // O bartender fica atrás do balcão (Felipe, 27/11/2026: "nao deixe a pessoa ficar andando
+  // pelo jogo"), mas tem o espaço de trabalho inteiro atrás dele para andar, se abaixar e se
+  // aproximar do que quer (04/12/2026: "a área do player está muito limitada, qualquer
+  // movimento o ambiente se move com ele"). Só quando a cabeça sai dessa área o bar acompanha.
+  const AREA = { xMin: -1.05, xMax: 1.05, zMin: -0.5, zMax: 0.35 };
+  let leanWarned = 0;
+  function holdPlace() {
+    if (!gl.xr.isPresenting) return;
+    const head = new THREE.Vector3();
+    gl.xr.getCamera().getWorldPosition(head);
+    const local = root.worldToLocal(head.clone());
+    const x = Math.min(AREA.xMax, Math.max(AREA.xMin, local.x));
+    const z = Math.min(AREA.zMax, Math.max(AREA.zMin, local.z));
+    const dx = local.x - x;
+    const dz = local.z - z;
+    if (Math.abs(dx) < 1e-4 && Math.abs(dz) < 1e-4) return;
+    root.position.x += dx;
+    root.position.z += dz;
+    root.updateMatrixWorld(true);
+    if (performance.now() - leanWarned > 6000) {
+      leanWarned = performance.now();
+      feedback('Daqui você não passa: o seu lugar é atrás do balcão.');
+    }
+  }
+
   function act(action: Action): Result {
     events.activity();
     if (callbacks.onAction) return callbacks.onAction(action);
@@ -360,6 +516,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     feedback('Altura da bancada ajustada à posição atual.');
   }
   function activate(id: string) {
+    if (id === 'drawer') foley.play('drawer', items.get('drawer')?.obj ?? null, 0.8);
+    else if (id === 'previous-page' || id === 'next-page') foley.play('page', items.get(id)?.obj ?? null, 0.7);
+    else if (id === 'pause' || id === 'height') foley.play('button', items.get(id)?.obj ?? null, 0.7);
     if (id === 'drawer') {
       toggleDrawer(controls.moveDrawer);
       return true;
@@ -379,13 +538,14 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     }
     return false;
   }
-  const events = buildEvents({ root, target, onHint: feedback, onCue: callbacks.onEventCue });
+  const events = buildEvents({ root, target, onHint: feedback, onCue: (id: string) => foley.play(id === 'slug_slime' ? 'squish' : 'skitter', null, 0.7) });
   let dressed = false;
   // O bar só aparece com todos os modelos certos carregados (nada do protótipo na tela).
   root.visible = false;
-  let markReady: () => void = () => {};
-  const whenReady = new Promise<void>((resolve) => (markReady = resolve));
-  Promise.all([loadUtensils(), art.ready, cast.loading, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
+  const firstCustomers = QUEST ? cast.load(0) : Promise.all(ORDERS.map((_, index) => cast.load(index)));
+  const whenReady = Promise.all([loadUtensils(), art.ready, firstCustomers, art.seatedLoaded, art.pianistLoaded]).then(([get]) => {
+    cast.mountSeat();
+    utensil = get;
     dressed = true;
     dressUtensils(get, {
       items,
@@ -400,8 +560,60 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     controls.dressHands(get('mao_cliente'));
     render(session.state);
     root.visible = true;
-    markReady();
+    warmUp();
   });
+  // Tudo para a GPU durante o "Preparando o bar…": texturas e shaders (inclusive dos clientes
+  // que ainda vão entrar). Sem isso o Quest enviava dezenas de MB e compilava shaders na hora
+  // em que a coisa aparecia na tela pela primeira vez: as travadas ao virar a cabeça.
+  function warmUp() {
+    const textures = new Set<THREE.Texture>();
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || mesh.userData.replaced) return;
+      for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as unknown as Record<string, unknown>[])
+        for (const v of Object.values(m)) if ((v as THREE.Texture)?.isTexture) textures.add(v as THREE.Texture);
+    });
+    for (const t of textures) gl.initTexture(t);
+    const people = [...cast.models, ...cast.standing].filter((m): m is THREE.Object3D => Boolean(m));
+    const before = people.map((m) => m.visible);
+    for (const m of people) m.visible = true;
+    gl.compile(scene, ctx.camera());
+    people.forEach((m, i) => (m.visible = before[i]));
+  }
+  // Testes no Quest (docs/v2/desempenho_v1.md): ?sempessoas esconde as pessoas paradas
+  // (mesas e pianista); ?fps mostra quadros por segundo dentro do VR.
+  const query = new URLSearchParams(location.search);
+  if (query.has('sempessoas'))
+    Promise.all([art.seatedLoaded, art.pianistLoaded]).then(() => {
+      for (const p of art.tablePeople) p.traverse((o) => ((o as THREE.Mesh).isMesh && (o.visible = false)));
+      art.bar.pianoAnchor.parent?.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && o.parent?.userData.dynamic) o.visible = false;
+      });
+    });
+  const fpsMeter = query.has('fps') ? floatingWord(root, 0.28, 0.05) : null;
+  let fpsFrames = 0,
+    fpsSince = performance.now(),
+    fpsWorst = 0;
+  function showFps(dt: number) {
+    if (!fpsMeter) return;
+    fpsFrames++;
+    fpsWorst = Math.max(fpsWorst, dt);
+    const now = performance.now();
+    if (now - fpsSince >= 1000) {
+      const fps = (fpsFrames * 1000) / (now - fpsSince);
+      fpsMeter.draw({ text: Math.round(fps) + ' fps · pior ' + Math.round(fpsWorst) + ' ms' });
+      fpsFrames = 0;
+      fpsWorst = 0;
+      fpsSince = now;
+    }
+    const cam = gl.xr.isPresenting ? gl.xr.getCamera() : ctx.camera();
+    const head = cam.getWorldPosition(new THREE.Vector3());
+    const q = cam.getWorldQuaternion(new THREE.Quaternion());
+    const at = new THREE.Vector3(-0.22, 0.2, -0.75).applyQuaternion(q).add(head);
+    fpsMeter.mesh.position.copy(root.worldToLocal(at));
+    fpsMeter.mesh.quaternion.copy(q);
+    fpsMeter.mesh.renderOrder = 40;
+  }
   const controls = bindControls({
     scene,
     gl,
@@ -421,6 +633,30 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       contents.frame(holders, immersive ? gl.xr.getCamera() : ctx.camera(), immersive, gl.domElement);
     },
     onInteraction: events.activity,
+    onSound: (kind, item, strength = 1) => {
+      const sound = materialSound(item.id);
+      const gain = kind === 'pick' ? 0.35 : kind === 'place' ? 0.6 : 0.25 + 0.85 * strength;
+      foley.play(sound, item.obj, gain);
+    },
+    onRattle: (item, strength) => {
+      const inside = item.id === 'shaker' ? session.state.shaker.ingredients : session.state.glass.ingredients;
+      const ice = Boolean(inside.ice);
+      const wet = Object.keys(inside).some((id) => INGREDIENTS[id as keyof typeof INGREDIENTS]?.kind === 'liquid');
+      if (item.id === 'glass') {
+        // copo: só o gelo tilinta (e um pouco de líquido mexendo)
+        if (ice) foley.play('ice', item.obj, 0.15 + 0.4 * strength);
+        else if (wet) foley.play('slosh', item.obj, 0.1 + 0.25 * strength);
+        return;
+      }
+      foley.play(ice ? 'shake' : wet ? 'slosh' : 'tin', item.obj, 0.3 + 0.8 * strength);
+    },
+    onDirtyGlass: callSink,
+    onPour: (where) => foley.pour(where),
+    onGesture: (kind, value, step, where) => {
+      contents.progress(kind === 'shake' ? 'shaker' : 'glass', value);
+      // a coqueteleira já soa pelo movimento (onRattle); aqui só mexer e macerar
+      if (step && kind !== 'shake') foley.play(kind, where, 0.8);
+    },
   });
   function render(state: any) {
     showTips(state.tips);
@@ -431,12 +667,24 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       controls.releaseAll();
       if (newSession) controls.restoreThrown();
     }
+    // Rosto do cliente: mais irritado a cada erro no mesmo pedido (face-mood.ts).
+    const mood = (state.phase === 'playing' ? Math.min(3, state.orderMistakes) : 0) as 0 | 1 | 2 | 3;
+    if (newSession || (changed && state.phase !== 'playing')) for (const m of cast.models) faces.clear(m);
+    if (state.phase === 'playing' && (mood !== moodLevel || state.orderIndex !== moodOrder)) {
+      const model = cast.models[state.orderIndex] ?? null;
+      faces.set(model, mood);
+      if (mood === 3 && moodLevel === 2 && state.orderIndex === moodOrder) somethingWrong(model);
+    }
+    moodLevel = mood;
+    moodOrder = state.orderIndex;
     if (changed && state.phase === 'finished') pianist.finale();
     if (changed && state.phase === 'playing') pianist.resume();
     if (pausedChange) pianist.setPaused(state.paused);
     if (changed) {
       controls.clearGlass();
-      drawCustomer(state.orderIndex, state.phase === 'playing');
+      // o anterior foi servido se o pedido avançou (ou o turno acabou bem)
+      const served = state.orderIndex > previousOrder && previousOrder >= 0;
+      drawCustomer(state.orderIndex, state.phase === 'playing' || (served && state.phase === 'finished'), served);
       illuminate(session.order?.act ?? (state.phase === 'finished' ? ORDERS.at(-1)!.act : 1));
     }
     const collected = state.event?.status === 'collected' ? state.event.ingredient : null;
@@ -457,6 +705,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         drink: order.name,
         glass: GLASSES[order.glass as keyof typeof GLASSES],
         stamp: state.complaint ? 'Devolvido' : undefined,
+        notes: state.complaint ? state.notes : undefined,
       });
     } else {
       slip.draw({
@@ -487,6 +736,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
             ? { word: 'Voltar', icon: 'play' }
             : { word: 'Pausar', icon: 'pause' },
     );
+    if (state.glass.type) servedType = state.glass.type;
     glass.visible = Boolean(state.glass.type);
     for (const [type, model] of glassModels) model.visible = type === state.glass.type;
     const cup = GLASS_SHAPES[state.glass.type ?? 'highball'];
@@ -495,7 +745,14 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     // Raio na altura da superfície (a taça Coupe se abre para cima).
     const across = state.glass.type === 'coupe' ? 0.55 + 0.45 * 0.7 : 0.92;
     fill.scale.set(cup.radius * across, 1, cup.radius * across);
-    fill.visible = Object.keys(state.glass.ingredients).length > 0;
+    fill.visible = false;
+    // quantas doses de bebida o pedido atual leva (o copo enche por essa conta)
+    const recipe = ORDERS[state.orderIndex]?.ingredients ?? {};
+    const expected = Object.entries(recipe).reduce(
+      (n, [id, c]) => n + (INGREDIENTS[id as keyof typeof INGREDIENTS]?.kind === 'liquid' ? (c as number) : 0),
+      0,
+    );
+    drinkView.update(state.glass, expected || 2);
     const units = (Object.values(state.shaker.ingredients) as number[]).reduce((sum, count) => sum + count, 0);
     const height = units / (units + 2);
     level.visible = units > 0;
@@ -526,6 +783,28 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       illuminate(session.order?.act ?? 1);
     },
     music: () => pianist.stats(),
+    /** O que a introdução usa do bar do jogo (src/intro/game-intro.ts). */
+    introHooks() {
+      return {
+        root,
+        bar: art.bar,
+        tablePeople: art.tablePeople,
+        startPiano() {
+          if (listener.context.state === 'suspended') listener.context.resume().catch(() => {});
+          pianist.start();
+          illuminate(session.order?.act ?? 1);
+        },
+        startRoom: () => murmurs.start(),
+        pausePiano: (paused: boolean) => pianist.setPaused(paused),
+        setCutscene(on: boolean) {
+          cutscene = on;
+          if (QUEST && !on && session.state.phase === 'playing') prefetchCustomer(session.state.orderIndex + 1);
+          controls.setWatching(on);
+          art.bar.door.auto = !on;
+          toast.mesh.visible = false;
+        },
+      };
+    },
     /** Diagnóstico: luzes do bar e se estão ligadas. */
     lightReport: () => {
       const out: string[] = [];
@@ -537,6 +816,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     setSound(on: boolean) {
       soundOn = on;
       pianist.setEnabled(on);
+      foley.setEnabled(on);
       illuminate(session.order?.act ?? 1);
     },
     frame(time: number, dt: number, xrFrame?: XRFrame) {
@@ -546,6 +826,17 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         art.setQuality(mode, gl);
       }
       art.update(time / 1000, dt / 1000);
+      art.stepShadows();
+      customers?.update(dt / 1000);
+      // na introdução a cena leva o jogador de um lugar a outro (fora do balcão): não segurar
+      if (!cutscene) holdPlace();
+      placeToast(dt / 1000);
+      showFps(dt);
+      const g = session.state.glass;
+      sinkHint(time, Boolean(g.type) && (Object.keys(g.ingredients).length > 0 || g.returned));
+      // a fala do pedido só aparece quando o cliente chega ao balcão
+      const st = session.state;
+      speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
       controls.frame(time, dt, xrFrame);
     },
     confirmPreparation: contents.confirmPreparation,
@@ -582,8 +873,53 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       return { x: p.x, y: p.y, z: p.z };
     },
     /** Diagnóstico: malhas visíveis por grupo de topo e luzes visíveis por tipo. */
-    meshReport() {
+    /** Mostra no VR o resultado de uma ação (o HTML some no óculos). */
+    say(message: string) {
+      if (gl.xr.isPresenting && message) {
+        toast.draw({ line: message, tone: 'system' });
+        toastUntil = performance.now() + 3200;
+      }
+      if (/Lave o copo/.test(message)) callSink();
+    },
+    /** Som de cada ação do jogo (computador e VR). Bater/mexer/macerar no VR já soam pelo gesto. */
+    actionSound(action: { type: string; target?: string; ingredient?: string }, ok: boolean) {
+      if (action.type === 'togglePause' || action.type === 'start' || action.type === 'restart') return;
+      const glassObj = items.get('glass')?.obj ?? null;
+      const shakerObj = items.get('shaker')?.obj ?? null;
+      const vessel = action.target === 'shaker' ? shakerObj : glassObj;
+      if (!ok) return foley.play('error', vessel, 0.6);
+      const vr = gl.xr.isPresenting;
+      const series = (name: FoleyName, n: number, gap: number, at: THREE.Object3D | null) => {
+        for (let i = 0; i < n; i++) foley.play(name, at, 0.9, i * gap);
+      };
+      switch (action.type) {
+        case 'add': {
+          const id = action.ingredient ?? '';
+          if (id === 'ice') foley.play('ice', vessel);
+          else if (['lime', 'mint', 'sugar', 'cockroach', 'spider', 'slug_slime'].includes(id)) foley.play('drop', vessel);
+          else if (!vr) foley.play('pour', vessel, 0.7);
+          break;
+        }
+        case 'shake': if (!vr) series('shake', 7, 0.11, shakerObj); break;
+        case 'stir': if (!vr) series('stir', 4, 0.22, glassObj); break;
+        case 'muddle': if (!vr) series('muddle', 3, 0.28, glassObj); break;
+        case 'toggleLid': foley.play('lid', shakerObj); break;
+        case 'transfer': foley.play('pour', glassObj, 0.8); break;
+        case 'rinse': foley.play('water', vessel); break;
+        case 'deliver': foley.play('deliver', glassObj); break;
+        case 'selectGlass': foley.play('pick', glassObj, 0.8); break;
+        default: break;
+      }
+    },
+    eventSound(id: string) {
+      foley.play(id === 'cockroach' ? 'skitter' : id === 'slug_slime' ? 'squish' : 'skitter', null, 0.7);
+    },
+    /** Exporta o bar para assar a luz (scripts/export-bake.js). */
+    exportBake: () => art.exportBake(),
+    bakedLight: () => art.baked(),
+    meshReport(detail?: string) {
       const out: Record<string, number> = {};
+      const materials: Record<string, number> = {};
       const lights: string[] = [];
       scene.traverseVisible((o) => {
         if ((o as THREE.Light).isLight) lights.push(o.type + (o.parent?.name ? '@' + o.parent.name : ''));
@@ -592,10 +928,98 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         while (top.parent && top.parent !== root && top.parent !== art.bar.root && top.parent !== scene) top = top.parent;
         const key = (top.parent === art.bar.root ? 'bar/' : top.parent === root ? 'estacao/' : '') + (top.name || top.type);
         out[key] = (out[key] ?? 0) + 1;
+        if (key === detail) {
+          const m = (o as THREE.Mesh).material as THREE.Material;
+          materials[m.name || m.type] = (materials[m.name || m.type] ?? 0) + 1;
+        }
       });
-      return { meshes: Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 25), lights };
+      return { meshes: Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 25), lights, materials };
     },
     /** Custo do último quadro (chamadas de desenho, triângulos, luzes ativas). Diagnóstico de desempenho. */
+    /** Diagnóstico: aproxima a câmera do computador (campo de visão em graus) para conferir detalhes. */
+    zoom(fov = 80) {
+      const cam = ctx.camera() as THREE.PerspectiveCamera;
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    },
+    /**
+     * Diagnóstico de desempenho: o que cada parte da cena custa (desenhos, triângulos,
+     * transparência, materiais caros, texturas) e o custo de um quadro desenhado agora.
+     */
+    perfReport() {
+      const shelf = new Set<THREE.Object3D>(art.bar.shelfBottles);
+      const itemOf = new Map<THREE.Object3D, string>();
+      for (const [id, it] of items) itemOf.set(it.obj, it.bottle ? 'garrafas do jogo' : 'objetos do balcão');
+      const cats: Record<string, { malhas: number; triangulos: number; transparentes: number; fisicos: number; clearcoat: number }> = {};
+      const textures = new Map<THREE.Texture, number>();
+      const texInfo = new Map<THREE.Texture, string>();
+      const programs = new Set<string>();
+      function category(o: THREE.Object3D): string {
+        for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+          if (itemOf.has(p)) return itemOf.get(p)!;
+          if (shelf.has(p)) return 'garrafas da estante (decoração)';
+          if (p.name === 'luz_assada') return 'bar (luz assada)';
+          if (p.name === 'andando' || p === person) return 'clientes';
+          if (art.tablePeople.includes(p)) return 'pessoas das mesas';
+          if (p.name.startsWith('estatico:')) return 'bar (juntado, sem luz assada)';
+          if (p === art.bar.root) return 'bar (outros)';
+          if (p === root) return 'estação (outros)';
+        }
+        return 'cena';
+      }
+      scene.traverseVisible((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const geo = mesh.geometry as THREE.BufferGeometry;
+        const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+        const key = category(mesh);
+        const c = (cats[key] ??= { malhas: 0, triangulos: 0, transparentes: 0, fisicos: 0, clearcoat: 0 });
+        c.malhas++;
+        c.triangulos += Math.round(tris);
+        for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.MeshPhysicalMaterial[]) {
+          if (m.transparent) c.transparentes++;
+          if (m.isMeshPhysicalMaterial) c.fisicos++;
+          if (m.clearcoat) c.clearcoat++;
+          programs.add(m.type + (m.clearcoat ? '+cc' : '') + (m.transmission ? '+tr' : ''));
+          for (const v of Object.values(m)) {
+            const t = v as THREE.Texture;
+            if (t && t.isTexture && t.image) {
+              const img = t.image as { width?: number; height?: number };
+              textures.set(t, ((img.width ?? 0) * (img.height ?? 0) * 4 * 4) / 3);
+              texInfo.set(t, (m.name || m.type) + ' ' + img.width + 'x' + img.height);
+            }
+          }
+        }
+      });
+      // custo de um quadro: desenha a cena uma vez e lê o contador do renderizador
+      const cam = gl.xr.isPresenting ? gl.xr.getCamera() : ctx.camera();
+      gl.info.autoReset = false;
+      gl.info.reset();
+      const t0 = performance.now();
+      if (!gl.xr.isPresenting) gl.render(scene, cam);
+      const ms = performance.now() - t0;
+      const frame = { desenhos: gl.info.render.calls, triangulos: gl.info.render.triangles, msCPU: Math.round(ms * 10) / 10 };
+      gl.info.autoReset = true;
+      let mb = 0;
+      for (const v of textures.values()) mb += v;
+      return {
+        quadro: frame,
+        porParte: Object.entries(cats).sort((a, b) => b[1].malhas - a[1].malhas),
+        texturas: {
+          quantidade: textures.size,
+          mbNaGPU: Math.round(mb / 1e5) / 10,
+          maiores: [...textures.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([t, v]) => texInfo.get(t) + ' ' + Math.round(v / 1e5) / 10 + 'MB'),
+        },
+        memoria: gl.info.memory,
+        tiposDeMaterial: [...programs],
+        luzesTempoReal: (() => {
+          let n = 0;
+          scene.traverseVisible((o) => ((o as THREE.Light).isLight ? n++ : 0));
+          return n;
+        })(),
+        luzAssada: art.baked()?.ok ?? false,
+      };
+    },
     stats() {
       let lights = 0,
         meshes = 0;
@@ -627,6 +1051,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     destroy() {
       pianist.dispose();
       murmurs.dispose();
+      foley.dispose();
       listener.removeFromParent();
       controls.destroy();
       contents.destroy();

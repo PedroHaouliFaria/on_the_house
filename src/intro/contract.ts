@@ -1,0 +1,261 @@
+// O contrato da introdução: prancheta, folha em letra miúda com NUNCA RECUSE UM DRINK em
+// destaque, a assinatura do Proprietário já feita (selo vermelho) e a linha do CONTRATADO,
+// onde a assinatura vai aparecendo traço a traço e seca de preto para vermelho-escuro.
+import * as THREE from 'three';
+
+const DISPLAY = '"Cinzel", "Cormorant Garamond", Georgia, serif';
+const SERIF = '"Cormorant Garamond", Georgia, serif';
+
+const LEGAL = [
+  'Pelo presente instrumento particular, o ESTABELECIMENTO e o CONTRATADO, doravante assim designados, ajustam entre si as cláusulas seguintes, que se obrigam a cumprir por si e por seus sucessores, a qualquer título e em qualquer tempo.',
+  'Cláusula 1ª. O CONTRATADO prestará serviços de bartender no turno noturno, das 22h00 até o fechamento da casa, que se dará quando a casa assim o determinar.',
+  'Cláusula 2ª. A remuneração de R$ 10.000,00 (dez mil reais) por noite será efetuada por conta da casa, em moeda a critério da casa, ao término do turno.',
+  'Cláusula 3ª. O CONTRATADO cede ao ESTABELECIMENTO, em caráter integral e irrevogável, seu corpo e sua alma, para uso durante e após a vigência deste contrato.',
+  'Cláusula 4ª. Integram a cessão, sem limitação, olhos, ouvidos, dentes, dedos e sangue, conforme a demanda da casa e de seus clientes.',
+  'Cláusula 5ª. É vedado ao CONTRATADO deixar o posto atrás do balcão antes do fechamento.',
+  'Cláusula 6ª. Os clientes desta casa têm sempre razão, mesmo quando não a têm.',
+  'Cláusula 7ª. A recusa de qualquer pedido implica a execução imediata desta cláusula, cujo teor será conhecido pelo CONTRATADO no momento oportuno.',
+  'Cláusula 8ª. Este contrato não admite rescisão. A assinatura dispensa testemunhas, que já estão presentes.',
+  'Cláusula 9ª. A papelada restante será resolvida depois.',
+];
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, lh: number) {
+  const words = text.split(' ');
+  let line = '';
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > max && line) {
+      ctx.fillText(line, x, y);
+      y += lh;
+      line = word;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, y);
+  return y + lh;
+}
+
+function paperTexture() {
+  const W = 1536;
+  const H = Math.round(W * 1.414);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e8dcc0';
+  g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 3000; i++) {
+    g.fillStyle = `rgba(${Math.random() > 0.5 ? '255,250,235' : '70,55,35'},${0.03 + Math.random() * 0.03})`;
+    g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1);
+  }
+  const ink = '#1d140c';
+  g.fillStyle = ink;
+  g.textAlign = 'center';
+  g.font = `700 ${W * 0.05}px ${DISPLAY}`;
+  g.fillText('CONTRATO DE TRABALHO', W / 2, H * 0.075);
+  g.font = `italic 500 ${W * 0.028}px ${SERIF}`;
+  g.fillText('On the House · por conta da casa', W / 2, H * 0.105);
+  g.fillRect(W * 0.3, H * 0.118, W * 0.4, 2);
+  // letra miúda: as linhas viram riscos de longe; de perto, dá para ler
+  g.textAlign = 'left';
+  g.font = `500 ${W * 0.0125}px ${SERIF}`;
+  const lh = W * 0.0155;
+  let y = H * 0.15;
+  const x = W * 0.08;
+  const max = W * 0.84;
+  for (let pass = 0; pass < 2; pass++) for (const p of LEGAL.slice(0, pass ? 5 : 10)) y = wrap(g, p, x, y, max, lh) + lh * 0.3;
+  // o destaque
+  const yb = H * 0.6;
+  g.fillStyle = '#e8dcc0';
+  g.fillRect(W * 0.06, yb - W * 0.06, W * 0.88, W * 0.1);
+  g.fillStyle = '#5a0f0b';
+  g.textAlign = 'center';
+  g.font = `700 ${W * 0.058}px ${DISPLAY}`;
+  g.fillText('NUNCA RECUSE UM DRINK.', W / 2, yb + W * 0.01);
+  g.fillRect(W * 0.12, yb + W * 0.03, W * 0.76, 3);
+  g.fillStyle = ink;
+  g.textAlign = 'left';
+  g.font = `500 ${W * 0.0125}px ${SERIF}`;
+  y = yb + W * 0.08;
+  for (const p of LEGAL.slice(3, 9)) y = wrap(g, p, x, y, max, lh) + lh * 0.3;
+  // assinaturas
+  const ys = H * 0.9;
+  g.fillRect(W * 0.08, ys, W * 0.36, 2);
+  g.fillRect(W * 0.56, ys, W * 0.36, 2);
+  g.font = `600 ${W * 0.017}px ${SERIF}`;
+  g.textAlign = 'center';
+  g.fillText('O ESTABELECIMENTO', W * 0.26, ys + W * 0.028);
+  g.fillText('O CONTRATADO', W * 0.74, ys + W * 0.028);
+  // a casa já assinou: um selo de lacre e um traço que não é letra de ninguém
+  g.strokeStyle = '#4a0a08';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(W * 0.1, ys - 10);
+  for (let i = 0; i <= 40; i++) {
+    const k = i / 40;
+    g.lineTo(W * (0.1 + k * 0.3), ys - 12 - Math.sin(k * 23) * 16 * (1 - k) - k * 22);
+  }
+  g.stroke();
+  const sx = W * 0.4;
+  const sy = ys - 55;
+  const seal = g.createRadialGradient(sx, sy, 4, sx, sy, 46);
+  seal.addColorStop(0, '#8a1712');
+  seal.addColorStop(0.8, '#5c0d0a');
+  seal.addColorStop(1, 'rgba(60,8,6,0)');
+  g.fillStyle = seal;
+  g.beginPath();
+  g.arc(sx, sy, 46, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(20,0,0,0.6)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(sx, sy, 26, 0, Math.PI * 2);
+  g.moveTo(sx - 18, sy);
+  g.lineTo(sx + 18, sy);
+  g.moveTo(sx, sy - 18);
+  g.lineTo(sx, sy + 18);
+  g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Pontos da assinatura do jogador (um rabisco cursivo), de 0 a 1 no retângulo da linha. */
+function signaturePath() {
+  // letra cursiva: laços (cicloide) que avançam, com uma inicial alta e um traço final sublinhado
+  const pts: [number, number][] = [];
+  const n = 320;
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    if (k < 0.78) {
+      const u = k / 0.78;
+      const a = u * Math.PI * 2 * 7;
+      const tall = u < 0.16 ? 1.7 : 1; // a inicial
+      const x = 0.08 + u * 0.66 - Math.sin(a) * 0.035;
+      const y = 0.55 - (1 - Math.cos(a)) * 0.16 * tall * (0.75 + 0.25 * Math.sin(u * 9)) + u * 0.06;
+      pts.push([x, y]);
+    } else {
+      // o sublinhado volta da direita para a esquerda e sobe no fim
+      const u = (k - 0.78) / 0.22;
+      pts.push([0.74 + 0.12 * Math.sin(u * Math.PI * 0.5) - u * 0.62, 0.7 + u * 0.06 - Math.sin(u * Math.PI) * 0.05]);
+    }
+  }
+  return pts;
+}
+
+export function createContract() {
+  const group = new THREE.Group();
+  group.name = 'contrato';
+  const BW = 0.25;
+  const BH = 0.34;
+  // prancheta (madeira escura) e prendedor de metal
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(BW, 0.008, BH),
+    new THREE.MeshStandardMaterial({ color: '#2a170c', roughness: 0.55 }),
+  );
+  group.add(board);
+  const clip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.09, 0.014, 0.03),
+    new THREE.MeshStandardMaterial({ color: '#8d8a80', roughness: 0.3, metalness: 0.9 }),
+  );
+  clip.position.set(0, 0.009, -BH / 2 + 0.03);
+  group.add(clip);
+  // a folha, 2 mm acima da prancheta
+  const PW = 0.21;
+  const PH = 0.297;
+  const paper = new THREE.Mesh(
+    new THREE.PlaneGeometry(PW, PH),
+    new THREE.MeshStandardMaterial({ map: paperTexture(), roughness: 0.9, color: new THREE.Color(0.6, 0.6, 0.6) }),
+  );
+  paper.rotation.x = -Math.PI / 2;
+  paper.position.set(0, 0.006, 0.012);
+  group.add(paper);
+
+  // assinatura do jogador: textura própria, redesenhada enquanto a caneta anda
+  const sw = 512;
+  const sh = 160;
+  const sc = document.createElement('canvas');
+  sc.width = sw;
+  sc.height = sh;
+  const sg = sc.getContext('2d')!;
+  const sTex = new THREE.CanvasTexture(sc);
+  sTex.colorSpace = THREE.SRGBColorSpace;
+  // retângulo da linha do CONTRATADO (na folha: x 0,56–0,92; um pouco acima da linha em y 0,9)
+  const lineW = PW * 0.36;
+  const lineH = lineW * (sh / sw);
+  const sig = new THREE.Mesh(new THREE.PlaneGeometry(lineW, lineH), new THREE.MeshBasicMaterial({ map: sTex, transparent: true }));
+  sig.rotation.x = -Math.PI / 2;
+  const sigX = -PW / 2 + PW * 0.74;
+  const sigZ = -PH / 2 + PH * 0.9 - lineH * 0.45 + 0.012;
+  sig.position.set(sigX, 0.0075, sigZ);
+  group.add(sig);
+  const path = signaturePath();
+  let progress = 0;
+  let dry = 0;
+  function drawSignature() {
+    sg.clearRect(0, 0, sw, sh);
+    const upto = Math.floor(progress * (path.length - 1));
+    if (upto < 1) return;
+    const wet = new THREE.Color('#0c0b10');
+    const dried = new THREE.Color('#9a140e');
+    sg.strokeStyle = '#' + wet.clone().lerp(dried, dry).getHexString();
+    sg.lineWidth = 5;
+    sg.lineCap = 'round';
+    sg.lineJoin = 'round';
+    sg.beginPath();
+    sg.moveTo(path[0][0] * sw, path[0][1] * sh);
+    for (let i = 1; i <= upto; i++) sg.lineTo(path[i][0] * sw, path[i][1] * sh);
+    sg.stroke();
+    sTex.needsUpdate = true;
+  }
+
+  /** ponta da caneta no espaço da prancheta, para a progressão atual */
+  function nib(out: THREE.Vector3) {
+    const i = Math.min(path.length - 1, Math.floor(progress * (path.length - 1)));
+    const [px, py] = path[i];
+    return out.set(sigX - lineW / 2 + px * lineW, 0.008, sigZ - lineH / 2 + py * lineH);
+  }
+
+  return {
+    group,
+    /** 0..1: quanto da assinatura já foi escrito */
+    setProgress(k: number) {
+      const v = THREE.MathUtils.clamp(k, 0, 1);
+      if (v === progress) return;
+      progress = v;
+      drawSignature();
+    },
+    /** 0..1: a tinta secando (preto → vermelho-escuro) */
+    setDry(k: number) {
+      const v = THREE.MathUtils.clamp(k, 0, 1);
+      if (Math.abs(v - dry) < 0.01) return;
+      dry = v;
+      drawSignature();
+    },
+    nib,
+  };
+}
+
+/** Caneta-tinteiro preta com pena dourada (a ponta fica na origem; o corpo sobe em +y). */
+export function createPen() {
+  const pen = new THREE.Group();
+  pen.name = 'caneta';
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0055, 0.0065, 0.13, 16),
+    new THREE.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.25, metalness: 0.2 }),
+  );
+  body.position.y = 0.022 + 0.065;
+  const ring = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0068, 0.0068, 0.006, 16),
+    new THREE.MeshStandardMaterial({ color: '#c49a4a', roughness: 0.3, metalness: 1 }),
+  );
+  ring.position.y = 0.03;
+  const nibMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.0045, 0.024, 12),
+    new THREE.MeshStandardMaterial({ color: '#c9a050', roughness: 0.25, metalness: 1 }),
+  );
+  nibMesh.rotation.x = Math.PI;
+  nibMesh.position.y = 0.012;
+  pen.add(body, ring, nibMesh);
+  return pen;
+}

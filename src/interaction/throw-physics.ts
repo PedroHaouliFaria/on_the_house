@@ -107,6 +107,7 @@ export function throwPhysics(
     return body;
   }
   function remove(item: Item) {
+    speeds.delete(item);
     const body = bodies.get(item);
     if (body) world.removeRigidBody(body);
     bodies.delete(item);
@@ -172,11 +173,21 @@ export function throwPhysics(
     }
     if (steps === 10) accumulator = 0;
     for (const [item, body] of bodies) {
+      // batida: a velocidade muda de repente (bateu na bancada, no chão, na parede)
+      const v = body.linvel();
+      const before = speeds.get(item);
+      if (before) {
+        const dv = Math.hypot(v.x - before.x, v.y - before.y, v.z - before.z);
+        if (dv > 0.7 && Math.hypot(before.x, before.y, before.z) > 0.6) api.onImpact?.(item, dv);
+      }
+      speeds.set(item, { x: v.x, y: v.y, z: v.z });
       const t = body.translation();
       const r = body.rotation();
       item.obj.position.set(t.x, t.y, t.z);
       item.obj.quaternion.set(r.x, r.y, r.z, r.w);
     }
   }
-  return { launch, remove, step, bodies, moveDrawer };
+  const speeds = new Map<Item, { x: number; y: number; z: number }>();
+  const api = { launch, remove, step, bodies, moveDrawer, onImpact: null as null | ((item: Item, strength: number) => void) };
+  return api;
 }

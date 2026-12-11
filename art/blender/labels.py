@@ -9,10 +9,18 @@ import bpy
 FONT_DIR = 'C:/Windows/Fonts'
 
 
+# No Mac (quando o Windows não está acessível) as mesmas fontes têm outros nomes.
+MAC_FONTS = {
+    'georgia.ttf': 'Georgia.ttf', 'georgiab.ttf': 'Georgia Bold.ttf', 'georgiai.ttf': 'Georgia Italic.ttf',
+    'BOD_R.TTF': 'Bodoni 72 Smallcaps Book.ttf',
+}
+
+
 def _font(name):
-    path = os.path.join(FONT_DIR, name)
-    if os.path.exists(path):
-        return bpy.data.fonts.load(path, check_existing=True)
+    for path in (os.path.join(FONT_DIR, name),
+                 os.path.join('/System/Library/Fonts/Supplemental', MAC_FONTS.get(name, name))):
+        if os.path.exists(path):
+            return bpy.data.fonts.load(path, check_existing=True)
     return None
 
 

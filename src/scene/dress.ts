@@ -46,44 +46,49 @@ export function dressBottle(item: Item, assets: BarAssets) {
 }
 
 /** Clientes Máscara: um modelo por pedido, carregado em segundo plano. */
+/**
+ * Elenco de clientes: o modelo de cada pedido (sentado ou em pé) e a versão em pé de quem
+ * espera à mesa. Quem decide onde cada um está e como anda é customerFlow (customer-flow.ts).
+ */
 export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D | null) {
   const models: (THREE.Object3D | null)[] = CUSTOMER_MODELS.map(() => null);
-  let seat: THREE.Object3D | null = null;
-  let current = -1;
-  let visible = false;
-  const loading = loadModels(CUSTOMER_MODELS.map((c) => c.file)).then((loaded) => {
-    loaded.forEach((model, i) => {
-      const { seated } = CUSTOMER_MODELS[i];
-      // Os modelos olham para -Z; o cliente olha para o bartender (+Z).
-      model.rotation.y = Math.PI;
-      // Sentados ficam numa banqueta do balcão (assento a 0,815 m; quadril do modelo a 0,46 m).
-      if (seated) model.position.set(0, 0.355, -0.12);
-      model.visible = false;
-      person.add(model);
-      models[i] = model;
-    });
-    show(current, visible);
-    return loaded;
-  });
-  function show(index: number, on: boolean) {
-    current = index;
-    visible = on;
-    const model = models[index];
-    if (!model) return false;
-    for (const m of models) if (m) m.visible = m === model && on;
-    const seated = CUSTOMER_MODELS[index]?.seated;
-    if (seated && !seat) {
-      seat = stool();
-      if (seat) {
-        seat.position.set(0, 0, -0.19);
-        person.add(seat);
-      }
-    }
-    if (seat) seat.visible = on && Boolean(seated);
-    return true;
+  const standing: (THREE.Object3D | null)[] = CUSTOMER_MODELS.map(() => null);
+  const pending = new Map<number, Promise<void>>();
+
+  function load(index: number) {
+    const def = CUSTOMER_MODELS[index];
+    if (!def || models[index]) return Promise.resolve();
+    const existing = pending.get(index);
+    if (existing) return existing;
+    const loading = loadModels(def.standing ? [def.file, def.standing] : [def.file])
+      .then(([model, upright]) => {
+        // Os modelos olham para -Z; no balcão o cliente olha para +Z.
+        if (def.seated) model.position.set(0, 0.355, -0.12);
+        for (const body of [model, upright]) {
+          if (!body) continue;
+          body.rotation.y = Math.PI;
+          body.userData.baseY = body.position.y;
+          body.visible = false;
+          person.add(body);
+        }
+        models[index] = model;
+        standing[index] = upright ?? null;
+      })
+      .finally(() => pending.delete(index));
+    pending.set(index, loading);
+    return loading;
   }
-  return { show, loading, hasModel: (index: number) => Boolean(models[index]) };
+
+  function mountSeat() {
+    const seat = stool();
+    if (!seat) return;
+    seat.position.set(0, 0, -0.19);
+    person.add(seat);
+  }
+
+  return { models, standing, load, mountSeat };
 }
+export type CustomerCast = ReturnType<typeof customerCast>;
 
 /** Objetos de jogo modelados no Blender (public/models/props/utensilios.glb). */
 export async function loadUtensils() {
@@ -180,7 +185,7 @@ export function dressUtensils(get: Utensils, t: UtensilTargets) {
   const rack = get('suporte_copos');
   if (rack) {
     for (const part of t.rack) part.visible = false; // continuam como colisores da física
-    rack.position.set(-0.46, 1.29, -1.08);
+    rack.position.set(-0.46, 1.29, -0.9);
     t.root.add(rack);
   }
 }

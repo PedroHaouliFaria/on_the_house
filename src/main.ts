@@ -6,6 +6,8 @@ import { App, xrStore } from './app/App';
 import { createAudio } from "./audio.js";
 import { BOOK_RECIPES, createGame, GLASSES, INGREDIENTS, ORDERS } from './domain/game.js';
 import { initPhysics } from './interaction/throw-physics';
+import { QUEST } from './app/device';
+import { INTRO_ENABLED, playIntro, prepareIntro, setWaitingForVRIntro, skipIntro, unlockIntroAudio } from './intro/intro-controller';
 import type { Station } from './scene/station';
 import type { Action } from './scene/types';
 import '@fontsource/cinzel/600.css';
@@ -152,7 +154,9 @@ function act(action: Action) {
   render();
   if (result.ok) station?.confirmPreparation(action as any);
   announce(result.message);
-  if (!game.state.paused) audio.play(action, result.ok);
+  station?.say(result.message);
+  // Sons do balcão saem do objeto (src/audio/foley.ts); os bipes antigos saíram.
+  if (!game.state.paused || action.type === 'togglePause') station?.actionSound(action as any, result.ok);
   return result;
 }
 function pauseForInterruption() {
@@ -187,7 +191,7 @@ byId('help').onclick = () =>
     '<h2>Como servir</h2><dl>' +
       '<dt>O pedido</dt><dd>A comanda espetada no balcão diz o drinque e o copo. O livro à direita tem a receita; toque nas páginas para folhear.</dd>' +
       '<dt>No computador</dt><dd>Arraste para olhar. Clique num copo da prateleira para pô-lo na bancada. Clique numa garrafa (atrás de você) e depois no copo ou na coqueteleira para uma dose; clique na plaqueta da garrafa para guardá-la. Gelo, limão e hortelã saem da cuba e dos potes. Açúcar: colher, pote, copo. Macerador e colher: clique no copo. Coqueteleira: tampa sobre ela, pegue-a e aperte E para agitar, tire a tampa e clique no copo. Sirva clicando no copo e na mão do cliente. Q arremessa.</dd>' +
-      '<dt>No Quest 3</dt><dd>Grip pega e solta; o gatilho usa. Incline a garrafa sobre o copo para dosar. Solte porções sobre o copo. Mexa com uma volta da colher; macere com duas batidas. Agite a coqueteleira fechada e incline-a aberta sobre o copo. Solte o copo na mão do cliente. O medalhão Altura ajusta a bancada à sua postura.</dd>' +
+      '<dt>No Quest 3</dt><dd>Grip pega e solta; o gatilho usa. Incline a garrafa sobre o copo para dosar. Solte porções sobre o copo. Mexa com uma volta da colher; macere com uma batida. Agite a coqueteleira fechada e incline-a aberta sobre o copo. Solte o copo na mão do cliente. O medalhão Altura ajusta a bancada à sua postura.</dd>' +
       '<dt>Sem pressa</dt><dd>Não há relógio contra você. O Caderno também permite preparar tudo por botões.</dd></dl>',
   );
 byId('credits').onclick = () =>
@@ -217,7 +221,29 @@ for (const [id, info] of Object.entries(INGREDIENTS) as [string, { name: string;
 for (const [id, label] of Object.entries(GLASSES)) select('glass-type').add(option(id, label));
 byId('turn-control').onclick = () =>
   act({ type: game.state.paused ? 'togglePause' : game.state.phase === 'finished' ? 'restart' : 'start' });
-byId('start').onclick = () => act({ type: 'start' });
+byId('start').onclick = async () => {
+  // No Quest o jogo é só VR (Felipe, 08/12/2026): abrir o bar é entrar no óculos, e a
+  // introdução toca lá dentro.
+  if (QUEST) {
+    byId('enter-vr').click();
+    return;
+  }
+  audio.unlock();
+  unlockIntroAudio(); // o som da cutscene usa outro contexto, liberado neste clique
+  // Introdução (src/intro/game-intro.ts): a cutscene roda no próprio bar e o turno começa
+  // quando ela chega ao fim, com o primeiro cliente entrando pela porta.
+  byId('start').textContent = 'Um instante…';
+  const playing = await playIntro({
+    onStartTurn: () => act({ type: 'start' }),
+    onDone: () => document.body.classList.remove('intro'),
+  });
+  byId('start').textContent = 'Abrir o bar';
+  if (playing) document.body.classList.add('intro');
+  else act({ type: 'start' });
+};
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') skipIntro();
+});
 byId('pause').onclick = () => act({ type: 'togglePause' });
 byId('height').onclick = () => station?.recenter();
 select('recipe').replaceChildren(...BOOK_RECIPES.map((r, i) => option(i, r.name)));
@@ -270,12 +296,35 @@ xrStore.subscribe((state, previous) => {
     });
   }
   boundXRSession?.addEventListener('visibilitychange', onVisibility);
-  if (!state.session) pauseForInterruption();
+  if (!state.session) {
+    setWaitingForVRIntro(false);
+    skipIntro(); // saiu do óculos no meio da introdução: o bar fica como no começo do turno
+    pauseForInterruption();
+  } else if (!previous.session) void introInVR();
 });
+
+/** A introdução no óculos: toca ao entrar no VR com o bar ainda fechado; o turno começa no fim dela. */
+async function introInVR() {
+  if (!INTRO_ENABLED || game.state.phase !== 'menu') return;
+  document.body.classList.add('intro');
+  setWaitingForVRIntro(true);
+  try {
+    const playing = await playIntro({
+      xr: true,
+      onStartTurn: () => act({ type: 'start' }),
+      onDone: () => document.body.classList.remove('intro'),
+    });
+    if (!playing) document.body.classList.remove('intro');
+  } finally {
+    setWaitingForVRIntro(false);
+  }
+}
 byId('enter-vr').onclick = async () => {
   audio.unlock();
   // O clique em "Entrar em VR" é o gesto que libera o som: o pianista já toca quando o bar aparece.
-  station?.startMusic();
+  // Com a introdução, a música começa dentro dela (quando o jogador entra no bar).
+  if (INTRO_ENABLED && game.state.phase === 'menu') unlockIntroAudio();
+  else station?.startMusic();
   try {
     if (!window.isSecureContext || !(await navigator.xr?.isSessionSupported('immersive-vr'))) {
       openInfo(
@@ -283,9 +332,12 @@ byId('enter-vr').onclick = async () => {
       );
       return;
     }
+    setWaitingForVRIntro(INTRO_ENABLED && game.state.phase === 'menu');
     await xrStore.enterVR();
   } catch (error) {
     announce('A sessão VR não abriu. ' + (error as Error).message);
+  } finally {
+    if (!xrStore.getState().session) setWaitingForVRIntro(false);
   }
 };
 
@@ -301,6 +353,7 @@ function boot(mounted: Station) {
     for (const id of ['start', 'turn-control', 'enter-vr']) byId<HTMLButtonElement>(id).disabled = false;
     byId('start').textContent = 'Abrir o bar';
     document.body.classList.remove('loading');
+    void prepareIntro();
     announce('Balcão pronto. Abra o bar para receber a primeira comanda.');
   });
 }

@@ -119,7 +119,8 @@ test('DOM-02 | nove aprovações levam ao fim do recorte, sem duplicar entregas'
   assert.equal(game.state.completed, 9);
 });
 
-test('DOM-03 | ingredientes ausentes, extras e dosagem repetida geram reclamação genérica e aceitam retentativa', () => {
+// Regra nova do Felipe (04/12/2026): o cliente diz o que veio errado, com a personalidade dele.
+test('DOM-03 | ingredientes ausentes e extras: o cliente diz o que faltou e o que sobrou, e aceita retentativa', () => {
   const game = openShift();
   add(game, 'glass', 'lime', 'ice', 'rum', 'rum', 'sugar');
   const response = command(game, 'deliver');
@@ -127,7 +128,9 @@ test('DOM-03 | ingredientes ausentes, extras e dosagem repetida geram reclamaç�
   assert.deepEqual(game.state.glass.ingredients, { lime: 1, ice: 1, rum: 2, sugar: 1 });
   assert.equal(game.state.glass.returned, true);
   assert.ok(game.state.complaint);
-  for (const detail of ['Cola', 'Rum', 'Açúcar']) assert.ok(!response.message.includes(detail));
+  assert.match(game.state.complaint, /cola/i);
+  assert.match(game.state.complaint, /rum/i);
+  assert.deepEqual(game.state.notes, ['faltou Cola', 'sobrou Rum', 'sobrou Açúcar']);
   assert.equal(game.state.completed, 0);
   assert.equal(game.order.name, 'Cuba Libre');
   perform(game, 'rinse', { target: 'glass' });
@@ -157,7 +160,7 @@ test('DOM-05 | macerar exige limão e açúcar e a Caipirinha exige maceração'
   assert.equal(command(game, 'muddle').ok, false);
   add(game, 'glass', 'sugar', 'ice', 'cachaca');
   perform(game, 'deliver');
-  assert.match(game.state.complaint, /Caipirinha/);
+  assert.match(game.state.complaint, /macerado/);
   perform(game, 'muddle');
   perform(game, 'deliver');
   assert.equal(game.state.glass.muddled, false);
@@ -345,7 +348,7 @@ test('DOM-13 | mexer antes da última porção requer nova mistura com a colher'
   add(game, 'glass', 'ice');
   const result = command(game, 'deliver');
   assert.equal(result.ok, true);
-  assert.doesNotMatch(result.message, /colher/);
+  assert.match(result.message, /colher/);
   assert.equal(game.state.glass.stirred, false);
   perform(game, 'stir');
   perform(game, 'deliver');
@@ -398,4 +401,27 @@ test('cada cliente aguarda a escolha manual do copo, inclusive no primeiro pedid
     prepareOrder(game);
     perform(game, 'deliver');
   }
+});
+
+test('DOM-14 | copo errado: o cliente reclama do copo e diz qual é o certo', () => {
+  const game = openShift();
+  perform(game, 'selectGlass', { glass: 'rocks' });
+  fillCuba(game);
+  perform(game, 'deliver');
+  assert.match(game.state.complaint, /copo baixo/);
+  assert.match(game.state.complaint, /copo alto/);
+  assert.deepEqual(game.state.notes, ['copo errado → Highball']);
+});
+
+test('DOM-15 | o cliente fica mais irritado a cada erro no mesmo pedido', () => {
+  const game = openShift();
+  perform(game, 'selectGlass', { glass: 'rocks' });
+  fillCuba(game);
+  perform(game, 'deliver');
+  const first = game.state.complaint;
+  perform(game, 'deliver');
+  perform(game, 'deliver');
+  assert.equal(game.state.orderMistakes, 3);
+  assert.notEqual(game.state.complaint, first);
+  assert.match(game.state.complaint, /Até você acertar/);
 });

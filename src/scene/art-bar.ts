@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { loadBarAssets, loadModels, type BarAssets } from '../lab/assets';
 import { buildBar } from '../lab/bar';
 import { STYLES } from '../lab/styles';
+import { QUEST } from '../app/device';
 import { mergeStatic } from './merge-static';
+import { applyBakedLight, exportForBake, type BakedLight } from './baked-light';
 
 /** O tampo do balcão novo fica 8 mm acima do greybox; o bar desce para alinhar. */
 export const ART_Y = -0.008;
@@ -14,14 +16,32 @@ export const SHELF_SHIFT = -0.6;
 
 export const style = STYLES.ambar;
 
-/** Clientes Máscara, na ordem dos pedidos jogáveis (ORDERS). `sentado` = modelo de quadril a 0,46 m. */
-export const CUSTOMER_MODELS = [
+/**
+ * Luz assada (src/scene/baked-light.ts): no Quest sempre; no computador com ?assada.
+ * ?tempo-real força a luz em tempo real em qualquer aparelho.
+ */
+/** Pessoas leves no fundo (aprovado pelo Felipe em 04/12/2026: "ta otimo as leves, pode deixar como padrao"). ?pessoascompletas volta as completas. */
+export const LIGHT_PEOPLE = !new URLSearchParams(location.search).has('pessoascompletas');
+
+export const BAKED = (() => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('tempo-real') || q.has('semjuntar')) return false;
+  return q.has('assada') || QUEST;
+})();
+
+/**
+ * Clientes Máscara, na ordem dos pedidos jogáveis (ORDERS). `seated` = modelo de quadril a
+ * 0,46 m (senta na banqueta do balcão). `table` = espera sentado à mesa (índice em
+ * tablePeople) e levanta na sua vez; `standing` = a versão em pé que anda até o balcão.
+ * Quem não tem mesa entra pela porta dos fundos.
+ */
+export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; standing?: string }[] = [
   { file: 'mascara_executivo', seated: false },
-  { file: 'mascara_turista', seated: true },
-  { file: 'mascara_aposentado', seated: true },
+  { file: 'mascara_turista', seated: true, table: 0, standing: 'mascara_turista_em_pe' },
+  { file: 'mascara_aposentado', seated: true, table: 1, standing: 'mascara_aposentado_em_pe' },
   { file: 'mascara_festeira', seated: false },
   { file: 'mascara_cavalheiro', seated: false },
-  { file: 'mascara_universitario', seated: true },
+  { file: 'mascara_universitario', seated: true, table: 2, standing: 'mascara_universitario_em_pe' },
   { file: 'mascara_detetive', seated: false },
   { file: 'mascara_encharcado', seated: false },
   { file: 'mascara_alongado', seated: false },
@@ -48,26 +68,55 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
 
   let loaded: BarAssets | null = null;
   let mergeReport = { before: 0, after: 0 };
-  const ready: Promise<BarAssets> = loadBarAssets().then((assets) => {
+  let baked: BakedLight | null = null;
+  const ready: Promise<BarAssets> = loadBarAssets().then(async (assets) => {
     bar.applyAssets(assets);
     loaded = assets;
+    if (BAKED) {
+      baked = await applyBakedLight(bar.root, import.meta.env.BASE_URL + 'models/luz/bar_luz');
+      if (baked.ok) {
+        // A luz do salão já está na textura: em tempo real só ficam as luminárias do balcão
+        // e o spot do piano, que iluminam o que se mexe (pessoas, copos, garrafas, mãos).
+        const keep = new Set<THREE.Object3D>([...bar.pendantLights]);
+        bar.root.traverse((o) => {
+          const l = o as THREE.Light;
+          if (!l.isLight) return;
+          if ((l as THREE.SpotLight).isSpotLight) keep.add(l); // piano e porta
+          if (!keep.has(l)) l.userData.bakedOff = true;
+        });
+      }
+    }
     // Tudo o que é fixo vira poucas malhas (uma por material): ~10x menos chamadas de desenho.
     if (!new URLSearchParams(location.search).has('semjuntar')) mergeReport = mergeStatic(bar.root);
     return assets;
   });
 
   // Pianista de porcelana (estilo Máscara), de costas no banco do piano.
-  const pianistLoaded = loadModels(['mascara_pianista']).then(([pianist]) => {
+  // Pessoa parada: junta as peças de mesmo material (o pianista tem 11 peças de fraque).
+  // Visual idêntico, menos chamadas de desenho.
+  const compact = (person: THREE.Object3D) => {
+    const flag = person.userData.dynamic;
+    person.userData.dynamic = false;
+    person.updateMatrixWorld(true);
+    mergeStatic(person);
+    person.userData.dynamic = flag;
+  };
+  // Quem fica longe do balcão (mesas e pianista) pode usar a versão leve (~14 mil triângulos
+  // em vez de ~70 mil; art/blender/build_mascaras_leves.py). Quem vem ao balcão é sempre completo.
+  const far = (file: string) => (LIGHT_PEOPLE ? file + '_leve' : file);
+  const pianistLoaded = loadModels([far('mascara_pianista')]).then(([pianist]) => {
     const f = bar.pianistFigure;
     pianist.position.copy(f.position);
     pianist.rotation.copy(f.rotation);
     f.visible = false;
+    pianist.userData.dynamic = true; // pessoa: fica fora da junção e da luz assada
     f.parent!.add(pianist);
+    compact(pianist);
   });
 
   // Pessoas sentadas às mesas: os clientes sentados esperam ali até a vez deles.
   const tablePeople: THREE.Object3D[] = [];
-  const seatedLoaded = loadModels(['mascara_turista', 'mascara_aposentado', 'mascara_universitario']).then((models) => {
+  const seatedLoaded = loadModels(['mascara_turista', 'mascara_aposentado', 'mascara_universitario'].map(far)).then((models) => {
     bar.tableFigures.forEach((f, i) => {
       const person = models[i];
       f.visible = false;
@@ -76,6 +125,7 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
       person.rotation.copy(f.rotation);
       person.userData.dynamic = true; // aparece e some conforme o pedido
       f.parent!.add(person);
+      compact(person);
       tablePeople.push(person);
     });
     return models;
@@ -87,17 +137,28 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
   // menor (512 px): mesma luz e mesmas sombras, com borda um pouco mais macia.
   // O perfil 'leve' (?leve) existe só para os ensaios no simulador sem GPU.
   let quality: 'alta' | 'vr' | 'leve' = 'alta';
+  // Sombras em rodízio: redesenhar os 4 mapas em todo quadro era a maior parte dos desenhos
+  // (cada luz pontual desenha a cena 6 vezes). Cada quadro atualiza um mapa só; as luzes e as
+  // sombras são as mesmas, e a sombra do que se mexe acompanha a cada 4 quadros.
+  const shadowLights: THREE.Light[] = [];
+  let shadowTurn = 0;
   function applyQuality(gl: THREE.WebGLRenderer) {
-    const light = quality === 'leve';
+    // Com luz assada as sombras e o vidro com refração saem (o Felipe aprovou: o que importa
+    // é a atmosfera, não a qualidade dos objetos).
+    const light = quality === 'leve' || (BAKED && baked?.ok === true);
     gl.shadowMap.enabled = !light;
+    shadowLights.length = 0;
     bar.root.traverse((o) => {
       const l = o as THREE.Light;
       if (l.isLight) {
         l.userData.castShadow ??= l.castShadow;
         l.castShadow = light ? false : l.userData.castShadow;
-        l.visible = true;
+        l.visible = !l.userData.bakedOff;
         const shadow = (l as THREE.PointLight).shadow;
         if (shadow && l.castShadow) {
+          shadowLights.push(l);
+          shadow.autoUpdate = false;
+          shadow.needsUpdate = true; // o primeiro quadro desenha todos
           const size = 1024; // mesma sombra no computador e no Quest
           if (shadow.mapSize.x !== size) {
             shadow.mapSize.set(size, size);
@@ -126,6 +187,12 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
   return {
     bar,
     ready,
+    /** Um mapa de sombra por quadro (chamado antes de desenhar). */
+    stepShadows() {
+      if (!shadowLights.length) return;
+      shadowTurn = (shadowTurn + 1) % shadowLights.length;
+      (shadowLights[shadowTurn] as THREE.PointLight).shadow.needsUpdate = true;
+    },
     /** Troca o perfil de desempenho (o jogo chama ao entrar e sair do VR). */
     setQuality(mode: 'alta' | 'vr' | 'leve', gl: THREE.WebGLRenderer) {
       quality = mode;
@@ -139,7 +206,12 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
     /** Banqueta extra para o cliente sentado no balcão (null até os modelos carregarem). */
     stool: () => loaded?.models.banqueta?.clone() ?? null,
     /** Atos: a luz do salão vai sumindo e as lâmpadas tremem mais. */
+    /** Luz assada ativa? (diagnóstico) */
+    baked: () => baked,
+    /** Exporta o bar para assar a luz no Blender (scripts/export-bake.js). */
+    exportBake: () => exportForBake(bar.root, [ambient, hemi]),
     setAct(act: number) {
+      baked?.setGain(act >= 3 ? 0.8 : act === 2 ? 0.9 : 1);
       ambient.intensity = style.light.ambient[1] * (act >= 3 ? 0.55 : act === 2 ? 0.8 : 1);
       hemi.intensity = style.light.hemi[2] * (act >= 3 ? 0.6 : act === 2 ? 0.85 : 1);
       (scene.fog as THREE.FogExp2).density = style.fog.density * (act >= 3 ? 1.35 : act === 2 ? 1.15 : 1);

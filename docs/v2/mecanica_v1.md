@@ -37,7 +37,7 @@ Capturas do jogo jogado pelo ensaio automático (um quadro por pedido aprovado):
 | `npm test` (regras, gestos, física, alcance das garrafas) | 37 testes passam |
 | `npm run typecheck` | ok |
 | `npm run test:browser` | os 9 pedidos pelos objetos 3D com mouse e tecla E (copo na prateleira, doses, porções, colher de açúcar, macerar, mexer, tampa, agitar, despejar, bichos, entrega na mão), arremesso com Q, reinício e os 9 de novo pelo Caderno |
-| `npm run test:xr` | Quest 3 simulado: os 9 pedidos só com gestos dos controles (pegar o copo na prateleira e pousar, inclinar garrafa e devolver à estante, soltar porções, colherada, duas batidas do macerador, volta da colher, tampa, despejar da coqueteleira, barata, gosma, aranha na descida, servir na mão) |
+| `npm run test:xr` | Quest 3 simulado: os 9 pedidos só com gestos dos controles (pegar o copo na prateleira e pousar, inclinar garrafa e devolver à estante, soltar porções, colherada, maceração na primeira batida e aceitação de batidas extras, volta da colher, tampa, despejar da coqueteleira, barata, gosma, aranha na descida, servir na mão) |
 
 Limite do simulador: sem GPU ele roda a ~6 quadros por segundo, lento demais para o gesto de agitar (que exige quadros de até 120 ms); o ensaio usa a alternativa do gatilho e avisa no log. O gesto de agitar é coberto pelos testes de `motion.js`.
 

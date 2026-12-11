@@ -1,15 +1,11 @@
 import { ORDERS, SAMPLE_END_TIME } from './menu.js';
+import { complaintFor, diagnose, ticketNotes } from './complaints.js';
 import { emptyGlass, emptyShaker, prepare, validateDrink } from './preparation.js';
 
 export { BOOK_RECIPES, GLASSES, INGREDIENTS, ORDERS } from './menu.js';
 
-const complaints = [
-  name => `Eu pedi ${name}. Isso aqui é suco de fossa com guarda-chuvinha!`,
-  name => `Um gole e meu arroto pediu demissão. Cadê meu pedido de ${name}?`,
-  name => `Isso tem gosto de meia que o defunto usou no velório. Eu pedi ${name}!`,
-  name => `Pedi ${name}. Quem foi que torceu a fralda do capeta no meu copo?`,
-  name => `Puta merda, até o ralo cuspiu de volta! Meu pedido era ${name}.`,
-];
+// As reclamações (com a personalidade de cada cliente e o erro de verdade) ficam em
+// complaints.js. O diagnóstico do último erro fica em state.problem (comanda e rosto do cliente).
 
 function initialState() {
   return {
@@ -19,6 +15,9 @@ function initialState() {
     tips: 0,
     orderMistakes: 0,
     complaint: '',
+    /** último erro do pedido atual (diagnose) e as anotações da comanda */
+    problem: null,
+    notes: [],
     orderIndex: 0,
     event: null,
     glass: emptyGlass(null),
@@ -38,15 +37,19 @@ export function createGame() {
   function deliver() {
     const order = ORDERS[state.orderIndex];
     if (!state.glass.type) return report(false, 'Pegue um copo na estante.');
-    if (validateDrink(state.glass, order)) {
+    const problem = diagnose(state.glass, order);
+    if (problem) {
       state.orderMistakes++;
-      const choices = complaints.map(write => write(order.name)).filter(line => line !== state.complaint);
-      state.complaint = choices[Math.floor(Math.random() * choices.length)];
+      state.problem = problem;
+      state.notes = ticketNotes(problem);
+      state.complaint = complaintFor(order, problem, state.orderMistakes);
       state.glass.returned = Object.keys(state.glass.ingredients).length > 0;
       return report(state.glass.returned,
         order.customer + ' devolveu o copo. “' + state.complaint + '”');
     }
     state.complaint = '';
+    state.problem = null;
+    state.notes = [];
 
     const tip = [10, 3][state.orderMistakes] ?? 0;
     state.tips += tip;

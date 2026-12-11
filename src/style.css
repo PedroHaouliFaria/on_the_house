@@ -643,3 +643,12 @@ body.in-xr .hud .hud-actions button:not(.vr) {
 body.loading .title-card {
   background: var(--night);
 }
+
+
+/* Introdução (cutscene no próprio bar): só a cena; Esc pula. */
+body.intro .title-card,
+body.intro .toast,
+body.intro .vessel-note,
+body.intro .hud {
+  display: none !important;
+}

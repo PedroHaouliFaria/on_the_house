@@ -4,9 +4,11 @@ import { createXRStore, useXR, XR } from '@react-three/xr';
 import { ToneMappingMode } from 'postprocessing';
 import { useEffect, useRef } from 'react';
 import { STYLES } from '../lab/styles';
+import { QUEST } from './device';
 import { createXRPost } from './xr-post';
 import * as THREE from 'three';
 import { mountStation, type Station, type StationCallbacks } from '../scene/station';
+import { introFrame, isWaitingForVRIntro, registerIntroContext } from '../intro/intro-controller';
 
 // Usamos a sessão WebXR do @react-three/xr, mas desenhamos mãos e lemos os
 // controles por conta própria (porta das interações do protótipo).
@@ -29,11 +31,14 @@ function DesktopLook() {
     const canvas = gl.domElement;
     let dragging = false;
     const down = (e: PointerEvent) => {
-      if (e.button === 0) dragging = true;
+      if (e.button !== 0 || camera.userData.directed) return;
+      dragging = true;
+      // continua de onde a câmera está (a introdução pode ter mexido nela)
+      euler.setFromQuaternion(camera.quaternion, 'YXZ');
     };
     const up = () => (dragging = false);
     const move = (e: PointerEvent) => {
-      if (!dragging || gl.xr.isPresenting) return;
+      if (!dragging || gl.xr.isPresenting || camera.userData.directed) return;
       euler.y -= e.movementX * 0.002 * 1.5;
       euler.x -= e.movementY * 0.002 * 1.5;
       euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
@@ -61,6 +66,7 @@ function StationMount({ game, callbacks, onReady }: Props) {
       callbacks,
     );
     station.current = s;
+    registerIntroContext({ scene, camera: () => get().camera, gl, station: s });
     onReady(s);
     return () => {
       s.destroy();
@@ -69,6 +75,7 @@ function StationMount({ game, callbacks, onReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, gl]);
   useFrame((state, delta, frame) => {
+    introFrame(delta);
     station.current?.frame(state.clock.elapsedTime * 1000, delta * 1000, frame as XRFrame | undefined);
   });
   return null;
@@ -81,24 +88,33 @@ function StationMount({ game, callbacks, onReady }: Props) {
  * - VR: a mesma receita refeita olho por olho (src/app/xr-post.ts);
  * - ?leve (ensaios sem GPU): só ACES, sem pós-processamento.
  */
+const introBackdrop = new THREE.Scene();
+introBackdrop.name = 'introBackdrop';
+introBackdrop.background = new THREE.Color(0x000000);
+
 function Atmosphere() {
   const { gl, scene, camera } = useThree();
   const inXR = useXR((s) => Boolean(s.session));
-  const light = new URLSearchParams(location.search).has('leve');
+  const q = new URLSearchParams(location.search);
+  // ?semefeitos (teste no Quest): sem pós-processamento, cena direto no headset.
+  const bare = q.has('semefeitos');
+  // No Quest, fora do VR a página só mostra o menu: desenho simples, sem efeitos.
+  const light = q.has('leve') || bare || (QUEST && !inXR);
   const xrPost = useRef<ReturnType<typeof createXRPost> | null>(null);
   useEffect(() => {
     gl.toneMapping = light ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     gl.toneMappingExposure = 1;
-    // Imagem cheia em toda a visão (sem foveação): nitidez antes de desempenho.
-    if (inXR) gl.xr.setFoveation(0);
+    // Quest: foveação leve (as bordas da lente já são borradas). Computador/simulador: sem.
+    if (inXR) gl.xr.setFoveation(QUEST ? 0.5 : 0);
   }, [gl, inXR, light]);
   useEffect(() => {
-    xrPost.current = createXRPost(gl);
+    xrPost.current = createXRPost(gl, QUEST);
     return () => xrPost.current?.dispose();
   }, [gl]);
   // Com prioridade 1 o R3F deixa de desenhar sozinho: quem desenha é o pós-processamento.
   useFrame(() => {
-    if (light) gl.render(scene, camera);
+    if (gl.xr.isPresenting && isWaitingForVRIntro()) gl.render(introBackdrop, camera);
+    else if (light) gl.render(scene, camera);
     else if (inXR) xrPost.current?.render(scene, camera);
   }, 1);
   if (inXR || light) return null;
@@ -122,16 +138,15 @@ interface Props {
 export function App(props: Props) {
   return (
     <Canvas
-      shadows="soft"
-      dpr={[1, 2]}
+      shadows={QUEST ? false : 'soft'}
+      dpr={QUEST ? 1 : [1, 2]}
       gl={{ antialias: true, alpha: false }}
       camera={{ position: [0, 1.6, 0], fov: 80, near: 0.005, far: 100 }}
       onCreated={({ gl }) => {
         gl.setClearColor('#0b0807');
-        // ?leve (testes no simulador sem GPU): menos pixels por olho.
-        // Resolução por olho acima da recomendada pelo Quest (1,25x): menos serrilhado e texto
-        // mais nítido. ?leve (ensaios no simulador sem GPU) usa o mínimo.
-        gl.xr.setFramebufferScaleFactor(new URLSearchParams(location.search).has('leve') ? 0.2 : 1.25);
+        // Resolução por olho: a recomendada pelo próprio Quest (1x). Os 1,25x de antes eram 56%
+        // mais pixels e o Quest não aguentou (27/11/2026). ?leve (ensaios sem GPU) usa o mínimo.
+        gl.xr.setFramebufferScaleFactor(new URLSearchParams(location.search).has('leve') ? 0.2 : 1);
       }}
     >
       <XR store={xrStore}>
