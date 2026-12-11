@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import type { BarAssets } from './assets';
 import { ink, makeMaterial, type Role, type StyleDef } from './styles';
 
+/** Garrafas novas que não entram na estante decorativa (só existem como garrafa jogável). */
+const DECOR_SKIP = new Set(['tonic_water']);
+
 type V3 = [number, number, number];
 
 export interface BarScene {
@@ -480,7 +483,9 @@ export function buildBar(style: StyleDef, options: BarOptions = {}): BarScene {
       if (g.kind.startsWith('garrafa:')) clone.rotation.y += Math.PI;
       swap(g.group, clone);
     }
-    const ids = Object.keys(assets.garrafas);
+    // A estante decorativa é a mesma da v2: a água tônica (v3) só existe como garrafa jogável.
+    // Mudar a estante muda a lista de materiais e invalida a luz assada (models/luz/bar_luz.json).
+    const ids = Object.keys(assets.garrafas).filter((id) => !DECOR_SKIP.has(id));
     slots.shelf.forEach((g, i) => {
       const model = assets.garrafas[ids[(i * 7) % ids.length]].clone();
       swap(g, model);
