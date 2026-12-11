@@ -1080,6 +1080,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     /** Ensaios: a última fala de cliente tocada (pedido:fala:reclamação). */
     voiceDebug: () => lastVoiceKey,
     bookAtRest: () => recipeBook.atRest(),
+    /** Ensaios: a receita aberta no livro. */
+    bookPage: () => pageIndex,
     /** Efeitos do corpo agora (ensaios): olho escuro, clarão e volume de cada ouvido. */
     bodyDebug: () => ({ ...bodyFx.debug(), arms: player.report() }),
     pointOf(id: string, y: number) {

@@ -307,3 +307,7 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "nao vou colcar a voz, apenas reutilize vozes existentes, ninguem vai notar. coloque espacado"
 → Sem gerar vozes novas: a Sorridente (cliente 15) usa as falas da Turista (cliente 2); o Proprietário no pedido final usa as falas dele da introdução; a 3ª reclamação do Colecionador repete a 2ª. Detalhes em [vozes_clientes_v1.md](vozes_clientes_v1.md).
+
+**Felipe (11/12/2026), testando no Quest:** "alguns bugs, primeiro que a voz do gerente no inicio ta muiot baixa noa ta pra oubir nada. segundo que quando eu tento mudar a apgina do livro eu seguro ele na mao, dem odo que so consigo mudar de pagina ao segunrar com uma mao e usar a outra pra pular a pgina tarhorruivel isso. entenda que ao tocar pra mudar de pagina muda de pagina, so segura se tocar embaixo ali no lugar de segurar"
+→ Voz: o gibberish tinha saído uns 9 dB mais baixo que as vozes antigas, e os clientes variavam de -25 a -41 dB. Todas normalizadas no mesmo volume (−16 LUFS) em pastas novas: `public/audio/intro_v4/` e `public/audio/clientes_v2/` (`art/audio/normalizar_vozes.sh`); as anteriores continuam lá (`?vozes=v3` toca a v3).
+→ Livro: o gatilho nas páginas só vira a página (com o livro no atril ou na mão); só o gatilho na alça de baixo segura o livro. Conferido no Quest simulado e no ensaio `test:xr`.

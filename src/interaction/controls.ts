@@ -812,6 +812,7 @@ export function bindControls(o: ControlsOptions) {
     if (button === 'select' && !pressed) hand.triggerItem = null;
   }
   /** Algum holder (mão do VR ou mouse) segura o item `id`? */
+  const PAGES = new Set(['previous-page', 'next-page']);
   function heldAnywhere(id: string) {
     return holders().some((h) => h.held?.id === id);
   }
@@ -827,10 +828,11 @@ export function bindControls(o: ControlsOptions) {
       if (!hand.held && (target?.held || target?.id.startsWith('bin-') || target?.id.startsWith('choose-'))) pick(hand, target);
       else if (hand.held && (!target || hand.held.id === 'lid' || hand.held.stow || kindOf(hand.held.id) === 'solid')) drop(hand);
       else operate(hand, target);
-    } else if (!hand.held && (target?.held || (target?.grabAs && !heldAnywhere(target.grabAs)) || target?.id.startsWith('bin-') || target?.id.startsWith('choose-'))) {
+    } else if (!hand.held && (target?.held || (target?.grabAs && !PAGES.has(target.id) && !heldAnywhere(target.grabAs)) || target?.id.startsWith('bin-') || target?.id.startsWith('choose-'))) {
       // Felipe (11/12/2026): "para pegar o livro, eu quero que seja no mesmo trigger [...] As pessoas
-      // só vão usar o trigger de cima." O gatilho pega o livro (pela alça ou pelas páginas); com o
-      // livro já numa mão, o gatilho da outra nas páginas vira a página.
+      // só vão usar o trigger de cima." E depois: "ao tocar pra mudar de pagina muda de pagina, so
+      // segura se tocar embaixo ali no lugar de segurar". O gatilho na alça pega o livro; nas páginas,
+      // vira a página (com o livro no atril ou na outra mão).
       pick(hand, target);
       hand.triggerItem = hand.held;
     } else operate(hand, target);

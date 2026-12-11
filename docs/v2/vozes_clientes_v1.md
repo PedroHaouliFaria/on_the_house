@@ -42,3 +42,7 @@ A conta da ElevenLabs ficou com 0 créditos no meio da geração. Felipe (11/12/
 Se um dia houver créditos, `gerar_falas_clientes.py --so daiquiri_teeth last_beat_heart black_russian_hand` gera as próprias.
 
 Arquivos: `public/audio/clientes/<pedido>_<fala>.ogg` (`pedido`, `pergunta`, `reclama1..3`), gerados por `art/audio/gerar_falas_clientes.py` a partir de `art/audio/falas_clientes.json`.
+
+## Volume igual para todos (11/12/2026)
+
+Felipe: "a voz do gerente no inicio ta muito baixa". As vozes geradas vinham com volumes diferentes (de −25 a −41 dB de média). `art/audio/normalizar_vozes.sh` deixa todas em −16 LUFS: `intro_v3/` → `intro_v4/` e `clientes/` → `clientes_v2/`. O jogo toca as normalizadas.

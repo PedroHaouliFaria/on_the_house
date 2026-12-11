@@ -394,7 +394,12 @@ export type IntroSound = keyof typeof RECIPES;
 // nao voz real falando coisas reais"; art/audio/gerar_falas_gibberish.py). ?vozes=v2 = ElevenLabs em
 // português; ?vozes=v1 = vozes do Mac.
 const VOICES_VERSION = new URLSearchParams(location.search).get('vozes');
-const VOICES_DIR = VOICES_VERSION === 'v1' ? 'audio/intro/' : VOICES_VERSION === 'v2' ? 'audio/intro_v2/' : 'audio/intro_v3/';
+// v4 = o gibberish da v3 com volume normalizado (Felipe, 11/12/2026: "a voz do gerente no inicio ta muito baixa").
+const VOICES_DIR =
+  VOICES_VERSION === 'v1' ? 'audio/intro/'
+  : VOICES_VERSION === 'v2' ? 'audio/intro_v2/'
+  : VOICES_VERSION === 'v3' ? 'audio/intro_v3/'
+  : 'audio/intro_v4/';
 
 export const LINES = [
   'dono_vaga', 'dono_otimo', 'dono_assina1', 'dono_assina2', 'dono_assina3', 'dono_assina4', 'dono_bemvindo',

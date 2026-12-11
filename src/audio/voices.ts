@@ -1,7 +1,8 @@
 // Vozes dos clientes em gibberish (Felipe, 11/12/2026: "prefiro gibberish e nao voz real falando
 // coisas reais" e, para os clientes, "Yes, customers too"). Cada cliente tem uma voz estranha
 // própria lendo a língua inventada da casa; o sentido vai pela legenda.
-// Arquivos: public/audio/clientes/<pedido>_<fala>.ogg (art/audio/gerar_falas_clientes.py).
+// Arquivos: public/audio/clientes_v2/<pedido>_<fala>.ogg = os de public/audio/clientes/ (gerar_falas_clientes.py)
+// com o volume normalizado (art/audio/normalizar_vozes.sh), para todos falarem igualmente alto.
 import * as THREE from 'three';
 
 export type VoiceLine = 'pedido' | 'pergunta' | 'reclama1' | 'reclama2' | 'reclama3';
@@ -19,7 +20,7 @@ export function createCustomerVoices(listener: THREE.AudioListener, anchor: THRE
   function load(key: string) {
     let b = buffers.get(key);
     if (!b) {
-      b = loader.loadAsync(import.meta.env.BASE_URL + 'audio/clientes/' + key + '.ogg').catch(() => null);
+      b = loader.loadAsync(import.meta.env.BASE_URL + 'audio/clientes_v2/' + key + '.ogg').catch(() => null);
       buffers.set(key, b);
     }
     return b;

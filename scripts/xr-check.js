@@ -374,6 +374,20 @@ try {
   // Livro de receitas (11/12/2026): pega pela alça de latão, traz para perto do rosto para ler
   // e solta; o cordão retrátil o leva de volta ao atril.
   {
+    // Felipe (11/12/2026): "ao tocar pra mudar de pagina muda de pagina, so segura se tocar embaixo
+    // ali no lugar de segurar". Gatilho na página direita: vira a página e não pega o livro.
+    const trigger = (v) => page.evaluate((v) => window.__questEmulator.controllers.right.updateButtonValue('trigger', v), v);
+    const antes = await page.evaluate(() => window.__barman.station.bookPage());
+    const pagina = await page.evaluate(() => window.__barman.station.pointOf('next-page', 0));
+    await pose(R, [pagina.x, pagina.y, pagina.z + 0.02]);
+    await wait(slow(600));
+    await trigger(1);
+    await wait(slow(400));
+    await trigger(0);
+    await wait(slow(400));
+    assert.equal(await page.evaluate(() => window.__barman.station.heldIn('right')), null, 'gatilho na página não pega o livro');
+    assert.notEqual(await page.evaluate(() => window.__barman.station.bookPage()), antes, 'gatilho na página vira a página');
+    console.log('VR · livro: gatilho na página vira a página: ok');
     const alca = await page.evaluate(() => window.__barman.station.pointOf('book', -0.222));
     await pose(R, [alca.x, alca.y, alca.z]);
     await wait(slow(600));
