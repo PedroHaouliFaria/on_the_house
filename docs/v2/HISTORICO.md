@@ -334,3 +334,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "entenda que e para ambos os triggers ele e o grip funcionem exatamente igual, enquanto segura segura sem nenhum toggle."
 → Gatilho e grip viraram o mesmo botão: segura enquanto algum estiver apertado, solta quando os dois forem soltos. Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).
+
+**Felipe (11/12/2026):** "e quero testar logo as estranhezas, coloque o primeiro cliente estranho na url me mostre aqui e mostre o mapa dos clientes"
+→ `?pedido=N` na URL começa no cliente N (5 = Cavalheiro, o primeiro estranho). Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).

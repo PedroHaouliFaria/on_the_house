@@ -19,7 +19,8 @@ import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
 import './style.css';
 
-const game = createGame();
+// `?pedido=N` começa no N-ésimo cliente (1 = Executivo, 5 = Cavalheiro da barata...), para testes.
+const game = createGame(Number(new URLSearchParams(location.search).get('pedido') ?? 1) - 1);
 const audio = createAudio();
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const select = (id: string) => byId<HTMLSelectElement>(id);

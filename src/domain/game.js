@@ -41,8 +41,13 @@ function eventFor(order) {
     : { ingredient: order.event, status: 'available' };
 }
 
-export function createGame() {
+/**
+ * `startAt`: índice do primeiro pedido (0 = Executivo). Para testar direto um cliente
+ * (Felipe, 11/12/2026: "quero testar logo as estranhezas"): `?pedido=5` na URL.
+ */
+export function createGame(startAt = 0) {
   let state = initialState();
+  const first = Math.max(0, Math.min(ORDERS.length - 1, Math.floor(startAt) || 0));
 
   function report(ok, message) {
     state.feedback = message;
@@ -104,9 +109,11 @@ export function createGame() {
       if (action.type === 'restart' || (action.type === 'start' && state.phase === 'menu')) {
         state = initialState();
         state.phase = 'playing';
-        state.event = eventFor(ORDERS[0]);
-        state.replied = !ORDERS[0].conversation;
-        return report(true, ORDERS[0].customer + ' aguarda atendimento.');
+        state.orderIndex = first;
+        state.completed = first;
+        state.event = eventFor(ORDERS[first]);
+        state.replied = !ORDERS[first].conversation;
+        return report(true, ORDERS[first].customer + ' aguarda atendimento.');
       }
       if (state.phase !== 'playing')
         return report(false, 'O atendimento está encerrado ou ainda não começou.');

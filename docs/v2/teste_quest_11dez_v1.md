@@ -68,3 +68,7 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 - Antes, o gatilho e o grip tinham regras diferentes: o grip segurava; o gatilho pegava algumas coisas e, com algo na mão, "usava" (agitava, operava). Pegar com um e soltar o outro derrubava o objeto: o provável motivo da coqueteleira escapar no meio da batida.
 - Agora os dois são o mesmo botão (`setButton`/`grabOrUse` em `controls.ts`): apertar qualquer um pega (ou usa o que não se pega: página do livro, placas, gaveta); o objeto fica na mão enquanto algum dos dois estiver apertado e cai só quando os dois forem soltos. Apertar o outro com algo na mão não faz nada. A pinça do rastreamento de mãos continua como era.
 - Ensaio no Quest simulado: gatilho apertado e solto com o grip segurando o livro não solta o livro; a coqueteleira continua na mão depois de batida.
+
+## Começar direto num cliente
+"e quero testar logo as estranhezas, coloque o primeiro cliente estranho na url me mostre aqui e mostre o mapa dos clientes"
+- `?pedido=N` na URL começa o turno no N-ésimo cliente (1 = Executivo, 5 = Cavalheiro com a barata). Vale também com a introdução (`createGame(startAt)` em `game.js`).
