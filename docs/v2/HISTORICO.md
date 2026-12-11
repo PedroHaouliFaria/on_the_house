@@ -331,3 +331,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "ao mexer a coqueteleira, ao ficar batido ela sai da mao do jogador e fica travada no ar"
 → Em investigação: no simulador (1 quadro por segundo) não dá para chacoalhar de verdade, e batendo pelo código ela continua na mão.
+
+**Felipe (11/12/2026):** "entenda que e para ambos os triggers ele e o grip funcionem exatamente igual, enquanto segura segura sem nenhum toggle."
+→ Gatilho e grip viraram o mesmo botão: segura enquanto algum estiver apertado, solta quando os dois forem soltos. Ver [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md).

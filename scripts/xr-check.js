@@ -252,15 +252,16 @@ try {
       await wait(90);
     }
     if (!(await state()).shaker.shaken) {
-      // Quadros lentos demais para o gesto (cada quadro > 120 ms): usa a alternativa do gatilho,
-      // apontando a coqueteleira fechada para o teto.
-      console.log('   (agitar pelo gatilho: o simulador está lento demais para o gesto)');
-      await pose(R, [s.x, s.y + 0.1, s.z + 0.045], [0.7071, 0, 0, 0.7071]);
+      // Quadros lentos demais para o barulho do gelo (cada quadro > 120 ms). O gatilho não agita mais
+      // (gatilho e grip seguram igual, Felipe 11/12/2026), então o ensaio bate pelas regras do jogo,
+      // com a coqueteleira ainda na mão.
+      console.log('   (agitar pelas regras: o simulador está lento demais para o gesto)');
+      await page.evaluate(() => {
+        if (!window.__barman.game.state.shaker.closed) window.__barman.act({ type: 'toggleLid' });
+        window.__barman.act({ type: 'shake' });
+      });
       await wait(slow(300));
-      await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 1));
-      await wait(slow(300));
-      await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 0));
-      await wait(slow(300));
+      assert.equal(await page.evaluate(() => window.__barman.station.heldIn('right')), 'shaker', 'a coqueteleira continua na mão depois de batida');
     }
     assert.equal((await state()).shaker.shaken, true, 'coqueteleira agitada');
     const to = await handle('shaker', -0.11);
@@ -398,6 +399,13 @@ try {
     await grip(R, 1);
     await wait(slow(600));
     assert.equal(await page.evaluate(() => window.__barman.station.heldIn('right')), 'book', 'pegar o livro pela alça');
+    // Gatilho e grip seguram igual, sem toggle (Felipe, 11/12/2026): apertar e soltar o gatilho com o
+    // grip ainda apertado não solta nem troca nada.
+    await trigger(1);
+    await wait(slow(400));
+    await trigger(0);
+    await wait(slow(400));
+    assert.equal(await page.evaluate(() => window.__barman.station.heldIn('right')), 'book', 'o gatilho não solta o que o grip segura');
     await moveTo([0.12, 1.3, -0.3], UPRIGHT, R, slow(900));
     const lendo = await where('book');
     const perto = Math.hypot(lendo.x, lendo.y - 1.6, lendo.z);

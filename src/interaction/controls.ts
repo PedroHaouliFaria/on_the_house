@@ -808,10 +808,35 @@ export function bindControls(o: ControlsOptions) {
     const key = button === 'grip' ? 'gripPressed' : 'selectPressed';
     if (Boolean(hand[key]) === pressed) return;
     hand[key] = pressed;
-    if (button === 'grip') useHand(hand, pressed ? 'squeezestart' : 'squeezeend');
-    else if (pressed) useHand(hand, 'selectstart');
-    else if (hand.triggerItem && hand.held === hand.triggerItem) drop(hand);
-    if (button === 'select' && !pressed) hand.triggerItem = null;
+    // Rastreamento de mãos (sem controle): a pinça continua com as regras próprias dela.
+    if (hand.source?.hand) {
+      if (button === 'grip') useHand(hand, pressed ? 'squeezestart' : 'squeezeend');
+      else if (pressed) useHand(hand, 'selectstart');
+      return;
+    }
+    // Felipe (11/12/2026): "entenda que e para ambos os triggers ele e o grip funcionem exatamente
+    // igual, enquanto segura segura sem nenhum toggle". Gatilho e grip são o mesmo botão: apertar
+    // qualquer um pega (ou usa o que não se pega: página, placa, gaveta); o objeto fica na mão
+    // enquanto algum dos dois estiver apertado e cai quando os dois forem soltos. Apertar o outro
+    // com algo na mão não faz nada.
+    if (pressed) {
+      if (!hand.held) grabOrUse(hand);
+    } else if (!hand.gripPressed && !hand.selectPressed && hand.held) drop(hand);
+  }
+  function grabOrUse(hand: Hand) {
+    const target = front(hand);
+    if (!target) return;
+    if (target.id === 'drawer' || PAGES.has(target.id)) return void activate(target.id);
+    const holdable =
+      target.held ||
+      (target.grabAs && !heldAnywhere(target.grabAs)) ||
+      target.id.startsWith('bin-') ||
+      target.id.startsWith('choose-') ||
+      target.id.startsWith('event-');
+    if (holdable) pick(hand, target);
+    else operate(hand, target);
+    // pegou e já soltou os dois botões antes de a pega terminar (ex.: o copo escolhido na estante)
+    if (hand.held && !hand.gripPressed && !hand.selectPressed) drop(hand);
   }
   /** Algum holder (mão do VR ou mouse) segura o item `id`? */
   const PAGES = new Set(['previous-page', 'next-page']);

@@ -62,3 +62,9 @@ Pedidos do Felipe testando no Quest, com as palavras dele, e o que mudou.
 - Piano mais alto: volume de 0,9 para 1,2 (≈ +2,5 dB), e na pausa de 0,25 para 0,33 (`piano.ts`).
 - A porta não abre mais sozinha a cada 22 s: abre só com alguém (entrando ou saindo) a menos de 1,8 m dela, e o sino toca nessa hora (`updateDoor` em `customer-flow.ts`; `autoDoor: false` no bar do jogo). Conferido no navegador: abre para o Executivo entrar e fica fechada quando o Turista levanta da mesa.
 - O vulto preto lá fora saiu do jogo (só aparecia no ciclo automático; o laboratório de arte mantém).
+
+## Gatilho e grip iguais, sem toggle (e a coqueteleira que escapava)
+"ao mexer a coqueteleira, ao ficar batido ela sai da mao do jogador e fica travada no ar" e depois "entenda que e para ambos os triggers ele e o grip funcionem exatamente igual, enquanto segura segura sem nenhum toggle."
+- Antes, o gatilho e o grip tinham regras diferentes: o grip segurava; o gatilho pegava algumas coisas e, com algo na mão, "usava" (agitava, operava). Pegar com um e soltar o outro derrubava o objeto: o provável motivo da coqueteleira escapar no meio da batida.
+- Agora os dois são o mesmo botão (`setButton`/`grabOrUse` em `controls.ts`): apertar qualquer um pega (ou usa o que não se pega: página do livro, placas, gaveta); o objeto fica na mão enquanto algum dos dois estiver apertado e cai só quando os dois forem soltos. Apertar o outro com algo na mão não faz nada. A pinça do rastreamento de mãos continua como era.
+- Ensaio no Quest simulado: gatilho apertado e solto com o grip segurando o livro não solta o livro; a coqueteleira continua na mão depois de batida.
