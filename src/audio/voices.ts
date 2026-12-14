@@ -5,7 +5,8 @@
 // com o volume normalizado (art/audio/normalizar_vozes.sh), para todos falarem igualmente alto.
 import * as THREE from 'three';
 
-export type VoiceLine = 'pedido' | 'pergunta' | 'reclama1' | 'reclama2' | 'reclama3';
+/** Fala do cliente, ou o caminho de outra gravação em public/audio (ex.: 'intro_v4/dono_assina4'). */
+export type VoiceLine = 'pedido' | 'pergunta' | 'reclama1' | 'reclama2' | 'reclama3' | `${string}/${string}`;
 
 export function createCustomerVoices(listener: THREE.AudioListener, anchor: THREE.Object3D) {
   const loader = new THREE.AudioLoader();
@@ -20,7 +21,7 @@ export function createCustomerVoices(listener: THREE.AudioListener, anchor: THRE
   function load(key: string) {
     let b = buffers.get(key);
     if (!b) {
-      b = loader.loadAsync(import.meta.env.BASE_URL + 'audio/clientes_v2/' + key + '.ogg').catch(() => null);
+      b = loader.loadAsync(import.meta.env.BASE_URL + 'audio/' + (key.includes('/') ? key : 'clientes_v2/' + key) + '.ogg').catch(() => null);
       buffers.set(key, b);
     }
     return b;
@@ -32,11 +33,12 @@ export function createCustomerVoices(listener: THREE.AudioListener, anchor: THRE
     },
     /** Fala (interrompe a anterior). Se o arquivo ainda não chegou, fala quando chegar. */
     say(orderId: string, line: VoiceLine) {
-      const key = orderId + '_' + line;
+      const key = line.includes('/') ? line : orderId + '_' + line;
       wanted = key;
       // Sem a reclamação deste nível, usa a do nível de baixo; sem voz nenhuma, fica só a legenda.
       const fallback = line === 'reclama3' ? ['reclama2', 'reclama1'] : line === 'reclama2' ? ['reclama1'] : [];
       const first = async () => {
+        if (line.includes('/')) return load(line);
         for (const l of [line, ...fallback]) {
           const b = await load(orderId + '_' + l);
           if (b) return b;

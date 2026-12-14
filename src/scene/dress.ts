@@ -68,6 +68,7 @@ export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D
           if (!body) continue;
           body.rotation.y = Math.PI;
           body.userData.baseY = body.position.y;
+          body.userData.person = true; // encara o bartender na cena do contrato (talk-scene.ts)
           body.visible = false;
           person.add(body);
         }
@@ -91,6 +92,7 @@ export function customerCast(person: THREE.Object3D, stool: () => THREE.Object3D
       p = loadModels([LIGHT_PEOPLE ? def.sit + '_leve' : def.sit])
         .then(([model]) => {
           model.userData.dynamic = true;
+          model.userData.person = true;
           model.visible = false;
           sitting[index] = model;
           return model;

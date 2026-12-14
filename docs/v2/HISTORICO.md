@@ -348,3 +348,8 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "poder pegar infinitos copos, nao so recuperar aquele. ta bugando tirar o olho, a gente coloca com a pinca e nao ta dando pra tirar ele, entenda porque e corrija"
 → Os dois em [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md) (seções "Mãos sem linha…" e "Olho com a pinça e copos infinitos").
+
+## 14/12/2026 · conversas com escolhas (branch `claude/project-thread-rc9fql`)
+
+**Felipe (14/12/2026):** "pronto agora quero mais mudancas asinda (verifique se ja tamo na versao mais recebte) agora v oce vai fazer o segfuinte. a gente vai agora melhroar a interacao das coisas estrnhas, ao inves de a gente so fazer, vamos ter esas interacao, segeu aqui uma idiea: # O Último Elixir — Drinks corporais [roteiro do Bloody Mary com sangue, do martini com aranha e gin-tônica e do pedido do cego com o olho e a cena do proprietário] Pode mudar do jeito que voce achar que fica melhor, eu por exemplo nao gosto de so falarmos tudo bem. mas enfim quero que voce faca isso e deixe muirto bom"
+→ Branch criada a partir da main mais recente (commit `4c6dcc7`, de 11/12). Conversas com escolhas na Dama Pálida e no Cego, falas novas sem "Tudo bem", luzes que falham, a cena do contrato (Proprietário, corte do piano e do salão, grave contínuo, todos encarando com o rosto quebrado). Tudo em [conversas_v1.md](conversas_v1.md).

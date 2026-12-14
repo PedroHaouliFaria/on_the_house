@@ -9,7 +9,8 @@ import { customerCast, dressBottle, dressGlass, dressUtensils, loadUtensils } fr
 import { BASE, GLASS_SHAPES } from './glass-shapes.js';
 import { bindControls } from '../interaction/controls';
 import { box, cone, customer, cylinder, group, rotate, room, sphere, torus, type Vec3 } from './blockout';
-import { bookPage, floatingWord, fontsReady, medallion, paperLabel, plaque, subtitle, ticket, type Panel } from '../ui/world-ui';
+import { bookPage, choicePlate, floatingWord, fontsReady, medallion, paperLabel, plaque, subtitle, ticket, type Panel } from '../ui/world-ui';
+import { talkScene, type TalkView } from './talk-scene';
 import { buildEvents, specimen } from './environment';
 import { createPianist } from '../audio/piano';
 import { createMurmurs } from '../audio/room';
@@ -44,6 +45,8 @@ export interface StationCallbacks {
   onFeedback?: (message: string) => void;
   onEventCue?: (id: string) => void;
   onPage?: (index: number) => void;
+  /** As respostas da conversa apareceram ou sumiram (o caderno HTML acompanha). */
+  onTalkReady?: (ready: boolean) => void;
 }
 
 export interface StationContext {
@@ -105,15 +108,20 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       if (order && !here) voices.prefetch(order.id);
       return;
     }
-    const line = st.complaint
+    // Conversa (conversation.js): cada fala tem a sua voz; a do próprio bartender fica muda.
+    const talk = session.talk as (TalkView & { voice: VoiceLine | null }) | null;
+    const line: VoiceLine | null = st.complaint
       ? (('reclama' + Math.min(3, Math.max(1, st.orderMistakes))) as VoiceLine)
-      : !st.replied && order.conversation
-        ? 'pergunta'
+      : talk
+        ? talk.speaker === 'barman'
+          ? null
+          : (talk.voice ?? 'pergunta')
         : 'pedido';
-    const key = st.orderIndex + ':' + line + ':' + st.complaint;
+    const key = st.orderIndex + ':' + (talk?.id ?? '') + ':' + line + ':' + st.complaint;
     if (key === lastVoiceKey) return;
     lastVoiceKey = key;
-    if (soundOn) voices.say(order.id, line);
+    if (!line) voices.stop();
+    else if (soundOn) voices.say(order.id, line);
   }
   // ---- O piano reage ao que acontece (Felipe, 11/12/2026: "Ele não está reagindo ao que realmente
   // acontece"). Pedido estranho no balcão: a música fica estranha enquanto ele está ali. Reclamação:
@@ -195,9 +203,13 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     let flips = 0;
     const flicker = () => {
       illuminate(flips % 2 ? act : 4);
+      art.setPower(flips % 2 ? 1 : 0.12); // as luminárias também falham (setPower, art-bar.ts)
       murmurs.setLevel(0);
       if (++flips < 9) setTimeout(flicker, 90 + Math.random() * 260);
-      else illuminate(act);
+      else {
+        illuminate(act);
+        art.setPower(1);
+      }
     };
     flicker();
   }
@@ -512,12 +524,16 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   puddle.raycast = () => {};
   root.add(puddle);
   const magnetHand = new THREE.Vector3();
-  // A resposta da Dama Pálida: placa de latão sob a legenda dela (gatilho ou clique).
-  const replyTarget = target('reply', 'Responder', [0.64, 1.47, -1.38]);
-  rotate(replyTarget, '0 -20 0');
-  const replyPlaque = engraved(replyTarget, [0, 0, 0], 0.6, 0.075, [0, 0, 0], 'Estamos sem suco de tomate');
-  replyTarget.visible = false;
-  void replyPlaque;
+  // Respostas do bartender nas conversas (Dama Pálida, Cego): até duas plaquetas de latão, uma em
+  // cima da outra, sob a legenda (gatilho ou clique). O texto vem de conversation.js.
+  const replies = [0, 1].map((i) => {
+    const obj = target('reply-' + i, 'Responder', [0.64, 1.47 - i * 0.135, -1.38]);
+    rotate(obj, '0 -20 0');
+    const plate = keepPanel(choicePlate(obj, [0, 0, 0], 0.74, 0.12, [0, 0, 0]));
+    obj.visible = false;
+    return { obj, plate };
+  });
+  let talkReady = false;
 
   // Medalhões de latão num pequeno atril de nogueira à esquerda da bancada.
   const controlsStand = group(root, [-1.0, 1.084, -0.8]);
@@ -723,9 +739,10 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       recenter();
       return true;
     }
-    if (id === 'reply') {
+    if (id.startsWith('reply-')) {
+      if (!talkReady) return true;
       foley.play('button', items.get(id)?.obj ?? null, 0.6);
-      act({ type: 'reply' });
+      act({ type: 'reply', choice: Number(id.slice(6)) });
       return true;
     }
     if (id === 'previous-page' || id === 'next-page') {
@@ -878,6 +895,49 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   // Corpo do bartender no VR e as consequências que ficam nele (drinks corporais).
   const player = playerBody(scene);
   const bodyFx = bodyEffects(scene, gl, listener);
+  // Conversas com escolhas: tempo e efeitos (luzes, Proprietário, salão que encara). talk-scene.ts
+  const talkFx = talkScene({
+    root,
+    listener,
+    pianist,
+    murmurs,
+    setPower: (k) => art.setPower(k),
+    faces,
+    blink: () => bodyFx.blink(),
+    restoreRoom: () => illuminate(session.order?.act ?? 1),
+    restoreMood: () => {
+      const model = cast.models[session.state.orderIndex] ?? null;
+      if (session.state.phase === 'playing') faces.set(model, moodLevel as 0 | 1 | 2 | 3);
+    },
+    head: (out) => (gl.xr.isPresenting ? gl.xr.getCamera() : ctx.camera()).getWorldPosition(out),
+    current: () => cast.models[session.state.orderIndex] ?? null,
+  });
+  function talkHere() {
+    const st = session.state;
+    return !cutscene && st.phase === 'playing' && !st.paused && Boolean(customers?.isHere(st.orderIndex));
+  }
+  function drawReplies() {
+    const talk = session.talk as TalkView | null;
+    const show = Boolean(talk) && talkReady && talkHere();
+    replies.forEach(({ obj, plate }, i) => {
+      const text = show ? talk!.choices[i] ?? '' : '';
+      obj.visible = Boolean(text);
+      plate.draw({ text });
+    });
+  }
+  function updateTalk(dt: number) {
+    const st = session.state;
+    const talk = talkHere() ? (session.talk as TalkView | null) : null;
+    // o Proprietário é baixado quando o pedido com a cena dele começa
+    if (session.order?.conversation && Object.values(session.order.conversation).some((n: any) => n.cue === 'owner'))
+      void talkFx.prefetch();
+    const ready = talkFx.update(dt, st.orderIndex, talk) && Boolean(talk);
+    if (ready !== talkReady) {
+      talkReady = ready;
+      callbacks.onTalkReady?.(ready);
+    }
+    drawReplies();
+  }
   const toolTip = new THREE.Vector3();
   const chestAt = new THREE.Vector3();
   function updateBody(dt: number) {
@@ -1015,17 +1075,19 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     writePage();
     drawSlip();
     const order = session.order;
+    const said = session.line as { name: string; speaker: string; line: string } | null;
     speech.draw(
       state.paused
         ? { line: 'Turno em pausa', tone: 'system' }
-        : order
+        : order && said
           ? {
-              speaker: order.customer,
-              line: state.complaint || (!state.replied && order.conversation ? order.conversation.ask : order.dialogue),
-              tone: state.complaint ? 'complaint' : 'normal',
+              speaker: said.name,
+              line: said.line,
+              tone: state.complaint ? 'complaint' : said.speaker === 'barman' ? 'self' : said.speaker === 'owner' ? 'owner' : 'normal',
             }
           : { line: '' },
     );
+    drawReplies();
     toggle.draw(
       state.phase === 'finished'
         ? { word: 'Reabrir', icon: 'restart' }
@@ -1142,8 +1204,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       swarm.update(dt);
       updateSwarmGrab();
       speech.mesh.visible = !cutscene && (st.paused || st.phase !== 'playing' || Boolean(customers?.isHere(st.orderIndex)));
-      replyTarget.visible =
-        !cutscene && st.phase === 'playing' && !st.paused && !st.replied && Boolean(customers?.isHere(st.orderIndex));
+      updateTalk(dt / 1000);
       controls.frame(time, dt, xrFrame);
       updateBody(dt / 1000);
     },
@@ -1158,6 +1219,9 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       const r = gl.domElement.getBoundingClientRect();
       return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
     },
+    /** As respostas da conversa já podem ser escolhidas (a cena da vez já tocou). */
+    talkReady: () => talkReady,
+    talkDebug: () => talkFx.debug(),
     /** Resolve quando todos os modelos estão carregados e a estação está vestida. */
     whenReady,
     /** true quando os modelos do Blender já vestiram a estação. Usado pelos testes. */

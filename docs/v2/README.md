@@ -19,6 +19,7 @@
 | [vozes_intro_v2.md](vozes_intro_v2.md) | Vozes da introdução em gibberish (língua inventada) com vozes estranhas da ElevenLabs; v1 em português em [vozes_intro_v1.md](vozes_intro_v1.md) |
 | [vozes_clientes_v1.md](vozes_clientes_v1.md) | Os 16 clientes falando em gibberish, cada um com uma voz estranha; o que ficou sem voz quando os créditos da ElevenLabs acabaram |
 | [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md) | Ajustes do teste no Quest de 11/12: coqueteleira, avisos, lesma, clientes sentando, piano que reage, aranhas, corpo e mão |
+| [conversas_v1.md](conversas_v1.md) | Conversas com escolhas antes dos drinks estranhos: Bloody Mary (luzes falham se ele recusa) e o Cego (recusar até o fim chama o Proprietário, o salão encara com o rosto quebrado) |
 | [ASSETS.md](ASSETS.md) | Catálogo de todos os modelos `.glb` e o script que gera cada um |
 | [estilos/](estilos/) | Capturas de tela de cada rodada (nada é apagado; versões `_v1`, `_v2`…) e prints de referência do Felipe |
 | [../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md](../../DEVLOG_SPIRITS_AND_SPIRITS_CODEX.md) | Especificação original do jogo (roteiro, mecânicas, epílogo). A stack de lá (A-Frame) foi substituída |

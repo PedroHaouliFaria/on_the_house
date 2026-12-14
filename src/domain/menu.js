@@ -1,3 +1,4 @@
+import { checkConversation } from './conversation.js';
 // Uma unidade corresponde a uma dose ou porção virtual.
 export const INGREDIENTS = {
   rum: { name: 'Rum', kind: 'liquid' },
@@ -122,11 +123,30 @@ export const ORDERS = [
   {
     id: 'bloody_mary_blood', number: 9, act: 3, event: 'blood',
     time: '00h00', customer: 'Dama Pálida', name: 'Bloody Mary com sangue', recipeName: 'Bloody Mary',
-    // Conversa antes do pedido (protótipo do João): ela pede o clássico, o bartender avisa que
-    // o suco de tomate acabou e ela troca o tomate pelo sangue dele.
+    // Conversa com escolhas (Felipe, 14/12/2026: "ao inves de a gente so fazer, vamos ter esas
+    // interacao"). Ela pede o clássico, o bartender avisa que o tomate acabou e ela pede sangue.
+    // Recusar faz as luzes do bar piscarem (cue 'flicker') até ele ceder. Ver conversation.js.
     conversation: {
-      ask: 'Um Bloody Mary, por favor.',
-      reply: 'Estamos sem suco de tomate.',
+      start: {
+        line: 'Um Bloody Mary, querido. Bem vermelho.',
+        voice: 'pergunta',
+        choices: [{ text: 'Vou ficar te devendo: acabou o suco de tomate.', next: 'blood' }],
+      },
+      blood: {
+        line: 'Que pena… Então faz com sangue. O seu parece tão fresquinho.',
+        voice: 'pedido',
+        choices: [
+          { text: 'Se é o que a senhora quer… sai um Bloody Mary da casa.', closing: 'Que cavalheiro. Tira do braço, sem medo. A casa cuida do resto.' },
+          { text: 'Como assim? Não.', next: 'refuse' },
+        ],
+      },
+      refuse: {
+        speaker: 'barman',
+        line: 'Como assim, com sangue? A senhora tá ficando maluca?',
+        cue: 'flicker',
+        wait: 2.6,
+        choices: [{ text: 'Tá bom… tá bom. Vou fazer aqui.', closing: 'Assim é melhor. Esta casa não gosta de ouvir não.' }],
+      },
     },
     dialogue: 'Então use sangue no lugar do suco de tomate.',
     ingredients: { vodka: 1, lemon_juice: 1, ice: 1, blood: 1 },
@@ -156,6 +176,37 @@ export const ORDERS = [
     id: 'dry_martini_eye', number: 12, act: 3, event: 'eye',
     time: '00h45', customer: 'Cego', name: 'Dry Martini com olho', recipeName: 'Dry Martini',
     dialogue: 'Você enxerga coisas demais neste lugar. Um Dry Martini. Com um de seus olhos.',
+    // Felipe (14/12/2026): ele pede o olho "no mesmo tom com que pediria gelo". Recusar até o fim
+    // faz o barman tentar ir embora: o Proprietário aparece, o piano e o salão se calam, as luzes
+    // piscam e todos encaram com o rosto quebrado (cue 'owner') até ele aceitar.
+    conversation: {
+      start: {
+        line: 'Um Dry Martini, bem seco. Bastante gelo. E põe o seu olho.',
+        voice: 'pedido',
+        choices: [
+          { text: 'Um olho. Claro… o esquerdo ou o direito?', closing: 'Tanto faz. Eu não vou ver mesmo.' },
+          { text: 'Meu olho? Você tá ficando maluco? Não vou fazer isso.', next: 'insist' },
+        ],
+      },
+      insist: {
+        line: 'Como não? Você vai fazer. Agora.',
+        voice: 'reclama2',
+        choices: [{ text: 'Não. Eu não vou fazer.', next: 'firm' }],
+      },
+      firm: {
+        speaker: 'barman',
+        line: 'Não vou. Procura outro bar. Pra mim já deu.',
+        choices: [{ text: 'Tirar o avental e ir embora', next: 'owner' }],
+      },
+      owner: {
+        speaker: 'owner',
+        line: 'Você assinou o contrato.',
+        voice: 'intro_v4/dono_assina4',
+        cue: 'owner',
+        wait: 7,
+        choices: [{ text: 'Tá. Eu faço. Eu faço aqui.', closing: 'Eu sabia. A gente ouve quando alguém muda de ideia.' }],
+      },
+    },
     ingredients: { gin: 1, dry_vermouth: 1, ice: 1, eye: 1 },
     technique: 'stir', glass: 'coupe',
     instructions: 'Coloque gin, vermute seco e gelo na taça Coupe. Mexa com a colher.',
@@ -197,6 +248,7 @@ export const ORDERS = [
 ];
 
 function checkMenu() {
+  for (const order of ORDERS) checkConversation(order);
   const ids = new Set();
   for (const order of ORDERS) {
     if (

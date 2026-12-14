@@ -36,6 +36,14 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   const click = (id) => page.locator('#' + id).click();
   const feedback = () => page.locator('#feedback').innerText();
+  /** Caderno: escolhe a primeira resposta `steps` vezes (o botão aparece quando a cena acaba). */
+  const notebookTalk = async (steps) => {
+    for (let i = 0; i < steps; i++) {
+      await page.locator('#reply-0').waitFor({ timeout: 240000 });
+      await click('reply-0');
+      await page.waitForTimeout(150);
+    }
+  };
   const shot = async (name) => {
     if (!evidence) return;
     await mkdir(evidence, { recursive: true });
@@ -146,11 +154,16 @@ try {
     await page.waitForFunction((key) => window.__barman.station.locate('event-' + key), id, { timeout: 5000 });
     await special(id, into);
   };
-  // Sem GPU a Dama demora a atravessar o salão; a placa só aparece quando ela chega ao balcão.
-  const replyToLady = async () => {
-    await page.waitForFunction(() => window.__barman.station.isShown('reply'), {}, { timeout: 240000, polling: 500 });
-    await clickItem('reply');
-    await expect(/sangue no lugar do suco de tomate/, 'a Dama Pálida troca o tomate pelo sangue');
+  // Conversas com escolhas (conversation.js): `path` é a resposta escolhida em cada fala.
+  // Sem GPU o cliente demora a atravessar o salão; as plaquetas só aparecem quando ele chega ao
+  // balcão e a cena da vez acaba (luzes, Proprietário).
+  const talkThrough = async (path, closing) => {
+    for (const choice of path) {
+      await page.waitForFunction((id) => window.__barman.station.isShown(id), 'reply-' + choice, { timeout: 240000, polling: 500 });
+      await clickItem('reply-' + choice);
+    }
+    assert.equal((await state()).replied, true, 'conversa encerrada');
+    await expect(closing, 'última fala do cliente');
   };
   const serve3d = async (name) => {
     await clickItem('glass');
@@ -216,8 +229,8 @@ try {
   await portion('ice', 'glass');
   await special('slug_slime');
   await serve3d('Moscow Mule com gosma');
-  // 9 Bloody Mary com sangue (conversa, seringa)
-  await replyToLady();
+  // 9 Bloody Mary com sangue (conversa, seringa): recusa, as luzes piscam e ele cede
+  await talkThrough([0, 1, 0], /não gosta de ouvir não/);
   await chooseGlass('highball');
   for (const bottle of ['vodka', 'lemon_juice']) await pour(bottle, 'glass');
   await portion('ice', 'glass');
@@ -242,7 +255,8 @@ try {
   await portion('lime', 'glass');
   await portion('ice', 'glass');
   await serve3d('Gin-tônica');
-  // 12 Dry Martini com olho
+  // 12 Dry Martini com olho: recusa até tentar ir embora; o Proprietário aparece e o salão encara
+  await talkThrough([1, 0, 0, 0], /muda de ideia/);
   await chooseGlass('coupe');
   for (const bottle of ['gin', 'dry_vermouth']) await pour(bottle, 'glass');
   await portion('ice', 'glass');
@@ -400,9 +414,9 @@ try {
   await glass('mug');
   await add('glass', 'vodka', 'ginger_beer', 'lemon_juice', 'ice', 'special');
   await deliver('Moscow Mule com gosma');
-  // 9 Bloody Mary com sangue
+  // 9 Bloody Mary com sangue: aceita de primeira (caderno)
   await tab('order');
-  await click('reply');
+  await notebookTalk(2);
   await tab('bench');
   await glass('highball');
   await add('glass', 'vodka', 'lemon_juice', 'ice', 'body');
@@ -418,7 +432,9 @@ try {
   await glass('highball');
   await add('glass', 'gin', 'tonic_water', 'lime', 'ice');
   await deliver('Gin-tônica');
-  // 12 Dry Martini com olho
+  // 12 Dry Martini com olho: aceita de primeira (caderno)
+  await tab('order');
+  await notebookTalk(1);
   await tab('bench');
   await glass('coupe');
   await add('glass', 'gin', 'dry_vermouth', 'ice', 'body');

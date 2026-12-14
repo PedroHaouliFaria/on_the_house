@@ -652,3 +652,20 @@ body.intro .vessel-note,
 body.intro .hud {
   display: none !important;
 }
+
+/* Respostas da conversa (Bloody Mary, Cego): uma em cima da outra */
+.replies {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.6rem 0;
+}
+.replies .seal-button {
+  white-space: normal;
+  text-align: center;
+  font-style: italic;
+}
+.replies-wait {
+  margin: 0;
+  opacity: 0.6;
+  letter-spacing: 0.3em;
+}
