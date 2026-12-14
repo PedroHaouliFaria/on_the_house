@@ -36,6 +36,8 @@ interface Hand extends Holder {
   lastPos: THREE.Vector3;
   lastRot: THREE.Quaternion;
   cursor: THREE.Object3D;
+  /** linha do controle: só aparece apontando para um botão (pointable) */
+  line?: THREE.Line;
   gripPressed?: boolean;
   selectPressed?: boolean;
   rawGrip?: boolean;
@@ -444,7 +446,24 @@ export function bindControls(o: ControlsOptions) {
       for (const sh of shellsOf(item)) sh.visible = true;
     } else glowing.delete(holder);
   }
+  /**
+   * Felipe (14/12/2026): "aquela linha que sai do controle que a gente tirou [...] apareca pra
+   * clicar no altura e no pausar e no chat". A linha volta só para os botões de longe: Altura,
+   * Pausar e as respostas da conversa. Para pegar objetos continua sem linha (só a mão).
+   */
+  const pointable = (id: string) => id === 'pause' || id === 'height' || id.startsWith('reply-');
+  function showLine(holder: Holder | undefined, item: Item | null) {
+    const hand = holder as Hand | undefined;
+    if (!hand?.line) return;
+    const on = Boolean(item && !hand.held && pointable(item.id));
+    hand.line.visible = on;
+    if (!on) return;
+    hand.aim.getWorldPosition(here);
+    item!.obj.getWorldPosition(point);
+    hand.line.scale.z = Math.max(0.05, here.distanceTo(point) / 1.2);
+  }
   function mark(item: Item | null, cursorRing: THREE.Object3D, holder?: Holder) {
+    showLine(holder, item);
     const canGrab = Boolean(item && holder && !holder.held && !holder.isMouse && grabbable(item));
     if (holder && !holder.isMouse) glow(holder, canGrab ? item : null);
     cursorRing.visible = Boolean(item) && !canGrab;
@@ -898,12 +917,13 @@ export function bindControls(o: ControlsOptions) {
     );
     aim.add(line);
     // Felipe (11/12/2026): "remover a linha das maos, parece que ta pra pegar de longe mas so da pra
-    // pegar com a mao". O raio continua (placas e páginas longe), mas a linha não aparece.
+    // pegar com a mao". O raio continua (placas e páginas longe), mas a linha só aparece apontando
+    // para Altura, Pausar e as respostas da conversa (showLine, 14/12/2026).
     line.visible = false;
     el.visible = aim.visible = false;
     const hand: Hand = {
       side, el, aim, source: null, held: null, motion: newMotion(), previous: vec(),
-      velocity: vec(), spin: vec(), lastPos: vec(), lastRot: new THREE.Quaternion(), cursor: cursors[hands.length],
+      velocity: vec(), spin: vec(), lastPos: vec(), lastRot: new THREE.Quaternion(), cursor: cursors[hands.length], line,
     };
     hands.push(hand);
     allHolders.push(hand);
@@ -1188,7 +1208,7 @@ export function bindControls(o: ControlsOptions) {
     debugGlow: () => [...glowing.entries()].map(([h, it]) => ({ side: (h as Hand).side, id: it.id })),
     /** Estado das mãos para diagnóstico nos ensaios. */
     debugHands: () =>
-      hands.map((h) => ({ side: h.side, visible: h.el.visible, held: h.held?.id ?? null, speed: h.velocity.length(), motion: { ...h.motion }, pos: h.el.position.toArray() })),
+      hands.map((h) => ({ side: h.side, visible: h.el.visible, held: h.held?.id ?? null, speed: h.velocity.length(), motion: { ...h.motion }, pos: h.el.position.toArray(), line: Boolean(h.line?.visible) })),
     releaseAll,
     restoreThrown,
     /** Tira os copos largados (próximo cliente ou turno novo). */

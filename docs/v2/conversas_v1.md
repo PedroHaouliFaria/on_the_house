@@ -30,6 +30,7 @@ Antes, só a Dama Pálida tinha uma conversa (uma plaqueta "Estamos sem suco de 
   - [Se é o que a senhora quer… sai um Bloody Mary da casa.] → **Dama:** "Que cavalheiro. Tira do braço, sem medo. A casa cuida do resto." Preparo liberado.
   - [Como assim? Não.] →
 - **Você:** "Como assim, com sangue? A senhora tá ficando maluca?"
+  - **Dama Pálida** (já com as luzes falhando, em gibberish): "Maluca? Querido, maluco é quem diz não para esta casa. Olha as luzes."
   - Todas as luzes do bar falham (luminárias do salão, a luz sobre o balcão, a luz assada e a ambiente): um surto forte de 1,5 s e depois um tremor nervoso; o salão se cala. A resposta aparece depois de 2,6 s.
   - [Tá bom… tá bom. Vou fazer aqui.] → as luzes se estabilizam e as conversas voltam. **Dama:** "Assim é melhor. Esta casa não gosta de ouvir não."
 
@@ -45,6 +46,7 @@ Sem mudança: o piano e as conversas do salão seguem enquanto ele trabalha.
 - **Cego:** "Como não? Você vai fazer. Agora."
   - [Não. Eu não vou fazer.] →
 - **Você:** "Não vou. Procura outro bar. Pra mim já deu."
+- **Cego:** "Então vai. Vai embora. Vamos ver até onde você chega."
   - [Tirar o avental e ir embora] →
 - **A cena do contrato:**
   1. O bartender pisca (a vista escurece por ~1 s). Ao abrir os olhos, o **Proprietário** está no balcão, ao lado do Cego, de frente para ele: "Você assinou o contrato." (voz do dono na introdução)
@@ -65,3 +67,8 @@ Sem mudança: o piano e as conversas do salão seguem enquanto ele trabalha.
 1. Testar no **Quest de verdade**: legibilidade das plaquetas, força do piscar das luzes e se o grave fica bom no fone do óculos.
 2. As vozes continuam em gibberish das gravações que já existiam (`pergunta`, `pedido`, `reclama2`; o Proprietário usa `intro_v4/dono_assina4`). Falas novas de voz precisam de créditos da ElevenLabs.
 3. Os clientes viram o corpo inteiro (os modelos não têm cabeça separada); quem está sentado gira na cadeira.
+
+## Ajustes do mesmo dia (teste do Felipe)
+
+- **Conversa de verdade:** quando o bartender fala, a fala dele fica ~2 s na legenda e então o cliente responde (campo `then` do nó, com voz em gibberish). Em todas as falas, as respostas só aparecem quando o cliente termina de falar (`voices.speaking()`; no máximo 9 s).
+- **Linha do controle:** volta só ao apontar para Altura, Pausar e as plaquetas de resposta.

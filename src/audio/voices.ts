@@ -17,6 +17,7 @@ export function createCustomerVoices(listener: THREE.AudioListener, anchor: THRE
   anchor.add(speaker);
   let level = 1;
   let wanted = '';
+  let loading = false;
 
   function load(key: string) {
     let b = buffers.get(key);
@@ -45,16 +46,24 @@ export function createCustomerVoices(listener: THREE.AudioListener, anchor: THRE
         }
         return null;
       };
+      loading = true;
       void first().then((buffer) => {
-        if (!buffer || wanted !== key) return;
+        if (wanted !== key) return;
+        loading = false;
+        if (!buffer) return;
         if (speaker.isPlaying) speaker.stop();
         speaker.setBuffer(buffer);
         speaker.setVolume(level);
         speaker.play();
       });
     },
+    /** Alguém está falando agora (ou a fala pedida ainda está carregando). */
+    speaking() {
+      return speaker.isPlaying || loading;
+    },
     stop() {
       wanted = '';
+      loading = false;
       if (speaker.isPlaying) speaker.stop();
     },
     setLevel(v: number) {

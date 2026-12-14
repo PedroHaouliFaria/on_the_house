@@ -4,6 +4,8 @@
 // Cada pedido pode ter `conversation`: nós com uma fala e as respostas do bartender.
 //   { line, speaker?: 'customer' | 'barman' | 'owner', voice?, cue?: 'flicker' | 'owner',
 //     wait?: segundos até as respostas aparecerem (a cena toca antes),
+//     then?: { line, voice? } — resposta do cliente logo depois de uma fala do bartender (a cena
+//       mostra a fala dele, depois a do cliente falando em gibberish, e só então as respostas),
 //     choices: [{ text, next?: id do próximo nó, closing?: última fala do cliente }] }
 // O primeiro nó é `start`. Uma resposta sem `next` encerra a conversa e libera o preparo.
 // Regras puras: o tempo de espera (`wait`) e os efeitos (`cue`) são da cena (station.ts).
@@ -44,6 +46,7 @@ export function talkView(order, talk) {
     cue: node.cue ?? null,
     wait: node.wait ?? 0,
     choices: node.choices.map((c) => c.text),
+    then: node.then ? { name: order.customer, speaker: 'customer', line: node.then.line, voice: node.then.voice ?? 'pedido' } : null,
   };
 }
 

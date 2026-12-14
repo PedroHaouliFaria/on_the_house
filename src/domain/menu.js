@@ -143,6 +143,8 @@ export const ORDERS = [
       refuse: {
         speaker: 'barman',
         line: 'Como assim, com sangue? A senhora tá ficando maluca?',
+        // ela responde (as luzes já falhando) antes de ele poder dizer qualquer coisa
+        then: { line: 'Maluca? Querido, maluco é quem diz não para esta casa. Olha as luzes.', voice: 'reclama3' },
         cue: 'flicker',
         wait: 2.6,
         choices: [{ text: 'Tá bom… tá bom. Vou fazer aqui.', closing: 'Assim é melhor. Esta casa não gosta de ouvir não.' }],
@@ -196,6 +198,7 @@ export const ORDERS = [
       firm: {
         speaker: 'barman',
         line: 'Não vou. Procura outro bar. Pra mim já deu.',
+        then: { line: 'Então vai. Vai embora. Vamos ver até onde você chega.', voice: 'reclama3' },
         choices: [{ text: 'Tirar o avental e ir embora', next: 'owner' }],
       },
       owner: {

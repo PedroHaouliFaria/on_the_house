@@ -109,15 +109,16 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       return;
     }
     // Conversa (conversation.js): cada fala tem a sua voz; a do próprio bartender fica muda.
-    const talk = session.talk as (TalkView & { voice: VoiceLine | null }) | null;
+    const talk = session.talk as TalkView | null;
+    const said = utterance();
     const line: VoiceLine | null = st.complaint
       ? (('reclama' + Math.min(3, Math.max(1, st.orderMistakes))) as VoiceLine)
       : talk
-        ? talk.speaker === 'barman'
+        ? said?.speaker === 'barman'
           ? null
-          : (talk.voice ?? 'pergunta')
+          : ((said?.voice as VoiceLine | null) ?? 'pergunta')
         : 'pedido';
-    const key = st.orderIndex + ':' + (talk?.id ?? '') + ':' + line + ':' + st.complaint;
+    const key = st.orderIndex + ':' + (talk?.id ?? '') + ':' + (said === (talk as { then?: unknown } | null)?.then ? 'then' : '') + line + ':' + st.complaint;
     if (key === lastVoiceKey) return;
     lastVoiceKey = key;
     if (!line) voices.stop();
@@ -931,7 +932,17 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     // o Proprietário é baixado quando o pedido com a cena dele começa
     if (session.order?.conversation && Object.values(session.order.conversation).some((n: any) => n.cue === 'owner'))
       void talkFx.prefetch();
-    const ready = talkFx.update(dt, st.orderIndex, talk) && Boolean(talk);
+    const key = talk ? st.orderIndex + ':' + talk.id : '';
+    if (key !== talkKey) {
+      talkKey = key;
+      talkClock = 0;
+    }
+    talkClock += dt;
+    const answered = !(talk as { then?: unknown } | null)?.then || talkClock >= BARMAN_BEAT + 0.4;
+    // as respostas esperam o cliente terminar de falar (no máximo 7 s de voz)
+    const quiet = !voices.speaking() || talkClock > 9;
+    const ready = talkFx.update(dt, st.orderIndex, talk) && Boolean(talk) && answered && quiet && talkClock > 0.6;
+    if (!st.complaint) drawSpeech();
     if (ready !== talkReady) {
       talkReady = ready;
       callbacks.onTalkReady?.(ready);
@@ -1030,6 +1041,33 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     if (part === 'blood') controls.holdInHand(toolHand, 'blood', true);
     else if (part !== 'heart') landing = { id: part, at: tip.clone(), vel: new THREE.Vector3(0, 0.4, 0), landed: false };
   }
+  // Conversa: a fala do bartender fica uns segundos na legenda e então o cliente responde
+  // (`then`, em gibberish); as respostas só aparecem quando ele termina de falar.
+  let talkKey = '';
+  let talkClock = 0;
+  const BARMAN_BEAT = 2.2;
+  type Said = { name: string; speaker: string; line: string; voice?: string | null };
+  function utterance(): Said | null {
+    const talk = session.talk as (TalkView & { then: Said | null; name: string; line: string; voice: string | null }) | null;
+    if (talk?.then && talkClock >= BARMAN_BEAT) return talk.then;
+    if (talk) return talk;
+    return session.line as Said | null;
+  }
+  function drawSpeech() {
+    const state = session.state;
+    const said = utterance();
+    speech.draw(
+      state.paused
+        ? { line: 'Turno em pausa', tone: 'system' }
+        : session.order && said
+          ? {
+              speaker: said.name,
+              line: state.complaint || said.line,
+              tone: state.complaint ? 'complaint' : said.speaker === 'barman' ? 'self' : said.speaker === 'owner' ? 'owner' : 'normal',
+            }
+          : { line: '' },
+    );
+  }
   function render(state: any) {
     showTips(state.tips);
     bodyFx.sync({ effects: state.body.effects, dead: state.dead });
@@ -1074,19 +1112,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     lastState = state;
     writePage();
     drawSlip();
-    const order = session.order;
-    const said = session.line as { name: string; speaker: string; line: string } | null;
-    speech.draw(
-      state.paused
-        ? { line: 'Turno em pausa', tone: 'system' }
-        : order && said
-          ? {
-              speaker: said.name,
-              line: said.line,
-              tone: state.complaint ? 'complaint' : said.speaker === 'barman' ? 'self' : said.speaker === 'owner' ? 'owner' : 'normal',
-            }
-          : { line: '' },
-    );
+    drawSpeech();
     drawReplies();
     toggle.draw(
       state.phase === 'finished'
