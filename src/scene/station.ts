@@ -962,7 +962,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     }
     // O coração fica no peito aberto (no VR); no computador, no pires.
     const heart = bodySources.get('heart')!;
-    if (xr && heart.visible && !cutscene) heart.position.copy(root.worldToLocal(player.chestPosition(chestAt)));
+    if (xr && heart.visible && !cutscene) heart.position.copy(root.worldToLocal(player.heartPosition(chestAt)));
     else heart.position.copy(bodyRest);
     if (landing) {
       const source = bodySources.get(landing.id)!;

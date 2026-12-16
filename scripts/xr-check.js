@@ -329,7 +329,11 @@ try {
   async function talkThrough(path) {
     for (const choice of path) {
       const id = 'reply-' + choice;
-      await page.waitForFunction((key) => window.__barman.station.isShown(key), id, { timeout: 90000, polling: 200 });
+      await page.waitForFunction((key) => window.__barman.station.isShown(key), id, { timeout: 90000, polling: 200 }).catch(async (e) => {
+        // diagnóstico: em que nó a conversa parou e o que a cena estava esperando
+        const d = await page.evaluate(() => ({ state: { talk: window.__barman.game?.state?.talk, order: window.__barman.game?.state?.orderIndex }, fx: window.__barman.station.talkDebug?.() }));
+        throw new Error('resposta ' + choice + ' não apareceu: ' + JSON.stringify(d) + ' · ' + e.message);
+      });
       const p = await where(id);
       await pose(R, [p.x, p.y, p.z + 0.05]);
       await wait(slow(250));

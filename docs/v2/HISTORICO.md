@@ -366,3 +366,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 → Confirmado: as conversas de 14/12 nunca tinham entrado na main. Os dois commits delas (`a657015`, `b5d1bf1`) entraram sem mudança neste branch, feito da main `4c6dcc7`.
 → Água tônica: faltava na tabela de cores do copo (`src/scene/glass-contents.ts`), então a dose não subia o nível. Entraram também licor de café, angostura e suco de tomate, que tinham o mesmo buraco.
 → Caneta (`src/intro/game-intro.ts`, `src/intro/contract.ts`): a tinta saía com a ponta flutuando até 3 cm acima da folha; agora encosta a 1,2 cm e só solta a 2,2 cm; segurar o gatilho também escreve; a ponta é suavizada (sem tremor) e pousa na folha enquanto escreve; vibração firme ao encostar; a área de tinta é maior que a linha (nada some cortado) e o traço sai em curvas.
+
+**Felipe (16/12/2026):** "remover as bolas de onde cortar no corporais e ao cortar o coracao ele deve continuar dentor do corpo e pegar o coraca de dentro nao na frente"
+→ `src/scene/body.ts`: nenhum marcador (bola de latão) aparece mais; os pontos de corte continuam valendo. O corte do coração é no próprio peito (antes 26 cm à frente) e o coração fica dentro, saindo pela ferida aberta (mais larga); a mão entra no peito para pegá-lo (`heartPosition`).
