@@ -359,3 +359,10 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (14/12/2026):** "e ta ruim como ficou a interaca ocom a pesssoa a gente fala que ela ta maluca e depois ela sem falar nada ja pede para a gente responder. deve ter a conversa dela faladno giberish deve parecer conversa mesmo."
 → Depois de uma fala do bartender o cliente responde (campo `then`, com voz em gibberish), e as respostas só aparecem quando ele termina de falar. Ver [conversas_v1.md](conversas_v1.md).
+
+## 16/12/2026 · conversas na main, água tônica e caneta (branch `feat/conversas-tonica-caneta`)
+
+**Felipe (16/12/2026):** "agua tonica nao ta subindo / escrever no contato ta estranho caneta ta ruim / e verifique se voce ta na main mesom pois nao ta dando pra escolhe r opcao de resposta parece estar bugado [...] ela so ta fladno do suco de tomare que nao tem e do sangue mas ta sem toda aquela expeirencia que a gente moontou. corrija"
+→ Confirmado: as conversas de 14/12 nunca tinham entrado na main. Os dois commits delas (`a657015`, `b5d1bf1`) entraram sem mudança neste branch, feito da main `4c6dcc7`.
+→ Água tônica: faltava na tabela de cores do copo (`src/scene/glass-contents.ts`), então a dose não subia o nível. Entraram também licor de café, angostura e suco de tomate, que tinham o mesmo buraco.
+→ Caneta (`src/intro/game-intro.ts`, `src/intro/contract.ts`): a tinta saía com a ponta flutuando até 3 cm acima da folha; agora encosta a 1,2 cm e só solta a 2,2 cm; segurar o gatilho também escreve; a ponta é suavizada (sem tremor) e pousa na folha enquanto escreve; vibração firme ao encostar; a área de tinta é maior que a linha (nada some cortado) e o traço sai em curvas.

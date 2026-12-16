@@ -33,6 +33,11 @@ const LIQUIDS: Record<string, [string, number]> = {
   campari: ['#c0101e', 0.9],
   sweet_vermouth: ['#5e1214', 0.9],
   soda_water: ['#e6f1f3', 0.25],
+  // Felipe (16/12/2026): "agua tonica nao ta subindo" (faltava aqui, o copo ignorava a dose)
+  tonic_water: ['#e4efdc', 0.3],
+  licor_cafe: ['#2a140a', 0.95],
+  angostura: ['#5a1a0c', 0.9],
+  tomato_juice: ['#b3261a', 0.95],
   dry_vermouth: ['#ece3b8', 0.45],
   vodka: ['#f0f4f5', 0.25],
   ginger_beer: ['#d6ae62', 0.75],

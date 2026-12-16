@@ -613,6 +613,10 @@ export async function createGameIntro(opts: {
     lifted: 0,
     hand: null as XRInputSource | null,
     buzz: 0,
+    /** a ponta está no papel (com folga para sair: encosta a 1,2 cm, sai a 2,2 cm) */
+    touching: false,
+    /** ponta suavizada (espaço da prancheta): tira o tremor da mão sem atrasar o traço */
+    smooth: null as THREE.Vector3 | null,
     /** mouse no computador */
     mouse: null as null | { x: number; y: number; down: boolean },
   };
@@ -648,7 +652,8 @@ export async function createGameIntro(opts: {
     }
     return out;
   }
-  const signHelp = () => subs.show('', xr ? 'Pegue a caneta e assine na linha acesa.' : 'Clique e arraste sobre a linha acesa para assinar.', 6);
+  const signHelp = () =>
+    subs.show('', xr ? 'Pegue a caneta e assine na linha acesa: encoste a ponta no papel ou segure o gatilho.' : 'Clique e arraste sobre a linha acesa para assinar.', 6);
   function beginSigning() {
     sign.active = true;
     sign.waited = 0;
@@ -670,6 +675,8 @@ export async function createGameIntro(opts: {
     sign.mode = mode;
     sign.hand = null;
     sign.mouse = null;
+    sign.touching = false;
+    sign.smooth = null;
     contract.setHint(0);
     audio.fade('pen', mode === 'auto' ? 0.8 : 0, 0.15);
   }
@@ -721,7 +728,13 @@ export async function createGameIntro(opts: {
         nibWorld = use.nib;
         penQ = use.q;
         const local = sv.b.copy(use.nib).applyMatrix4(sv.inv);
-        down = local.y < 0.03; // 3 cm de folga: no VR o papel não segura a mão
+        // Felipe (16/12/2026): "escrever no contato ta estranho caneta ta ruim". Antes a tinta saía
+        // com a ponta flutuando até 3 cm acima da folha (escrevia no ar e ligava traços). Agora a
+        // ponta encosta a 1,2 cm e só sai a 2,2 cm (sem piscar na borda); segurar o gatilho
+        // também escreve, para quem não acha o papel sem resistência na mão.
+        const trigger = Boolean(sign.hand?.gamepad?.buttons?.[0]?.pressed) && local.y < 0.06;
+        const touch = local.y < (sign.touching ? 0.022 : 0.012);
+        down = touch || trigger;
       }
     } else if (sign.mouse) {
       mouseRay.setFromCamera(new THREE.Vector2(sign.mouse.x, sign.mouse.y), camera);
@@ -737,20 +750,38 @@ export async function createGameIntro(opts: {
     }
     let moved = 0;
     if (nibWorld) {
-      const local = sv.b.copy(nibWorld).applyMatrix4(sv.inv);
+      const raw = sv.b.copy(nibWorld).applyMatrix4(sv.inv);
+      // suavização que acompanha a velocidade: parada, firma a ponta; rápida, segue quase sem atraso
+      if (!sign.smooth || raw.distanceTo(sign.smooth) > 0.05) sign.smooth = raw.clone();
+      else {
+        const speed = raw.distanceTo(sign.smooth) / Math.max(dt, 1 / 120);
+        const k = THREE.MathUtils.clamp(0.35 + speed * 2.5, 0.35, 0.9);
+        sign.smooth.lerp(raw, k);
+      }
+      const local = sign.smooth;
       const line = contract.toLine(local);
+      const touchedNow = down && !sign.touching;
+      sign.touching = down;
       moved = contract.ink(line.u, line.v, down);
-      // a caneta não atravessa o papel
-      pen.position.set(local.x, Math.max(local.y, 0.008), local.z);
+      // a caneta não atravessa o papel; escrevendo, a ponta pousa na folha (onde a tinta sai)
+      pen.position.set(local.x, down ? 0.008 : Math.max(local.y, 0.008), local.z);
+      if (touchedNow && sign.hand) {
+        // um toque firme quando a ponta encosta: a mão sente o papel
+        (sign.hand.gamepad?.hapticActuators?.[0] as unknown as { pulse?: (v: number, ms: number) => void } | undefined)?.pulse?.(0.45, 35);
+        sign.buzz = 0.06;
+      }
       if (penQ) pen.quaternion.copy(contract.group.getWorldQuaternion(sv.q).invert().multiply(penQ));
       else pen.rotation.set(0.55, 0, -0.4);
       // vibração leve enquanto a ponta raspa o papel
       sign.buzz -= dt;
       if (down && moved > 0 && sign.hand && sign.buzz <= 0) {
         sign.buzz = 0.06;
-        (sign.hand.gamepad?.hapticActuators?.[0] as unknown as { pulse?: (v: number, ms: number) => void } | undefined)?.pulse?.(0.18, 25);
+        (sign.hand.gamepad?.hapticActuators?.[0] as unknown as { pulse?: (v: number, ms: number) => void } | undefined)?.pulse?.(0.22, 25);
       }
-    } else contract.ink(0, 0, false);
+    } else {
+      sign.touching = false;
+      contract.ink(0, 0, false);
+    }
     audio.fade('pen', moved > 0 ? 0.8 : 0, 0.08);
     // assinou o bastante e tirou a caneta do papel: está assinado
     sign.lifted = down ? 0 : sign.lifted + dt;

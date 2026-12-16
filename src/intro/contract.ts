@@ -172,23 +172,38 @@ export function createContract() {
   group.add(paper);
 
   // assinatura do jogador: textura própria, redesenhada enquanto a caneta anda
-  const sw = 512;
-  const sh = 160;
+  // retângulo da linha do CONTRATADO (na folha: x 0,56–0,92; um pouco acima da linha em y 0,9)
+  const lineW = PW * 0.36;
+  const lineH = lineW * (160 / 512);
+  const aspect = lineH / lineW;
+  // v2 (Felipe, 16/12/2026: "escrever no contrato ta estranho caneta ta ruim"): a tinta não fica
+  // mais presa à faixa estreita da linha; a textura cobre uma área folgada em volta dela (o que
+  // passa da linha também aparece, em vez de sumir cortado) e o traço sai em curvas suaves.
+  const U0 = -0.15;
+  const U1 = 1.15;
+  const V0 = -0.9;
+  const V1 = 1.6;
+  const sw = 768;
+  const sh = Math.round((sw * ((V1 - V0) * lineH)) / ((U1 - U0) * lineW));
   const sc = document.createElement('canvas');
   sc.width = sw;
   sc.height = sh;
   const sg = sc.getContext('2d')!;
   const sTex = new THREE.CanvasTexture(sc);
   sTex.colorSpace = THREE.SRGBColorSpace;
-  // retângulo da linha do CONTRATADO (na folha: x 0,56–0,92; um pouco acima da linha em y 0,9)
-  const lineW = PW * 0.36;
-  const lineH = lineW * (sh / sw);
-  const sig = new THREE.Mesh(new THREE.PlaneGeometry(lineW, lineH), new THREE.MeshBasicMaterial({ map: sTex, transparent: true }));
+  sTex.anisotropy = 8;
+  const sig = new THREE.Mesh(
+    new THREE.PlaneGeometry(lineW * (U1 - U0), lineH * (V1 - V0)),
+    new THREE.MeshBasicMaterial({ map: sTex, transparent: true, depthWrite: false }),
+  );
   sig.rotation.x = -Math.PI / 2;
   const sigX = -PW / 2 + PW * 0.74;
   const sigZ = -PH / 2 + PH * 0.9 - lineH * 0.45 + 0.012;
-  sig.position.set(sigX, 0.0075, sigZ);
+  // o centro da área folgada, em coordenadas da linha
+  sig.position.set(sigX - lineW / 2 + ((U0 + U1) / 2) * lineW, 0.0075, sigZ - lineH / 2 + ((V0 + V1) / 2) * lineH);
   group.add(sig);
+  const px = (u: number) => ((u - U0) / (U1 - U0)) * sw;
+  const py = (v: number) => ((v - V0) / (V1 - V0)) * sh;
   const path = signaturePath();
   let progress = 0;
   let dry = 0;
@@ -200,46 +215,51 @@ export function createContract() {
   let own = false;
   let inked = 0;
   let hint = 0;
-  const aspect = sh / sw;
+  /** traço suave: curvas pelos pontos médios (sem quinas do tremor da mão) */
+  function smoothLine(line: [number, number][]) {
+    if (!line.length) return;
+    sg.beginPath();
+    sg.moveTo(px(line[0][0]), py(line[0][1]));
+    if (line.length === 1) {
+      sg.lineTo(px(line[0][0]) + 0.5, py(line[0][1]));
+    } else {
+      for (let i = 1; i < line.length - 1; i++) {
+        const [u, v] = line[i];
+        const [nu, nv] = line[i + 1];
+        sg.quadraticCurveTo(px(u), py(v), px((u + nu) / 2), py((v + nv) / 2));
+      }
+      const [lu, lv] = line[line.length - 1];
+      sg.lineTo(px(lu), py(lv));
+    }
+    sg.stroke();
+  }
   function drawSignature() {
     sg.clearRect(0, 0, sw, sh);
     if (hint > 0.01) {
       // onde assinar: a linha acende em âmbar e um "x" marca o começo
       sg.strokeStyle = `rgba(255, 176, 90, ${0.25 + 0.6 * hint})`;
-      sg.lineWidth = 3;
+      sg.lineWidth = 4;
       sg.lineCap = 'round';
       sg.beginPath();
-      sg.moveTo(0.04 * sw, 0.86 * sh);
-      sg.lineTo(0.96 * sw, 0.86 * sh);
-      sg.moveTo(0.02 * sw, 0.5 * sh);
-      sg.lineTo(0.08 * sw, 0.72 * sh);
-      sg.moveTo(0.08 * sw, 0.5 * sh);
-      sg.lineTo(0.02 * sw, 0.72 * sh);
+      sg.moveTo(px(0.04), py(0.86));
+      sg.lineTo(px(0.96), py(0.86));
+      sg.moveTo(px(0.02), py(0.5));
+      sg.lineTo(px(0.08), py(0.72));
+      sg.moveTo(px(0.08), py(0.5));
+      sg.lineTo(px(0.02), py(0.72));
       sg.stroke();
     }
     const wet = new THREE.Color('#0c0b10');
     const dried = new THREE.Color('#9a140e');
     sg.strokeStyle = '#' + wet.clone().lerp(dried, dry).getHexString();
-    sg.lineWidth = 5;
+    sg.lineWidth = 6.5;
     sg.lineCap = 'round';
     sg.lineJoin = 'round';
     if (own) {
-      for (const line of strokes) {
-        if (!line.length) continue;
-        sg.beginPath();
-        sg.moveTo(line[0][0] * sw, line[0][1] * sh);
-        for (const [u, v] of line.slice(1)) sg.lineTo(u * sw, v * sh);
-        if (line.length === 1) sg.lineTo(line[0][0] * sw + 0.5, line[0][1] * sh);
-        sg.stroke();
-      }
+      for (const line of strokes) smoothLine(line);
     } else {
       const upto = Math.floor(progress * (path.length - 1));
-      if (upto >= 1) {
-        sg.beginPath();
-        sg.moveTo(path[0][0] * sw, path[0][1] * sh);
-        for (let i = 1; i <= upto; i++) sg.lineTo(path[i][0] * sw, path[i][1] * sh);
-        sg.stroke();
-      }
+      if (upto >= 1) smoothLine(path.slice(0, upto + 1));
     }
     sTex.needsUpdate = true;
   }
@@ -289,7 +309,7 @@ export function createContract() {
      * larguras da linha. Fora da faixa da assinatura a caneta não escreve.
      */
     ink(u: number, v: number, down: boolean) {
-      if (!down || u < -0.1 || u > 1.1 || v < -0.6 || v > 1.4) {
+      if (!down || u < U0 + 0.02 || u > U1 - 0.02 || v < V0 + 0.04 || v > V1 - 0.04) {
         stroke = null;
         return 0;
       }
@@ -302,7 +322,7 @@ export function createContract() {
       }
       const [lu, lv] = stroke[stroke.length - 1];
       const d = Math.hypot(u - lu, (v - lv) * aspect);
-      if (d < 0.004) return 0;
+      if (d < 0.006) return 0;
       stroke.push([u, v]);
       inked += d;
       drawSignature();
