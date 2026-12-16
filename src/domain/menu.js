@@ -1,3 +1,4 @@
+import { checkConversation } from './conversation.js';
 // Uma unidade corresponde a uma dose ou porção virtual.
 export const INGREDIENTS = {
   rum: { name: 'Rum', kind: 'liquid' },
@@ -122,13 +123,34 @@ export const ORDERS = [
   {
     id: 'bloody_mary_blood', number: 9, act: 3, event: 'blood',
     time: '00h00', customer: 'Dama Pálida', name: 'Bloody Mary com sangue', recipeName: 'Bloody Mary',
-    // Conversa antes do pedido (protótipo do João): ela pede o clássico, o bartender avisa que
-    // o suco de tomate acabou e ela troca o tomate pelo sangue dele.
+    // Conversa com escolhas (Felipe, 14/12/2026: "ao inves de a gente so fazer, vamos ter esas
+    // interacao"). Ela pede o clássico, o bartender avisa que o tomate acabou e ela pede sangue.
+    // Recusar faz as luzes do bar piscarem (cue 'flicker') até ele ceder. Ver conversation.js.
     conversation: {
-      ask: 'Um Bloody Mary, por favor.',
-      reply: 'Estamos sem suco de tomate.',
+      start: {
+        line: 'Um Bloody Mary, querido. Daqueles que mancham a boca.',
+        voice: 'pergunta',
+        choices: [{ text: 'O suco de tomate acabou. Posso oferecer outro drink?', next: 'blood' }],
+      },
+      blood: {
+        line: 'Não precisa. Pode fazer com sangue. O seu ainda tá quentinho.',
+        voice: 'pedido',
+        choices: [
+          { text: 'Se a senhora insiste… sai um Bloody Mary da casa.', closing: 'Que cavalheiro. Do braço, querido. A casa cuida do resto.' },
+          { text: 'Com o meu sangue? Nem pensar.', next: 'refuse' },
+        ],
+      },
+      refuse: {
+        speaker: 'barman',
+        line: 'A senhora ouviu o que acabou de pedir?',
+        // ela responde (as luzes já falhando) antes de ele poder dizer qualquer coisa
+        then: { line: 'Ouvi, querido. E todo mundo ouviu a sua resposta.', voice: 'reclama3' },
+        cue: 'flicker',
+        wait: 2.6,
+        choices: [{ text: 'Tá bom. Eu faço.', closing: 'Pronto. Viu como é fácil voltar a ser gentil?' }],
+      },
     },
-    dialogue: 'Então use sangue no lugar do suco de tomate.',
+    dialogue: 'Pode fazer com sangue. O seu ainda tá quentinho.',
     ingredients: { vodka: 1, lemon_juice: 1, ice: 1, blood: 1 },
     bookIngredients: { vodka: 1, tomato_juice: 1, lemon_juice: 1, ice: 1 },
     technique: 'build', glass: 'highball',
@@ -137,17 +159,16 @@ export const ORDERS = [
   {
     id: 'martini_spider', number: 10, act: 3, event: 'spider',
     time: '00h15', customer: 'Homem Alongado', name: 'Martini com aranha', recipeName: 'Martini',
-    dialogue: 'Um Martini. Há algo no teto que gostaria que acrescentasse.',
+    dialogue: 'Um Martini. Tá vendo a aranha no teto? Ela já desceu um pouco desde que eu cheguei. Ponha no copo.',
     ingredients: { gin: 1, dry_vermouth: 1, ice: 1, spider: 1 },
     technique: 'stir', glass: 'coupe',
     instructions: 'Coloque gin, vermute seco e gelo na taça Coupe. Mexa com a colher.',
   },
   {
     // Cliente 11 do roteiro (personagens-e-curva.md): pedido comum de quem não percebe nada.
-    // A fala é provisória (11/12/2026), até o Felipe aprovar o texto.
     id: 'gin_tonic', number: 11, act: 3, event: null,
     time: '00h30', customer: 'Desavisada', name: 'Gin-tônica',
-    dialogue: 'Que lugar mais simpático! Uma gin-tônica, por favor. Com bastante gelo.',
+    dialogue: 'Oi! Ainda dá tempo de pedir? Uma gin-tônica com bastante gelo, por favor. Gostei daqui. Da rua eu nem percebi que tinha um bar.',
     ingredients: { gin: 1, tonic_water: 1, lime: 1, ice: 1 },
     technique: 'build', glass: 'highball',
     instructions: 'Monte no copo Highball: gin, água tônica, limão e gelo.',
@@ -155,7 +176,39 @@ export const ORDERS = [
   {
     id: 'dry_martini_eye', number: 12, act: 3, event: 'eye',
     time: '00h45', customer: 'Cego', name: 'Dry Martini com olho', recipeName: 'Dry Martini',
-    dialogue: 'Você enxerga coisas demais neste lugar. Um Dry Martini. Com um de seus olhos.',
+    dialogue: 'Um Dry Martini. Bem seco. Bastante gelo. E um olho seu.',
+    // Felipe (14/12/2026): ele pede o olho "no mesmo tom com que pediria gelo". Recusar até o fim
+    // faz o barman tentar ir embora: o Proprietário aparece, o piano e o salão se calam, as luzes
+    // piscam e todos encaram com o rosto quebrado (cue 'owner') até ele aceitar.
+    conversation: {
+      start: {
+        line: 'Um Dry Martini. Bem seco. Bastante gelo. E um olho seu.',
+        voice: 'pedido',
+        choices: [
+          { text: 'O esquerdo ou o direito?', closing: 'O que você usa pra mirar. Quero provar a diferença.' },
+          { text: 'Meu olho? Você perdeu o juízo.', next: 'insist' },
+        ],
+      },
+      insist: {
+        line: 'Eu pedi um só. Você ouviu muito bem.',
+        voice: 'reclama2',
+        choices: [{ text: 'Não vou fazer isso.', next: 'firm' }],
+      },
+      firm: {
+        speaker: 'barman',
+        line: 'Procura outro bar. Pra mim já deu.',
+        then: { line: 'A porta fica atrás de você. Vai lá. Quero ouvir você abrir.', voice: 'reclama3' },
+        choices: [{ text: 'Tirar o avental e ir embora', next: 'owner' }],
+      },
+      owner: {
+        speaker: 'owner',
+        line: 'Você assinou o contrato. Foi com a mão direita, lembra?',
+        voice: 'intro_v4/dono_assina4',
+        cue: 'owner',
+        wait: 7,
+        choices: [{ text: 'Tá. Eu faço. Deixa o avental aqui.', closing: 'Ouvi você pôr o avental de volta. Agora o meu Martini.' }],
+      },
+    },
     ingredients: { gin: 1, dry_vermouth: 1, ice: 1, eye: 1 },
     technique: 'stir', glass: 'coupe',
     instructions: 'Coloque gin, vermute seco e gelo na taça Coupe. Mexa com a colher.',
@@ -163,7 +216,7 @@ export const ORDERS = [
   {
     id: 'old_fashioned_ear', number: 13, act: 4, event: 'ear',
     time: '01h00', customer: 'Sem-Rosto', name: 'Old Fashioned com orelha', recipeName: 'Old Fashioned',
-    dialogue: 'Há muito barulho aqui. Um Old Fashioned. Com uma de suas orelhas.',
+    dialogue: 'Um Old Fashioned. Com a sua orelha. A que estiver virada pro piano.',
     ingredients: { whisky: 1, sugar: 1, angostura: 1, ice: 1, ear: 1 },
     technique: 'stir', glass: 'rocks',
     instructions: 'No copo Rocks, junte whisky, açúcar, Angostura e gelo. Mexa com a colher.',
@@ -171,8 +224,7 @@ export const ORDERS = [
   {
     id: 'black_russian_hand', number: 14, act: 4, event: 'hand',
     time: '01h15', customer: 'Colecionador', name: 'Black Russian com mão inteira', recipeName: 'Black Russian',
-    // Fala provisória: o devlog ainda não tem a do Colecionador (personagem novo do João).
-    dialogue: 'Eu coleciono mãos de bons bartenders. Um Black Russian. Com uma das suas, inteira.',
+    dialogue: 'Um Black Russian. Com a mão que você usa pra servir. Inteira, por favor. Eu gosto de ver onde o trabalho deixou calo.',
     ingredients: { vodka: 1, licor_cafe: 1, ice: 1, hand: 1 },
     technique: 'build', glass: 'rocks',
     instructions: 'Monte diretamente no copo Rocks com vodka, licor de café e gelo.',
@@ -180,7 +232,7 @@ export const ORDERS = [
   {
     id: 'daiquiri_teeth', number: 15, act: 4, event: 'teeth',
     time: '01h30', customer: 'Sorridente', name: 'Daiquiri com dentes', recipeName: 'Daiquiri',
-    dialogue: 'Que belo sorriso você tem. Gostaria de levar uma lembrança. Um Daiquiri, por favor.',
+    dialogue: 'Abre um pouquinho mais esse sorriso… Isso. Quero um Daiquiri com os da frente. Na foto, foram os que mais apareceram.',
     ingredients: { rum: 1, lemon_juice: 1, sugar_syrup: 1, ice: 1, teeth: 1 },
     technique: 'shake', glass: 'coupe',
     instructions: 'Coloque rum, suco de limão, xarope de açúcar e gelo na coqueteleira. Chacoalhe a coqueteleira e despeje na taça Coupe.',
@@ -188,7 +240,7 @@ export const ORDERS = [
   {
     id: 'last_beat_heart', number: 16, act: 4, event: 'heart',
     time: '01h45', customer: 'Proprietário', name: 'Última Batida com coração', recipeName: 'Última Batida',
-    dialogue: 'Você tem sido um excelente funcionário. Prepare-me a Última Batida com o seu coração. Depois disso, encerraremos seu expediente.',
+    dialogue: 'Pode fechar a conta dos outros. O último pedido é meu. Uma Última Batida, com o seu coração. Quando eu terminar, você pode bater o ponto.',
     ingredients: { rum: 1, licor_cafe: 1, ice: 1, heart: 1 },
     technique: 'build', glass: 'rocks',
     instructions: 'Monte diretamente no copo Rocks com rum, licor de café e gelo.',
@@ -197,6 +249,7 @@ export const ORDERS = [
 ];
 
 function checkMenu() {
+  for (const order of ORDERS) checkConversation(order);
   const ids = new Set();
   for (const order of ORDERS) {
     if (

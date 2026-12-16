@@ -203,6 +203,11 @@ export interface Pianist {
    * estranho apareceu: notas agudas que se arrastam).
    */
   sting(kind: 'bram' | 'sour' | 'resolve' | 'creep'): void;
+  /**
+   * Corte seco (cena do contrato, 14/12/2026: "O piano e todas as conversas cortam de uma vez"):
+   * `true` cala o piano em ~40 ms; `false` faz o pianista recomeçar a frase.
+   */
+  silence(on: boolean): void;
   /** diagnóstico: notas prontas e tocadas, pico do último compasso */
   stats(): { rendered: number; played: number; peak: number; state: string };
   dispose(): void;
@@ -262,13 +267,14 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
   let timer = 0;
   let wowPhase = 0;
   let strange = false;
+  let silenced = false;
 
   function applyStyle(when = ctx.currentTime) {
     muffle.frequency.setTargetAtTime(style.lowpass, when, 1.5);
     dry.gain.setTargetAtTime(1 - style.wet * 0.5, when, 1.5);
     send.gain.setTargetAtTime(style.wet, when, 1.5);
     // Felipe (11/12/2026): "aumente um pouco o som do piano": 0,9 → 1,2 (≈ +2,5 dB)
-    const target = !enabled ? 0 : paused ? 0.33 : 1.2;
+    const target = !enabled || silenced ? 0 : paused ? 0.33 : 1.2;
     volume.gain.setTargetAtTime(target, when, 0.6);
   }
 
@@ -372,7 +378,7 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
   function tick() {
     if (!playing) return;
     // Agenda com 1,2 s de antecedência (o relógio do áudio é preciso; o setTimeout não).
-    while (!ended && nextBarAt < ctx.currentTime + 1.2) nextBarAt = scheduleBar(Math.max(nextBarAt, ctx.currentTime + 0.05));
+    while (!ended && !silenced && nextBarAt < ctx.currentTime + 1.2) nextBarAt = scheduleBar(Math.max(nextBarAt, ctx.currentTime + 0.05));
     timer = window.setTimeout(tick, 200);
   }
 
@@ -431,6 +437,19 @@ export function createPianist(listener: THREE.AudioListener, anchor: THREE.Objec
         nextBarAt = Math.max(nextBarAt, at + 2.2);
       } else {
         notes.forEach((m, i) => play({ midi: m, at: at + i * 0.45, velocity: 0.28, length: 1.6, hand: 1 }));
+      }
+    },
+    silence(on) {
+      if (on === silenced) return;
+      silenced = on;
+      const now = ctx.currentTime;
+      volume.gain.cancelScheduledValues(now);
+      volume.gain.setValueAtTime(volume.gain.value, now);
+      if (on) volume.gain.linearRampToValueAtTime(0, now + 0.04);
+      else {
+        bar = 0; // recomeça do começo da frase, como quem retoma depois de um susto
+        nextBarAt = now + 0.8;
+        applyStyle(now + 0.6);
       }
     },
     stats() {

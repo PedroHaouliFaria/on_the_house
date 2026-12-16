@@ -143,6 +143,8 @@ export function playerBody(scene: THREE.Scene) {
   const stain = paint(sphere(torso, [0.045, -0.36, -0.035], 0.085, '#000'), BLOOD);
   stain.scale.set(1, 1.25, 0.13);
   const opening = paint(box(torso, [0, -0.34, -0.032], [0.033, 0.11, 0.012], '#000'), WOUND);
+  // aberto (sem o coração), o corte vira um buraco largo por onde o coração aparece
+  opening.scale.set(3.3, 1.25, 1);
   const segment = (length: number, radius: number, material: THREE.Material) => {
     const g = group(root);
     paint(box(g, [0, -length / 2, 0], [radius * 2, length, radius * 2], '#000'), material);
@@ -196,8 +198,16 @@ export function playerBody(scene: THREE.Scene) {
     last = '';
     dwell = 0;
   };
+  // Felipe (16/12/2026): "ao cortar o coracao ele deve continuar dentor do corpo e pegar o coraca
+  // de dentro nao na frente". Antes o corte e o coração ficavam 26 cm à frente do peito. Agora a
+  // faca corta no próprio peito (rente à abertura) e o coração fica dentro, atrás da ferida: a mão
+  // entra no peito para tirá-lo.
   function chestPosition(out: THREE.Vector3) {
-    return torso.localToWorld(out.set(0, -0.34, -0.26));
+    return torso.localToWorld(out.set(0, -0.34, -0.07));
+  }
+  /** Onde o coração fica depois do corte: dentro do peito, aparecendo pela abertura. */
+  function heartPosition(out: THREE.Vector3) {
+    return torso.localToWorld(out.set(0, -0.33, -0.022));
   }
   /** Troca os blocos pelo modelo do Blender (public/models/props/corpo_bartender_v2.glb). */
   function dress(get: (name: string) => THREE.Object3D | null) {
@@ -349,7 +359,9 @@ export function playerBody(scene: THREE.Scene) {
       if (part === 'heart') markOn[i] = i === 0;
       // Felipe (11/12/2026): "nao ficou legal o jeito que apareceram os olhos na camera essas bolas
       // brancas, eles nao devem aparecer". Olho e dentes: o ponto de encostar existe, mas não se vê.
-      mark.visible = markOn[i] && part !== 'eye' && part !== 'teeth';
+      // Felipe (16/12/2026): "remover as bolas de onde cortar no corporais": nenhum marcador aparece;
+      // o ponto de encostar continua valendo (no peito, na mão, no rosto).
+      mark.visible = false;
       if (!markOn[i]) return;
       if (part === 'heart') chestPosition(mark.position);
       else if (part === 'hand' && hand) hand.getWorldPosition(mark.position);
@@ -437,6 +449,7 @@ export function playerBody(scene: THREE.Scene) {
       })),
     clear,
     chestPosition,
+    heartPosition,
     target,
     hide() {
       root.visible = false;

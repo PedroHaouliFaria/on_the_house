@@ -2,6 +2,7 @@ import { ORDERS, SAMPLE_END_TIME } from './menu.js';
 import { complaintFor, diagnose, ticketNotes } from './complaints.js';
 import { emptyGlass, emptyShaker, prepare, validateDrink } from './preparation.js';
 import { emptyBody, extract, isBodyPart } from './body.js';
+import { answer, talkView } from './conversation.js';
 
 export { BOOK_RECIPES, GLASSES, INGREDIENTS, ORDERS } from './menu.js';
 
@@ -23,8 +24,12 @@ function initialState() {
     event: null,
     /** partes do corpo já tiradas (persistem o turno todo) */
     body: emptyBody(),
-    /** pedido com conversa (Dama Pálida): o bartender já respondeu? */
+    /** pedido com conversa (Dama Pálida, Cego): a conversa já acabou? (conversation.js) */
     replied: true,
+    /** nó da conversa em andamento (null: sem conversa ou já encerrada) */
+    talk: null,
+    /** última fala do cliente, conforme a resposta escolhida (substitui `dialogue`) */
+    closing: '',
     /** o coração foi servido: o bartender morreu no fim do turno */
     dead: false,
     glass: emptyGlass(null),
@@ -54,6 +59,12 @@ export function createGame(startAt = 0) {
     return { ok, message };
   }
 
+  function openTalk(order) {
+    state.talk = order?.conversation ? 'start' : null;
+    state.replied = !state.talk;
+    state.closing = '';
+  }
+
   function deliver() {
     const order = ORDERS[state.orderIndex];
     if (!state.glass.type) return report(false, 'Pegue um copo na estante.');
@@ -79,7 +90,7 @@ export function createGame(startAt = 0) {
     state.orderIndex++;
     const next = ORDERS[state.orderIndex];
     state.event = eventFor(next);
-    state.replied = !next?.conversation;
+    openTalk(next);
     state.glass = emptyGlass(null);
     state.shaker = emptyShaker();
     if (order.final) {
@@ -102,6 +113,19 @@ export function createGame(startAt = 0) {
     get time() {
       return ORDERS[state.orderIndex]?.time ?? SAMPLE_END_TIME;
     },
+    /** Conversa em andamento (fala atual e respostas), ou null. */
+    get talk() {
+      return state.phase === 'playing' ? talkView(ORDERS[state.orderIndex], state.talk) : null;
+    },
+    /** O que o cliente diz agora (legenda): reclamação, fala da conversa ou o pedido. */
+    get line() {
+      const order = state.phase === 'playing' ? ORDERS[state.orderIndex] : null;
+      if (!order) return null;
+      if (state.complaint) return { name: order.customer, speaker: 'customer', line: state.complaint };
+      const talk = talkView(order, state.talk);
+      if (talk) return { name: talk.name, speaker: talk.speaker, line: talk.line };
+      return { name: order.customer, speaker: 'customer', line: state.closing || order.dialogue };
+    },
     get order() {
       return state.phase === 'playing' ? ORDERS[state.orderIndex] : null;
     },
@@ -112,7 +136,7 @@ export function createGame(startAt = 0) {
         state.orderIndex = first;
         state.completed = first;
         state.event = eventFor(ORDERS[first]);
-        state.replied = !ORDERS[first].conversation;
+        openTalk(ORDERS[first]);
         return report(true, ORDERS[first].customer + ' aguarda atendimento.');
       }
       if (state.phase !== 'playing')
@@ -124,10 +148,8 @@ export function createGame(startAt = 0) {
       if (state.paused) return report(false, 'Retome o atendimento para continuar.');
       if (action.type === 'deliver') return deliver();
       if (action.type === 'reply') {
-        const order = ORDERS[state.orderIndex];
-        if (!order.conversation || state.replied) return report(false, 'Não há nada a responder agora.');
-        state.replied = true;
-        return report(true, order.customer + ': “' + order.dialogue + '”');
+        const result = answer(state, ORDERS[state.orderIndex], action.choice ?? 0);
+        return report(result.ok, result.message);
       }
       if (action.type === 'extract') {
         const result = extract(state, action);

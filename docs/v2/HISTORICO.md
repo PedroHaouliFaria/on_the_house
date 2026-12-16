@@ -348,3 +348,27 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (11/12/2026):** "poder pegar infinitos copos, nao so recuperar aquele. ta bugando tirar o olho, a gente coloca com a pinca e nao ta dando pra tirar ele, entenda porque e corrija"
 → Os dois em [teste_quest_11dez_v1.md](teste_quest_11dez_v1.md) (seções "Mãos sem linha…" e "Olho com a pinça e copos infinitos").
+
+## 14/12/2026 · conversas com escolhas (branch `claude/project-thread-rc9fql`)
+
+**Felipe (14/12/2026):** "pronto agora quero mais mudancas asinda (verifique se ja tamo na versao mais recebte) agora v oce vai fazer o segfuinte. a gente vai agora melhroar a interacao das coisas estrnhas, ao inves de a gente so fazer, vamos ter esas interacao, segeu aqui uma idiea: # O Último Elixir — Drinks corporais [roteiro do Bloody Mary com sangue, do martini com aranha e gin-tônica e do pedido do cego com o olho e a cena do proprietário] Pode mudar do jeito que voce achar que fica melhor, eu por exemplo nao gosto de so falarmos tudo bem. mas enfim quero que voce faca isso e deixe muirto bom"
+→ Branch criada a partir da main mais recente (commit `4c6dcc7`, de 11/12). Conversas com escolhas na Dama Pálida e no Cego, falas novas sem "Tudo bem", luzes que falham, a cena do contrato (Proprietário, corte do piano e do salão, grave contínuo, todos encarando com o rosto quebrado). Tudo em [conversas_v1.md](conversas_v1.md).
+
+**Felipe (14/12/2026):** "faca com aquela linha que sai do controle que a gente tiroui pra nao pegar a distancia as coisas, apareca praa clicar no altura e no pausar e no chat"
+→ A linha do controle volta só ao apontar para Altura, Pausar e as respostas da conversa (`showLine` em `controls.ts`). Para pegar objetos continua sem linha.
+
+**Felipe (14/12/2026):** "e ta ruim como ficou a interaca ocom a pesssoa a gente fala que ela ta maluca e depois ela sem falar nada ja pede para a gente responder. deve ter a conversa dela faladno giberish deve parecer conversa mesmo."
+→ Depois de uma fala do bartender o cliente responde (campo `then`, com voz em gibberish), e as respostas só aparecem quando ele termina de falar. Ver [conversas_v1.md](conversas_v1.md).
+
+## 16/12/2026 · conversas na main, água tônica e caneta (branch `feat/conversas-tonica-caneta`)
+
+**Felipe (16/12/2026):** "agua tonica nao ta subindo / escrever no contato ta estranho caneta ta ruim / e verifique se voce ta na main mesom pois nao ta dando pra escolhe r opcao de resposta parece estar bugado [...] ela so ta fladno do suco de tomare que nao tem e do sangue mas ta sem toda aquela expeirencia que a gente moontou. corrija"
+→ Confirmado: as conversas de 14/12 nunca tinham entrado na main. Os dois commits delas (`a657015`, `b5d1bf1`) entraram sem mudança neste branch, feito da main `4c6dcc7`.
+→ Água tônica: faltava na tabela de cores do copo (`src/scene/glass-contents.ts`), então a dose não subia o nível. Entraram também licor de café, angostura e suco de tomate, que tinham o mesmo buraco.
+→ Caneta (`src/intro/game-intro.ts`, `src/intro/contract.ts`): a tinta saía com a ponta flutuando até 3 cm acima da folha; agora encosta a 1,2 cm e só solta a 2,2 cm; segurar o gatilho também escreve; a ponta é suavizada (sem tremor) e pousa na folha enquanto escreve; vibração firme ao encostar; a área de tinta é maior que a linha (nada some cortado) e o traço sai em curvas.
+
+**Felipe (16/12/2026):** "remover as bolas de onde cortar no corporais e ao cortar o coracao ele deve continuar dentor do corpo e pegar o coraca de dentro nao na frente"
+→ `src/scene/body.ts`: nenhum marcador (bola de latão) aparece mais; os pontos de corte continuam valendo. O corte do coração é no próprio peito (antes 26 cm à frente) e o coração fica dentro, saindo pela ferida aberta (mais larga); a mão entra no peito para pegá-lo (`heartPosition`).
+
+**Felipe (16/12/2026):** "me de todo o roteiro escrito de como sao as falas a aprtir do dama tudo que eles falam e o que a gente respodne so pra eu ler avalair melhorar e te voltar aqiu com o roteiro novo"
+→ Roteiro devolvido reescrito por ele, guardado como veio em [roteiro_falas_v1.md](roteiro_falas_v1.md) e aplicado ao pé da letra: falas e plaquetas da Dama Pálida e do Cego (`src/domain/menu.js`), pedidos dos clientes 10 a 16 e as reclamações de cada um, da 1ª à 3ª falha (`src/domain/complaints.js`, com o artigo do copo concordando: "essa taça", "esse copo alto"). A mecânica das cenas (luzes, piscada, Proprietário, salão encarando) não mudou.

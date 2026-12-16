@@ -260,6 +260,48 @@ export function paperLabel(parent: THREE.Object3D, at: V3, w: number, h: number,
   );
 }
 
+/**
+ * Resposta do bartender numa conversa (Bloody Mary, Cego): plaqueta de latão com a frase em
+ * itálico, até duas linhas. Sem luz da cena (MeshBasic), para continuar legível quando as luzes
+ * do bar falham. `hot`: a mão ou o mouse está sobre ela.
+ */
+export function choicePlate(parent: THREE.Object3D, at: V3, w: number, h: number, rotation: V3) {
+  return panel<{ text: string; hot?: boolean }>(
+    parent,
+    at,
+    [w, h],
+    rotation,
+    (ctx, cw, ch, c) => {
+      if (!c.text) return;
+      brassGround(ctx, cw, ch, ch * 0.2);
+      if (c.hot) {
+        ctx.fillStyle = 'rgba(255,240,200,0.3)';
+        roundRect(ctx, 1, 1, cw - 2, ch - 2, ch * 0.2);
+        ctx.fill();
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const font = (px: number) => `italic 600 ${px}px ${UI.serif}`;
+      let px = ch * 0.42;
+      ctx.font = font(px);
+      let rows = wrap(ctx, c.text, cw * 0.86);
+      const tooBig = () => rows.length > 2 || rows.length * px * 1.05 > ch * 0.8 || rows.some((r) => ctx.measureText(r).width > cw * 0.86);
+      while (tooBig() && px > 10) {
+        px -= 2;
+        ctx.font = font(px);
+        rows = wrap(ctx, c.text, cw * 0.86);
+      }
+      let y = ch / 2 - ((rows.length - 1) * px * 1.05) / 2;
+      for (const row of rows) {
+        engrave(ctx, row, cw / 2, y);
+        y += px * 1.05;
+      }
+    },
+    { text: '' },
+    { lit: false, density: 1100 },
+  );
+}
+
 export interface TicketContent {
   number: number;
   time: string;
@@ -388,7 +430,8 @@ export function ticket(parent: THREE.Object3D, at: V3, w: number, h: number, rot
 export interface SubtitleContent {
   speaker?: string;
   line: string;
-  tone?: 'normal' | 'complaint' | 'system';
+  /** 'self': o próprio bartender falando; 'owner': o Proprietário (vermelho-vinho) */
+  tone?: 'normal' | 'complaint' | 'system' | 'self' | 'owner';
 }
 
 /** Legenda de cinema: sem caixa, texto creme com halo escuro. */
@@ -418,12 +461,12 @@ export function subtitle(parent: THREE.Object3D, at: V3, w: number, h: number, r
       ctx.shadowBlur = px * 0.35;
       if (c.speaker) {
         ctx.font = `700 ${px * 0.5}px ${UI.display}`;
-        ctx.fillStyle = c.tone === 'complaint' ? '#e08a7a' : UI.brass;
+        ctx.fillStyle = c.tone === 'complaint' || c.tone === 'owner' ? '#e08a7a' : c.tone === 'self' ? UI.brassLight : UI.brass;
         ctx.fillText(c.speaker.toUpperCase(), cw / 2, y);
         y += px * 0.9;
       }
       ctx.font = c.tone === 'system' ? `600 ${px * 0.9}px ${UI.serif}` : lineFont(px);
-      ctx.fillStyle = c.tone === 'complaint' ? '#f6d2c4' : UI.cream;
+      ctx.fillStyle = c.tone === 'complaint' || c.tone === 'owner' ? '#f6d2c4' : c.tone === 'self' ? '#e6dccb' : UI.cream;
       for (const row of rows) {
         // duas passadas: halo forte e texto limpo
         ctx.fillText(row, cw / 2, y);

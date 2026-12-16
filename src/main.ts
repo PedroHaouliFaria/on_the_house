@@ -104,9 +104,10 @@ function render() {
       'Atendimento ' + String(state.orderIndex + 1).padStart(2, '0') + ' / ' + String(ORDERS.length).padStart(2, '0');
     byId('customer').textContent = order.customer;
     const asking = !state.replied && order.conversation;
-    byId('dialogue').textContent = '“' + (state.complaint || (asking ? order.conversation.ask : order.dialogue)) + '”';
+    const said = game.line!;
+    byId('dialogue').textContent = (said.speaker === 'customer' ? '' : said.name + ': ') + '“' + said.line + '”';
     byId('drink').textContent = asking ? order.recipeName : order.name;
-    byId('reply').hidden = !asking;
+    renderReplies();
     const stock = !state.glass.type
       ? 'Sem copo'
       : 'Copo ' +
@@ -158,6 +159,30 @@ function render() {
   }
   lastOrder = playing ? state.orderIndex : -1;
   station?.render(state);
+}
+/** Respostas da conversa (conversation.js): um botão por resposta, só depois que a cena tocou. */
+function renderReplies() {
+  const talk = game.talk;
+  const box = byId('replies');
+  const ready = Boolean(talk) && (station?.talkReady() ?? true);
+  box.hidden = !talk;
+  const key = talk ? game.state.orderIndex + ':' + talk.id + ':' + ready : '';
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren(
+    ...(talk && ready
+      ? talk.choices.map((text: string, i: number) => {
+          const button = document.createElement('button');
+          button.id = 'reply-' + i;
+          button.className = 'seal-button small';
+          button.textContent = '“' + text + '”';
+          button.onclick = () => act({ type: 'reply', choice: i } as Action);
+          return button;
+        })
+      : talk
+        ? [Object.assign(document.createElement('p'), { className: 'replies-wait', textContent: '…' })]
+        : []),
+  );
 }
 function act(action: Action) {
   audio.unlock();
@@ -394,6 +419,7 @@ createRoot(byId('canvas-root')).render(
     game,
     callbacks: {
       onAction: act,
+      onTalkReady: () => renderReplies(),
       onFeedback: announce,
       onEventCue: audio.eventCue,
       onPage(index: number) {

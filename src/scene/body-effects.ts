@@ -76,6 +76,9 @@ export function bodyEffects(scene: THREE.Scene, gl: THREE.WebGLRenderer, listene
   let current: BodyEffectState = { effects: {}, dead: false };
   let teethVeil = 0;
   let darkness = 0;
+  /** piscada longa (cena do contrato): tempo desde o começo, -1 parada */
+  let blinkT = -1;
+  let shut = 0;
   let deadSince = -1;
   /** 0..1: força do clarão da última perda (decai em ~1,5 s) */
   let hurt = 0;
@@ -94,7 +97,7 @@ export function bodyEffects(scene: THREE.Scene, gl: THREE.WebGLRenderer, listene
     const u = material.uniforms;
     u.blood.value = current.effects.blood ? 0.085 : 0;
     u.teeth.value = teethVeil;
-    u.dark.value = darkness;
+    u.dark.value = Math.max(darkness, shut);
     u.hurt.value = hurt;
     u.beat.value = heartbeat(clock, 1.15 + 0.9 * panic);
     u.edge.value = side && !xr ? (side === 'left' ? -1 : 1) * blindness : 0;
@@ -162,7 +165,7 @@ export function bodyEffects(scene: THREE.Scene, gl: THREE.WebGLRenderer, listene
 
   function anyActive() {
     const fx = current.effects;
-    return Boolean(fx.blood || fx.eye || hurt > 0.002 || teethVeil > 0.002 || darkness > 0.002);
+    return Boolean(fx.blood || fx.eye || hurt > 0.002 || teethVeil > 0.002 || darkness > 0.002 || shut > 0.002);
   }
 
   return {
@@ -201,12 +204,27 @@ export function bodyEffects(scene: THREE.Scene, gl: THREE.WebGLRenderer, listene
         const target = 0.24 + 0.48 * THREE.MathUtils.clamp(turn / 2, 0, 1);
         teethVeil = THREE.MathUtils.lerp(teethVeil, target, 1 - Math.exp(-dt * 12));
       } else tracked = false;
+      if (blinkT >= 0) {
+        // fecha em 0,22 s, fica fechado 0,4 s e abre em 0,35 s
+        blinkT += dt;
+        shut = blinkT < 0.22 ? blinkT / 0.22 : blinkT < 0.62 ? 1 : Math.max(0, 1 - (blinkT - 0.62) / 0.35);
+        if (blinkT > 0.97) blinkT = -1;
+      } else shut = 0;
       if (deadSince >= 0) {
         // Apaga em 3 s, fica no escuro e volta a meia-luz para o jogador poder reabrir o bar.
         const t = (performance.now() - deadSince) / 1000;
         darkness = t < 3 ? t / 3 : t < 7 ? 1 : Math.max(0.55, 1 - (t - 7) / 3);
       }
       veil.visible = anyActive();
+    },
+    /**
+     * Piscada longa: a vista escurece, fica no escuro e volta (~1 s). Resolve no meio, com os
+     * olhos fechados (é quando a cena troca o que está à frente do jogador).
+     */
+    blink() {
+      blinkT = 0;
+      veil.visible = true;
+      return new Promise<void>((done) => setTimeout(done, 400));
     },
     /** Ensaios: escuridão do olho perdido, clarão, pânico e o volume de cada ouvido. */
     debug: () => ({ blindness, hurt, panic, ear: channels?.map((g) => g.gain.value) ?? [1, 1] }),

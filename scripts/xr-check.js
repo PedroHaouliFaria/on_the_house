@@ -325,16 +325,24 @@ try {
   // ---- Drinks corporais ----
   const TOOL = { blood: 'syringe', eye: 'tweezers', ear: 'knife', hand: 'knife', teeth: 'pliers', heart: 'knife' };
   let drawerOpen = false;
-  async function replyToLady() {
-    await page.waitForFunction(() => window.__barman.station.isShown('reply'), {}, { timeout: 90000, polling: 200 });
-    const p = await where('reply');
-    await pose(R, [p.x, p.y, p.z + 0.05]);
-    await wait(slow(250));
-    await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 1));
-    await wait(slow(250));
-    await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 0));
-    await wait(slow(200));
-    assert.equal((await state()).replied, true, 'respondeu à Dama Pálida: ' + (await feedback()));
+  /** Conversa (conversation.js): aponta o controle para a plaqueta de cada resposta e aperta o gatilho. */
+  async function talkThrough(path) {
+    for (const choice of path) {
+      const id = 'reply-' + choice;
+      await page.waitForFunction((key) => window.__barman.station.isShown(key), id, { timeout: 90000, polling: 200 }).catch(async (e) => {
+        // diagnóstico: em que nó a conversa parou e o que a cena estava esperando
+        const d = await page.evaluate(() => ({ state: { talk: window.__barman.game?.state?.talk, order: window.__barman.game?.state?.orderIndex }, fx: window.__barman.station.talkDebug?.() }));
+        throw new Error('resposta ' + choice + ' não apareceu: ' + JSON.stringify(d) + ' · ' + e.message);
+      });
+      const p = await where(id);
+      await pose(R, [p.x, p.y, p.z + 0.05]);
+      await wait(slow(250));
+      await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 1));
+      await wait(slow(250));
+      await page.evaluate(() => window.__questEmulator.controllers.right.updateButtonValue('trigger', 0));
+      await wait(slow(200));
+    }
+    assert.equal((await state()).replied, true, 'conversa encerrada: ' + (await feedback()));
   }
   /** Pega o utensílio na gaveta e encosta a ponta dele no marcador do corpo até a parte sair. */
   async function extract(part) {
@@ -488,8 +496,8 @@ try {
   await portion('ice');
   await special('slug_slime');
   await serveGlass('Moscow Mule com gosma');
-  // 9 Bloody Mary com sangue: responde, monta e tira o sangue com a seringa
-  await replyToLady();
+  // 9 Bloody Mary com sangue: recusa (as luzes piscam), cede, monta e tira o sangue com a seringa
+  await talkThrough([0, 1, 0]);
   await chooseGlass('highball');
   await pour('vodka');
   await pour('lemon_juice');
@@ -512,7 +520,8 @@ try {
   await portion('lime');
   await portion('ice');
   await serveGlass('Gin-tônica');
-  // 12 Dry Martini com olho (pinça)
+  // 12 Dry Martini com olho (pinça): recusa até o Proprietário aparecer e então cede
+  await talkThrough([1, 0, 0, 0]);
   await chooseGlass('coupe');
   await pour('gin');
   await pour('dry_vermouth');

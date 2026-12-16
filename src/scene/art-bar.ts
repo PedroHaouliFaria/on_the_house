@@ -118,6 +118,7 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
   const far = (file: string) => (LIGHT_PEOPLE ? file + '_leve' : file);
   const pianistLoaded = loadModels([far('mascara_pianista')]).then(([pianist]) => {
     const f = bar.pianistFigure;
+    pianist.userData.person = true; // vira para encarar o bartender (cena do contrato)
     pianist.position.copy(f.position);
     pianist.rotation.copy(f.rotation);
     f.visible = false;
@@ -136,6 +137,7 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
       person.position.copy(f.position);
       person.rotation.copy(f.rotation);
       person.userData.dynamic = true; // aparece e some conforme o pedido
+      person.userData.person = true;
       f.parent!.add(person);
       compact(person);
       tablePeople.push(person);
@@ -196,6 +198,21 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
     });
   }
 
+  // Luzes que a falha de energia apaga (setPower): todas as do bar mais a ambiente e a do céu.
+  let power = 1;
+  let powered = false;
+  let actGain = 1;
+  let lights: THREE.Light[] | null = null;
+  const powerLights = () => {
+    if (lights) return lights;
+    const list: THREE.Light[] = [ambient, hemi];
+    bar.root.traverse((o) => {
+      if ((o as THREE.Light).isLight) list.push(o as THREE.Light);
+    });
+    if (loaded) lights = list; // só guarda depois que o bar está completo
+    return list;
+  };
+
   return {
     bar,
     ready,
@@ -223,13 +240,32 @@ export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBo
     /** Exporta o bar para assar a luz no Blender (scripts/export-bake.js). */
     exportBake: () => exportForBake(bar.root, [ambient, hemi]),
     setAct(act: number) {
-      baked?.setGain(act >= 3 ? 0.8 : act === 2 ? 0.9 : 1);
+      actGain = act >= 3 ? 0.8 : act === 2 ? 0.9 : 1;
+      baked?.setGain(actGain * power);
       ambient.intensity = style.light.ambient[1] * (act >= 3 ? 0.55 : act === 2 ? 0.8 : 1);
       hemi.intensity = style.light.hemi[2] * (act >= 3 ? 0.6 : act === 2 ? 0.85 : 1);
+      ambient.userData.unpowered = ambient.intensity; // setPower aplica o fator por cima
+      hemi.userData.unpowered = hemi.intensity;
       (scene.fog as THREE.FogExp2).density = style.fog.density * (act >= 3 ? 1.35 : act === 2 ? 1.15 : 1);
     },
+    /**
+     * Força da luz do bar inteiro, 0..1 (1 = normal). As conversas estranhas (Bloody Mary, Cego)
+     * fazem as luzes falharem: luminárias do salão, a luz sobre o balcão, a assada e a ambiente.
+     */
+    setPower(k: number) {
+      power = Math.max(0, k);
+    },
     update(t: number, dt: number) {
+      // Desfaz o fator do quadro anterior, deixa o bar animar (as lâmpadas tremem) e aplica o novo.
+      if (powered) for (const l of powerLights()) l.intensity = l.userData.unpowered ?? l.intensity;
       bar.update(t, dt);
+      if (power === 1 && !powered) return;
+      for (const l of powerLights()) {
+        l.userData.unpowered = l.intensity;
+        l.intensity *= power;
+      }
+      baked?.setGain(actGain * power);
+      powered = power !== 1;
     },
   };
 }

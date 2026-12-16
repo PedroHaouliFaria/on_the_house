@@ -73,7 +73,7 @@ const expectedOrders = [
 
 function prepareOrder(game) {
   const { technique, ingredients, event, conversation } = game.order;
-  if (conversation && !game.state.replied) perform(game, 'reply');
+  while (conversation && !game.state.replied) perform(game, 'reply');
   if (!game.state.glass.type) perform(game, 'selectGlass', { glass: game.order.glass });
   if (event && INGREDIENTS[event].body) {
     // A mão direita segura o utensílio; a parte sai do lado esquerdo.

@@ -14,7 +14,7 @@ function ok(game, type, fields) {
 /** Serve o pedido atual por inteiro; `hand` segura o utensílio e `side` é o lado do corpo. */
 function serve(game, hand = 'right', side = hand === 'right' ? 'left' : 'right') {
   const order = game.order;
-  if (order.conversation && !game.state.replied) ok(game, 'reply');
+  while (!game.state.replied) ok(game, 'reply');
   ok(game, 'selectGlass', { glass: order.glass });
   const part = order.event;
   if (part && INGREDIENTS[part].body) {
@@ -51,7 +51,10 @@ test('BODY-01 | a Dama Pálida pede o clássico; só depois da resposta o sangue
   assert.equal(run(game, 'extract', { part: 'blood', side: 'left', hand: 'right', tool: 'syringe' }).ok, false);
   assert.match(run(game, 'deliver').message, /resposta/);
   assert.equal(game.state.orderMistakes, 0);
-  assert.match(ok(game, 'reply').message, /sangue no lugar do suco de tomate/);
+  assert.match(ok(game, 'reply').message, /fazer com sangue/);
+  assert.equal(game.state.replied, false, 'ainda falta aceitar ou recusar');
+  ok(game, 'reply', { choice: 0 });
+  assert.equal(game.state.replied, true);
   assert.equal(run(game, 'reply').ok, false);
   // O livro mostra o Bloody Mary clássico, com o suco de tomate que acabou.
   assert.equal(INGREDIENTS.tomato_juice.outOfStock, true);
@@ -61,7 +64,7 @@ test('BODY-02 | cada parte exige o utensílio certo e sai do lado escolhido', ()
   const cases = [[9, 'blood', 'syringe'], [12, 'eye', 'tweezers'], [13, 'ear', 'knife'], [14, 'hand', 'knife'], [15, 'teeth', 'pliers'], [16, 'heart', 'knife']];
   for (const [number, part, tool] of cases) {
     const game = reach(number);
-    if (game.order.conversation) ok(game, 'reply');
+    while (!game.state.replied) ok(game, 'reply');
     assert.equal(INGREDIENTS[part].tool, tool);
     assert.equal(run(game, 'collect', { ingredient: part }).ok, false, part + ' não se coleta antes de extrair');
     const wrong = tool === 'knife' ? 'pliers' : 'knife';
@@ -100,6 +103,7 @@ function serveRest(game) {
 
 test('BODY-04 | lavar o copo não pede outra parte do corpo: a mesma volta para a bancada', () => {
   const game = reach(12);
+  while (!game.state.replied) ok(game, 'reply');
   ok(game, 'selectGlass', { glass: 'coupe' });
   ok(game, 'extract', { part: 'eye', side: 'right', hand: 'left', tool: 'tweezers' });
   ok(game, 'collect', { ingredient: 'eye' });
