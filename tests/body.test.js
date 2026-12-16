@@ -51,7 +51,7 @@ test('BODY-01 | a Dama Pálida pede o clássico; só depois da resposta o sangue
   assert.equal(run(game, 'extract', { part: 'blood', side: 'left', hand: 'right', tool: 'syringe' }).ok, false);
   assert.match(run(game, 'deliver').message, /resposta/);
   assert.equal(game.state.orderMistakes, 0);
-  assert.match(ok(game, 'reply').message, /faz com sangue/);
+  assert.match(ok(game, 'reply').message, /fazer com sangue/);
   assert.equal(game.state.replied, false, 'ainda falta aceitar ou recusar');
   ok(game, 'reply', { choice: 0 });
   assert.equal(game.state.replied, true);

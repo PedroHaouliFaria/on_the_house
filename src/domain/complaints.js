@@ -129,6 +129,16 @@ const PERSONAS = {
     technique: '{tech}... eu lembro de como era...',
     close: ['de novo...', 'de novo... antes que suba...', 'você também está molhado.'],
   },
+  // Falas do Felipe (16/12/2026, roteiro novo): da Dama Pálida ao Proprietário, cada um do seu jeito.
+  'Dama Pálida': {
+    open: ['Ora, querido…', 'Meu querido, olhe bem.', 'Olhe pra mim quando eu falo.'],
+    glass: 'Pode tirar {esseGot} da minha frente. Eu prefiro {want}.',
+    missing: 'Onde foi parar {miss}, querido?',
+    extra: 'Quem pediu {extra}, querido?',
+    both: 'Procurei {miss} e só encontrei {extra}.',
+    technique: '{Tech}. Uma pena. Eu tava gostando de ver você trabalhar.',
+    close: ['Faça outro pra mim, sim?', 'Refaça. Eu ainda tô com sede.', 'Se quiser, querido, eu mesma me sirvo.'],
+  },
   'Homem Alongado': {
     open: ['Não.', 'Não. Não.', 'NÃO.'],
     glass: 'Quero {want}. Não {got}. Quero {want}.',
@@ -138,13 +148,77 @@ const PERSONAS = {
     technique: '{Tech}.',
     close: ['Outra vez.', 'Outra vez. Outra vez.', 'Você vai ficar aqui comigo.'],
   },
+  Desavisada: {
+    open: ['Opa, moço?', 'Moço, desculpa chamar de novo.', 'Moço, olha aqui um instantinho.'],
+    glass: 'Veio {noGot}. Pode servir {noWant}, por favor?',
+    missing: 'Acho que faltou {miss}. Dá pra sentir a diferença.',
+    extra: 'Tem {extra} aqui. Será que entrou por engano?',
+    both: 'Veio {extra} e ficou faltando {miss}. Será que trocaram meu pedido?',
+    technique: '{Tech}. Eu vi daqui. Fiquei sem jeito de falar na hora.',
+    close: ['Dá pra refazer, por favor?', 'Eu espero, mas capricha nesse, tá?', 'Se a gin-tônica deu tanto trabalho, pode me trazer uma água.'],
+  },
+  Cego: {
+    open: ['Espere.', 'Deixe o copo aí.', 'Tire a mão do copo.'],
+    glass: 'Passei o dedo pela borda. Isso é {umGot}. Sirva {noWant}.',
+    missing: 'Provei. Falta {miss}.',
+    extra: 'Eu sei que tem {extra}. Deixou gosto.',
+    both: 'Senti {extra} logo no primeiro gole. {Miss} eu procurei até o fim.',
+    technique: '{Tech}. Eu estava escutando daqui.',
+    close: ['Quero outro.', 'Refaça. Vou escutar de novo.', 'Faça outro. Eu quero ouvir só o gelo.'],
+  },
+  'Sem-Rosto': {
+    open: ['Mais baixo.', 'Ainda ouço você.', 'Silêncio.'],
+    glass: '{OGot} faz barulho quando encosta no balcão. Traga {want}.',
+    missing: 'Faltou {miss}. Eu teria percebido.',
+    extra: 'Tire {extra}. Já tem coisa demais nesse copo.',
+    both: 'Tire {extra}. Ponha {miss}. Sem bater o copo.',
+    technique: '{Tech}. Deu pra acompanhar daqui, ruído por ruído.',
+    close: ['De novo. Baixinho.', 'Refaça. Sem dizer uma palavra.', 'Refaça. O próximo som que eu quero ouvir é o copo na mesa.'],
+  },
+  Colecionador: {
+    open: ['Deixe-me ver de perto.', 'Fique aí enquanto eu examino.', 'Apoie as duas mãos no balcão.'],
+    glass: 'Eu escolhi {want} pra esta peça. Tire {oGot} daqui.',
+    missing: 'Falta {miss}. Eu confiro tudo antes de levar.',
+    extra: 'Retire {extra}. Isso não faz parte da encomenda.',
+    both: 'A encomenda pedia {miss}. Quem autorizou {extra}?',
+    technique: '{Tech}. Vou ter de pedir que comece outra peça.',
+    close: ['Faça outro. Posso esperar.', 'Refaça. Eu vou acompanhar daqui.', 'Refaça. Fazendo drinks assim, ninguém vai querer sua outra mão.'],
+  },
+  Sorridente: {
+    open: ['Ai, que pena.', 'Vamos tentar de novo, com um sorriso?', 'Abre a boca. Quero ver se você ainda tá sorrindo.'],
+    glass: '{NesseGot} mal dá pra ver o que tem dentro. Quero {want}.',
+    missing: 'Cadê {miss}? Era a parte que eu mais queria mostrar.',
+    extra: 'Tira {extra}, vai. Tá escondendo a parte bonita.',
+    both: 'Pôs {extra} e esqueceu {miss}. Olha bem antes de me entregar.',
+    technique: '{Tech}. Eu vi tudo. Continuei sorrindo pra você não ficar sem graça.',
+    close: ['Faz outro pra mim?', 'Faz outro. Eu seguro o sorriso.', 'Faz outro. Pode fechar a boca quando eu terminar de contar.'],
+  },
+  'Proprietário': {
+    open: ['Devolva esse copo à bancada.', 'Preste atenção. Seu turno ainda não acabou.', 'Olhe pra mim. Eu ainda não dispensei você.'],
+    glass: 'Recolha {oGot}. Sirva {noWant}.',
+    missing: 'Faltou {miss}. Confira o pedido antes de servir.',
+    extra: 'Você acrescentou {extra} por conta própria. Retire.',
+    both: 'Eu pedi {miss}. Você pôs {extra}. Corrija os dois.',
+    technique: '{Tech}. Você conhece o procedimento. Comece de novo.',
+    close: ['Refaça antes de fechar o caixa.', 'Refaça. Eu espero aqui no balcão.', 'Refaça. Não acredito que você estava tratando os clientes dessa maneira.'],
+  },
 };
 const FALLBACK = PERSONAS.Executivo;
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** "esse copo baixo" / "essa taça" (o artigo concorda com o copo). */
+const said = (g, m, f) => (FEM[g] ? f : m) + ' ' + SPOKEN_GLASS[g];
 function fill(text, order, p) {
+  const g = p.got;
   return text
+    .replaceAll('{noGot}', g ? inGlass(g) : '')
+    .replaceAll('{oGot}', g ? said(g, 'o', 'a') : '')
+    .replaceAll('{OGot}', g ? said(g, 'O', 'A') : '')
+    .replaceAll('{umGot}', g ? said(g, 'um', 'uma') : '')
+    .replaceAll('{esseGot}', g ? said(g, 'esse', 'essa') : '')
+    .replaceAll('{NesseGot}', g ? said(g, 'Nesse', 'Nessa') : '')
+    .replaceAll('{Miss}', cap(list(p.missing ?? [])))
     .replaceAll('{d}', order.recipeName ?? order.name)
     .replaceAll('{noWant}', p.want ? inGlass(p.want) : '')
     .replaceAll('{got}', p.got ? art(p.got, false) : '')

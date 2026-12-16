@@ -230,7 +230,7 @@ try {
   await special('slug_slime');
   await serve3d('Moscow Mule com gosma');
   // 9 Bloody Mary com sangue (conversa, seringa): recusa, as luzes piscam e ele cede
-  await talkThrough([0, 1, 0], /não gosta de ouvir não/);
+  await talkThrough([0, 1, 0], /voltar a ser gentil/);
   await chooseGlass('highball');
   for (const bottle of ['vodka', 'lemon_juice']) await pour(bottle, 'glass');
   await portion('ice', 'glass');
@@ -256,7 +256,7 @@ try {
   await portion('ice', 'glass');
   await serve3d('Gin-tônica');
   // 12 Dry Martini com olho: recusa até tentar ir embora; o Proprietário aparece e o salão encara
-  await talkThrough([1, 0, 0, 0], /muda de ideia/);
+  await talkThrough([1, 0, 0, 0], /avental de volta/);
   await chooseGlass('coupe');
   for (const bottle of ['gin', 'dry_vermouth']) await pour(bottle, 'glass');
   await portion('ice', 'glass');

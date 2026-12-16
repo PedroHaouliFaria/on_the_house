@@ -37,16 +37,16 @@ test('TALK-02 | Bloody Mary: recusar faz o barman falar e as luzes piscarem até
   assert.equal(game.dispatch({ type: 'deliver' }).ok, false);
   reply(game, 0);
   assert.equal(game.state.replied, true);
-  assert.match(game.line.line, /não gosta de ouvir não/);
+  assert.match(game.line.line, /voltar a ser gentil/);
 });
 
 test('TALK-03 | Cego: aceitar o olho de primeira', () => {
   const game = startAt(12);
   assert.equal(game.order.customer, 'Cego');
-  assert.match(game.talk.line, /põe o seu olho/);
+  assert.match(game.talk.line, /um olho seu/);
   reply(game, 0);
   assert.equal(game.state.replied, true);
-  assert.match(game.line.line, /não vou ver/);
+  assert.match(game.line.line, /provar a diferença/);
 });
 
 test('TALK-04 | Cego: recusar até o fim chama o Proprietário (cena do contrato) e depois libera o olho', () => {
@@ -61,7 +61,7 @@ test('TALK-04 | Cego: recusar até o fim chama o Proprietário (cena do contrato
   reply(game, 0);
   assert.equal(game.talk.speaker, 'owner');
   assert.equal(game.talk.name, 'Proprietário');
-  assert.equal(game.talk.line, 'Você assinou o contrato.');
+  assert.equal(game.talk.line, 'Você assinou o contrato. Foi com a mão direita, lembra?');
   assert.equal(game.talk.cue, 'owner');
   assert.equal(game.talk.choices.length, 1);
   reply(game, 0);

@@ -369,3 +369,6 @@ Cada fala do Felipe (com data), o que mudou e onde ficou. Nada se apaga; versõe
 
 **Felipe (16/12/2026):** "remover as bolas de onde cortar no corporais e ao cortar o coracao ele deve continuar dentor do corpo e pegar o coraca de dentro nao na frente"
 → `src/scene/body.ts`: nenhum marcador (bola de latão) aparece mais; os pontos de corte continuam valendo. O corte do coração é no próprio peito (antes 26 cm à frente) e o coração fica dentro, saindo pela ferida aberta (mais larga); a mão entra no peito para pegá-lo (`heartPosition`).
+
+**Felipe (16/12/2026):** "me de todo o roteiro escrito de como sao as falas a aprtir do dama tudo que eles falam e o que a gente respodne so pra eu ler avalair melhorar e te voltar aqiu com o roteiro novo"
+→ Roteiro devolvido reescrito por ele, guardado como veio em [roteiro_falas_v1.md](roteiro_falas_v1.md) e aplicado ao pé da letra: falas e plaquetas da Dama Pálida e do Cego (`src/domain/menu.js`), pedidos dos clientes 10 a 16 e as reclamações de cada um, da 1ª à 3ª falha (`src/domain/complaints.js`, com o artigo do copo concordando: "essa taça", "esse copo alto"). A mecânica das cenas (luzes, piscada, Proprietário, salão encarando) não mudou.
