@@ -1298,6 +1298,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     voiceDebug: () => lastVoiceKey,
     /** Ensaios: clientes servidos sentados no salão. */
     seatedDebug: () => customers?.seated() ?? [],
+    /** Ensaios: o cliente do pedido atual já chegou ao balcão? */
+    customerHere: () => Boolean(customers?.isHere(session.state.orderIndex)),
     /** Ensaios: quanto a porta está aberta (0 a 1). */
     doorDebug: () => Math.round(art.bar.door.openness * 100) / 100,
     bookAtRest: () => recipeBook.atRest(),

@@ -8,6 +8,7 @@ import { STYLES } from '../lab/styles';
 import { QUEST } from '../app/device';
 import { mergeStatic } from './merge-static';
 import { applyBakedLight, exportForBake, type BakedLight } from './baked-light';
+import { ORDER_ORIGIN } from '../domain/menu.js';
 
 /** O tampo do balcão novo fica 8 mm acima do greybox; o bar desce para alinhar. */
 export const ART_Y = -0.008;
@@ -36,7 +37,7 @@ export const BAKED = (() => {
  * Quem não tem mesa entra pela porta dos fundos.
  */
 /** `sit`: versão sentada de quem entra pela porta (servido, senta a uma mesa e fica; 11/12/2026). */
-export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; standing?: string; sit?: string }[] = [
+const ALL_CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; standing?: string; sit?: string }[] = [
   { file: 'mascara_executivo', seated: false, sit: 'mascara_executivo_sentado' },
   { file: 'mascara_turista', seated: true, table: 0, standing: 'mascara_turista_em_pe' },
   { file: 'mascara_aposentado', seated: true, table: 1, standing: 'mascara_aposentado_em_pe' },
@@ -58,6 +59,8 @@ export const CUSTOMER_MODELS: { file: string; seated: boolean; table?: number; s
   { file: 'mascara_sorridente', seated: false, sit: 'mascara_sorridente_sentado' },
   { file: 'mascara_proprietario', seated: false },
 ];
+/** Na ordem de ORDERS: na rota /demo, só os seis clientes da demo (ORDER_ORIGIN, menu.js). */
+export const CUSTOMER_MODELS = ORDER_ORIGIN.map((origin) => ALL_CUSTOMER_MODELS[origin]);
 
 export function mountArtBar(root: THREE.Object3D, scene: THREE.Scene, playableBottles: (x: number, worldZ: number, y: number) => boolean) {
   const bar = buildBar(style, { game: true, shelfShift: SHELF_SHIFT, autoDoor: false }); // a porta só abre quando alguém passa por ela

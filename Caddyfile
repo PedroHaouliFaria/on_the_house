@@ -7,6 +7,9 @@
 https://{$BAR_HOST:localhost}:{$BAR_PORT:8443} {
 	tls internal
 	root * ./dist
+	# rota /demo: o mesmo jogo com os seis clientes da demo (src/domain/demo.js)
+	rewrite /demo /index.html
+	rewrite /demo/ /index.html
 	encode zstd gzip
 	file_server
 }

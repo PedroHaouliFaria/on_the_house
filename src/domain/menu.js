@@ -1,4 +1,5 @@
 import { checkConversation } from './conversation.js';
+import { DEMO, demoOrders } from './demo.js';
 // Uma unidade corresponde a uma dose ou porção virtual.
 export const INGREDIENTS = {
   rum: { name: 'Rum', kind: 'liquid' },
@@ -291,3 +292,16 @@ export const BOOK_RECIPES = ORDERS.map(order => ({
 
 /** Hora em que o turno acaba (depois da Última Batida). */
 export const SAMPLE_END_TIME = '02h00';
+
+/**
+ * Índice de cada pedido no jogo completo (as listas paralelas, como os modelos dos clientes em
+ * art-bar.ts, usam esse índice). No jogo normal é 0, 1, 2...; na rota /demo (demo.js) ORDERS
+ * passa a ter só os seis pedidos da demo, na ordem dela, e este mapa aponta de volta.
+ * O livro de receitas (BOOK_RECIPES) fica completo, como no jogo.
+ */
+export const ORDER_ORIGIN = ORDERS.map((_, index) => index);
+if (DEMO) {
+  const picked = demoOrders(ORDERS);
+  ORDERS.splice(0, ORDERS.length, ...picked.map((p) => p.order));
+  ORDER_ORIGIN.splice(0, ORDER_ORIGIN.length, ...picked.map((p) => p.origin));
+}
