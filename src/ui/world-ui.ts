@@ -229,6 +229,77 @@ export function plaque(parent: THREE.Object3D, at: V3, w: number, h: number, rot
   );
 }
 
+/**
+ * Plaqueta do nome da garrafa (Felipe, 18/12/2026: "deixe as placas de drink mais legíveis pra
+ * ficar mais fácil de achar"). Latão claro com o nome em tinta escura e cheia (não só gravada),
+ * letra maior e mais luz própria, para ler de longe e na meia-luz do bar.
+ */
+export function namePlaque(parent: THREE.Object3D, at: V3, w: number, h: number, rotation: V3, text: string) {
+  return panel<string>(
+    parent,
+    at,
+    [w, h],
+    rotation,
+    (ctx, cw, ch, t) => {
+      brassGround(ctx, cw, ch, ch * 0.2);
+      // miolo claro: o nome fica sobre uma faixa de latão polido
+      ctx.fillStyle = 'rgba(255,244,214,0.55)';
+      roundRect(ctx, ch * 0.12, ch * 0.14, cw - ch * 0.24, ch - ch * 0.28, ch * 0.1);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const word = t.toUpperCase();
+      fit(ctx, word, (px) => `700 ${px}px ${UI.display}`, ch * 0.62, cw * 0.88);
+      ctx.fillStyle = '#1a0e04';
+      ctx.fillText(word, cw / 2, ch * 0.54);
+    },
+    text,
+    { glow: 0.75, transparent: true, density: 2200 },
+  );
+}
+
+/**
+ * "Fim da demo" (Felipe, 18/12/2026: "no fim apos servir o sorridente, mostre um texto com fim
+ * da demo, mas mantendo tudo acontecendo atrás, o bar vivo ainda"). Letreiro com luz própria
+ * (legível no óculos e no computador), sem fundo opaco: o salão continua visível em volta.
+ */
+export function demoEndCard(parent: THREE.Object3D, at: V3, w: number, h: number, rotation: V3) {
+  return panel<{ title: string; line: string }>(
+    parent,
+    at,
+    [w, h],
+    rotation,
+    (ctx, cw, ch, c) => {
+      if (!c.title) return;
+      const g = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.05, cw / 2, ch / 2, cw * 0.5);
+      g.addColorStop(0, 'rgba(13,8,6,0.72)');
+      g.addColorStop(1, 'rgba(13,8,6,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.9)';
+      ctx.shadowBlur = ch * 0.04;
+      ctx.strokeStyle = UI.brass;
+      ctx.lineWidth = Math.max(2, ch * 0.01);
+      for (const y of [ch * 0.2, ch * 0.8]) {
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.3, y);
+        ctx.lineTo(cw * 0.7, y);
+        ctx.stroke();
+      }
+      fit(ctx, c.title.toUpperCase(), (px) => `700 ${px}px ${UI.display}`, ch * 0.3, cw * 0.86);
+      ctx.fillStyle = UI.brassLight;
+      ctx.fillText(c.title.toUpperCase(), cw / 2, ch * 0.44);
+      fit(ctx, c.line, (px) => `italic 500 ${px}px ${UI.serif}`, ch * 0.13, cw * 0.8);
+      ctx.fillStyle = UI.cream;
+      ctx.fillText(c.line, cw / 2, ch * 0.66);
+    },
+    { title: '', line: '' },
+    { lit: false, density: 1100 },
+  );
+}
+
 /** Rótulo de papel colado, com filete duplo. */
 export function paperLabel(parent: THREE.Object3D, at: V3, w: number, h: number, rotation: V3, content: { title: string; note?: string }) {
   return panel<{ title: string; note?: string }>(
