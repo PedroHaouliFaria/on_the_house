@@ -386,44 +386,10 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     opacity: 0.85,
     emissive: '#4a2408',
   });
-  /**
-   * Fileira do meio (atrás das garrafas da frente): a plaqueta deitada no tampo fica escondida
-   * atrás das garrafas da frente. O nome vai também numa plaqueta presa ao ombro da própria
-   * garrafa, virada para o bartender, na altura que aparece por cima da fileira da frente.
-   */
-  function neckTags() {
-    const middle = bottleShelves.find((row) => row.top < 1.3 && row.z >= 0.6);
-    const v = new THREE.Vector3();
-    for (const id of middle?.stock ?? []) {
-      const item = items.get(id);
-      if (!item?.bottle || !item.mouth) continue;
-      const base = item.mouth - item.bottle.height - 0.004;
-      const y = base + item.bottle.height * 0.62;
-      // raio da garrafa nessa altura (malha do Blender), para a plaqueta encostar sem atravessar
-      let radius = 0;
-      item.obj.updateMatrixWorld(true);
-      const toLocal = item.obj.matrixWorld.clone().invert();
-      item.obj.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        const pos = mesh.isMesh ? (mesh.geometry.getAttribute('position') as THREE.BufferAttribute) : null;
-        if (!pos) return;
-        const m = toLocal.clone().multiply(mesh.matrixWorld);
-        for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(m);
-          if (Math.abs(v.y - y) < 0.02) radius = Math.max(radius, Math.hypot(v.x, v.z));
-        }
-      });
-      if (!radius) radius = item.bottle.radius;
-      const name = INGREDIENTS[id as keyof typeof INGREDIENTS].name;
-      const tag = keepPanel(namePlaque(item.obj, [0, y, -(radius + 0.004)], 0.11, 0.03, [0, 180, 0], name));
-      tag.mesh.name = 'neck-tag';
-    }
-  }
   art.ready.then((assets) => {
     for (const [type, model] of glassModels) dressGlass(model, type, assets);
     for (const type of Object.keys(GLASSES)) dressGlass(sampleModels.get(type)!, type, assets);
     for (const item of items.values()) if (INGREDIENTS[item.id as keyof typeof INGREDIENTS]?.kind === 'liquid') dressBottle(item, assets);
-    neckTags();
     render(session.state);
   });
   const shaker = target('shaker', 'Coqueteleira', [-0.28, 1.215, -0.72], true);
