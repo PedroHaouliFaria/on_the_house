@@ -6,6 +6,7 @@ import { App, xrStore } from './app/App';
 import { createAudio } from "./audio.js";
 import { BOOK_RECIPES, createGame, GLASSES, INGREDIENTS, ORDERS } from './domain/game.js';
 import { TOOL_NAME, toolFor } from './domain/body.js';
+import { DEMO } from './domain/demo.js';
 import { initPhysics } from './interaction/throw-physics';
 import { QUEST } from './app/device';
 import { INTRO_ENABLED, playIntro, prepareIntro, setWaitingForVRIntro, skipIntro, unlockIntroAudio } from './intro/intro-controller';
@@ -245,6 +246,12 @@ byId('sound').onclick = () => {
   byId('sound').textContent = 'Som';
 };
 byId('total-orders').textContent = ORDERS.length + ' clientes';
+if (DEMO) {
+  // Rota /demo: o fim do turno é o fim da demo (o bar continua vivo atrás; station.ts).
+  byId('end').querySelector('h2')!.textContent = 'Fim da demo';
+  byId('end').querySelector('p')!.textContent = 'Obrigado por jogar On the House.';
+  byId('end').querySelector('button')!.textContent = 'Jogar de novo';
+}
 byId('event-action').onclick = () => {
   const event = game.state.event as { ingredient: string; status: string } | null;
   if (!event) return;

@@ -21,6 +21,24 @@ export function toolDrawer(target: Target, items: Map<string, Item>) {
   box(drawer, [0.3, -0.03, 0], [0.014, 0.052, 0.52], wood);
   for (const z of [-0.084, 0.084]) box(drawer, [0.16, -0.038, z], [0.27, 0.018, 0.008], wood);
 
+  // Brilho de "abra aqui" (Felipe, 18/12/2026: "quando ela pedir o sangue [e] a gente concordar,
+  // a gaveta deve meio que brilhar e mostrar que precisa abrir ela"). Uma casca dourada aditiva
+  // um pouco maior que a frente da gaveta (nenhuma face coplanar), que pulsa enquanto for preciso.
+  const glowMaterial = new THREE.MeshBasicMaterial({
+    color: '#ffc45e',
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.172, 0.574), glowMaterial);
+  glow.position.set(-0.022, 0, 0);
+  glow.renderOrder = 2;
+  glow.visible = false;
+  drawer.add(glow);
+  let glowLevel = 0;
+
   let open = false;
   const tools: THREE.Object3D[] = [];
   function tool(id: string, name: string, z: number) {
@@ -64,7 +82,7 @@ export function toolDrawer(target: Target, items: Map<string, Item>) {
   knife.add(point);
 
   /** Abre ou fecha. `moveDrawer` move o fundo físico e o que está dentro; recusa fechar com algo para fora. */
-  return function toggle(moveDrawer: (dx: number) => boolean) {
+  function toggle(moveDrawer: (dx: number) => boolean) {
     if (!moveDrawer(open ? EXTENSION : -EXTENSION)) return false;
     open = !open;
     drawer.position.x = CLOSED_X - (open ? EXTENSION : 0);
@@ -73,5 +91,14 @@ export function toolDrawer(target: Target, items: Map<string, Item>) {
       if (items.get(obj.name)!.stowed) obj.visible = open;
     }
     return true;
-  };
+  }
+  return Object.assign(toggle, {
+    isOpen: () => open,
+    /** Pulsa (acende e apaga devagar) enquanto `on`; `dt` e `time` em segundos. */
+    hint(on: boolean, time: number, dt: number) {
+      glowLevel = THREE.MathUtils.clamp(glowLevel + (on ? dt : -dt) / 0.4, 0, 1);
+      glow.visible = glowLevel > 0;
+      glowMaterial.opacity = glowLevel * (0.16 + 0.2 * (0.5 + 0.5 * Math.sin(time * 4.2)));
+    },
+  });
 }

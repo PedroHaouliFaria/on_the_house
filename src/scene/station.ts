@@ -9,7 +9,8 @@ import { customerCast, dressBottle, dressGlass, dressUtensils, loadUtensils } fr
 import { BASE, GLASS_SHAPES } from './glass-shapes.js';
 import { bindControls } from '../interaction/controls';
 import { box, cone, customer, cylinder, group, rotate, room, sphere, torus, type Vec3 } from './blockout';
-import { bookPage, choicePlate, floatingWord, fontsReady, medallion, paperLabel, plaque, subtitle, ticket, type Panel } from '../ui/world-ui';
+import { bookPage, choicePlate, demoEndCard, floatingWord, fontsReady, medallion, namePlaque, paperLabel, plaque, subtitle, ticket, type Panel } from '../ui/world-ui';
+import { DEMO } from '../domain/demo.js';
 import { talkScene, type TalkView } from './talk-scene';
 import { buildEvents, specimen } from './environment';
 import { createPianist } from '../audio/piano';
@@ -28,7 +29,7 @@ import { faceMoods } from './face-mood';
 import { glassContents } from './glass-contents';
 import { bodyPiece, playerBody, TOOL_REACH, type Side } from './body';
 import { bodyEffects } from './body-effects';
-import { isBodyPart, toolFor } from '../domain/body.js';
+import { isBodyPart, TOOL_NAME, toolFor } from '../domain/body.js';
 
 const colors: Record<string, string> = {
   rum: '#b66e35', cola: '#74483e', lime: '#9caf57', ice: '#b2e3e4', cachaca: '#afc28d', sugar: '#f0dfc1',
@@ -346,7 +347,7 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     glassModels.set(type, glassModel(glass, type));
     const sample = target('choose-' + type, GLASSES[type as keyof typeof GLASSES], [-0.77 + index * 0.21, 1.423, -0.9]);
     sampleModels.set(type, glassModel(sample, type));
-    engraved(sample, [0, -0.105, 0.108], 0.15, 0.036, [0, 0, 0], GLASSES[type as keyof typeof GLASSES]);
+    keepPanel(namePlaque(sample, [0, -0.105, 0.108], 0.17, 0.04, [0, 0, 0], GLASSES[type as keyof typeof GLASSES]));
   }
   // Superfície antiga do drinque (um disco marrom): fica escondida; quem desenha o drink agora
   // é glassContents (cor da mistura, gelo, frutas, açúcar, espuma, bichos).
@@ -437,8 +438,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         ? [[0, -0.025, -0.142], [0, 180, 0]] // na face do tampo de trás
         : onShelf
           ? [[0, -0.024, -0.153], [0, 180, 0]] // na borda da prateleira
-          : [[0, -0.001, -0.1], [-90, 180, 0]]; // deitada no tampo, à frente da garrafa
-      engraved(slot, tag[0], 0.16, 0.032, tag[1], data.name);
+          : [[0, 0.022, -0.1], [-62, 180, 0]]; // no tampo, à frente da garrafa, inclinada para o bartender
+      keepPanel(namePlaque(slot, tag[0], 0.17, 0.042, tag[1], data.name));
     } else if (!data.special) {
       home = portions[id] ?? [0.89, 1.09, -0.7];
     }
@@ -610,6 +611,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
         idle:
           state.phase === 'finished' && state.dead
             ? { title: 'Você morreu', line: 'O Proprietário bebeu a Última Batida. Toque no medalhão para reabrir.' }
+            : state.phase === 'finished' && DEMO
+            ? { title: 'Fim da demo', line: 'Toque no medalhão para jogar de novo.' }
             : state.phase === 'finished'
             ? { title: 'Casa fechada', line: 'Toque no medalhão para servir de novo.' }
             : { title: 'O bar vai abrir', line: 'Toque no medalhão de latão para começar o turno.' },
@@ -951,6 +954,50 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
   }
   const toolTip = new THREE.Vector3();
   const chestAt = new THREE.Vector3();
+  // A gaveta brilha quando o pedido precisa de um utensílio dela e o jogador já pode tirar a parte
+  // (a conversa acabou, o cliente está no balcão) e o utensílio ainda está guardado lá dentro.
+  let drawerHintOrder = -1;
+  function updateDrawerHint(time: number, dt: number) {
+    const st = session.state;
+    const ev = st.event;
+    const tool = ev?.body && !ev.extracted ? toolFor(ev.ingredient) : null;
+    const need = Boolean(
+      tool &&
+        !cutscene &&
+        st.phase === 'playing' &&
+        !st.paused &&
+        st.replied &&
+        items.get(tool)?.stowed &&
+        !toggleDrawer.isOpen() &&
+        customers?.isHere(st.orderIndex),
+    );
+    toggleDrawer.hint(need, time, dt);
+    if (need && drawerHintOrder !== st.orderIndex) {
+      drawerHintOrder = st.orderIndex;
+      const article = tool === 'pliers' ? 'o ' : 'a ';
+      feedback('Abra a gaveta: ' + article + TOOL_NAME[tool as keyof typeof TOOL_NAME].toLowerCase() + ' está lá dentro.');
+    }
+  }
+
+  // Rota /demo: depois do último cliente, "Fim da demo" no ar à frente do bartender, e o bar
+  // continua vivo atrás (o cliente sai e senta, o piano segue, o salão conversa).
+  const demoEnd = demoEndCard(root, [0, 1.8, -1.7], 1.0, 0.4, [0, 0, 0]);
+  demoEnd.mesh.visible = false;
+  demoEnd.mesh.renderOrder = 3;
+  (demoEnd.mesh.material as THREE.MeshBasicMaterial).opacity = 0;
+  let demoEndClock = 0;
+  function updateDemoEnd(dt: number) {
+    const st = session.state;
+    const on = DEMO && st.phase === 'finished' && !st.dead;
+    demoEndClock = on ? demoEndClock + dt : 0;
+    const material = demoEnd.mesh.material as THREE.MeshBasicMaterial;
+    // espera o último cliente dar as costas antes de aparecer, e entra devagar
+    const k = THREE.MathUtils.clamp((demoEndClock - 2.2) / 1.6, 0, 1);
+    material.opacity = k * k * (3 - 2 * k);
+    demoEnd.mesh.visible = !cutscene && material.opacity > 0;
+  }
+  demoEnd.draw({ title: 'Fim da demo', line: 'Obrigado por jogar On the House' });
+
   function updateBody(dt: number) {
     const st = session.state;
     const event = st.event;
@@ -1093,7 +1140,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
     }
     moodLevel = mood;
     moodOrder = state.orderIndex;
-    if (changed && state.phase === 'finished') pianist.finale();
+    // na /demo o turno não acaba de verdade: o piano segue tocando atrás do “Fim da demo”
+    if (changed && state.phase === 'finished' && !(DEMO && !state.dead)) pianist.finale();
     if (changed && state.phase === 'playing') pianist.resume();
     if (pausedChange) pianist.setPaused(state.paused);
     if (changed) {
@@ -1233,6 +1281,8 @@ export function mountStation(ctx: StationContext, session: any, callbacks: Stati
       updateTalk(dt / 1000);
       controls.frame(time, dt, xrFrame);
       updateBody(dt / 1000);
+      updateDrawerHint(time / 1000, dt / 1000);
+      updateDemoEnd(dt / 1000);
     },
     confirmPreparation: contents.confirmPreparation,
     selectPage,
